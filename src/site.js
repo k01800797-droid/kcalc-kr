@@ -6,6 +6,7 @@ import minimumWage from './calcs/minimum-wage.js';
 import annualLeave from './calcs/annual-leave.js';
 import overtime from './calcs/overtime.js';
 import retirementTax from './calcs/retirement-tax.js';
+import yearEnd from './calcs/year-end.js';
 import reverseSalary from './calcs/reverse-salary.js';
 import loan from './calcs/loan.js';
 import deposit from './calcs/deposit.js';
@@ -39,6 +40,7 @@ export const SITE = {
 
 export const CALCULATORS = [
   salary,
+  yearEnd,
   reverseSalary,
   minimumWage,
   overtime,

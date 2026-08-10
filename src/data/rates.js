@@ -463,6 +463,107 @@ export const RETIREMENT_TAX = {
   asOf: '2026년 기준',
 };
 
+/**
+ * 신용카드등 사용금액 소득공제 (조세특례제한법 제126조의2)
+ *
+ * 최저사용금액(총급여 25%)을 넘는 분만 대상이며, 차감은 **공제율이 낮은 것부터**
+ * 한다(납세자에게 유리). 단순히 총액에서 25%를 빼는 게 아니다.
+ */
+export const CARD_DEDUCTION = {
+  minSpendRate: 0.25,
+  rates: {
+    credit: 0.15,
+    debit: 0.3, // 직불·선불카드·현금영수증
+    culture: 0.3, // 도서·공연·영화·박물관 + 수영장·체력단련장 (총급여 7천만 이하만)
+    market: 0.4, // 전통시장
+    transit: 0.4, // 대중교통
+  },
+  /** 문화체육 공제는 총급여 7,000만원 이하만 */
+  cultureLimit: 70_000_000,
+
+  /**
+   * 기본한도 — 2026년 귀속부터 자녀 수 가산이 신설됐다.
+   * (2025년 귀속까지는 자녀 수와 무관하게 300만/250만이었다)
+   */
+  baseLimit: {
+    threshold: 70_000_000,
+    under: [3_000_000, 3_500_000, 4_000_000], // 자녀 0명 / 1명 / 2명 이상
+    over: [2_500_000, 2_750_000, 3_000_000],
+  },
+  /** 추가한도 — 기본한도 초과분에 대해 전통시장·대중교통(·문화체육)분만 */
+  extraLimit: { under: 3_000_000, over: 2_000_000 },
+
+  source: 'https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=585&ccfNo=3&cciNo=5&cnpClsNo=1',
+  sourceLabel: '조세특례제한법 제126조의2 (신용카드등 소득공제)',
+  asOf: '2026년 귀속',
+};
+
+/** 의료비 세액공제 (소득세법 제59조의4 제2항) */
+export const MEDICAL_CREDIT = {
+  /** 총급여의 3%를 넘는 분만 대상 */
+  thresholdRate: 0.03,
+  generalRate: 0.15,
+  generalCap: 7_000_000,
+  /** 본인·65세 이상·장애인·6세 이하·중증질환자 등은 한도 없음 */
+  specialRate: 0.15,
+  source: 'https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsId=001565&lsJoLnkSeq=1000819707',
+  sourceLabel: '소득세법 제59조의4(특별세액공제) — 의료비',
+};
+
+/** 교육비 세액공제 — 공제율 15% */
+export const EDUCATION_CREDIT = {
+  rate: 0.15,
+  selfCap: Infinity, // 본인은 한도 없음(대학원 포함)
+  schoolCap: 3_000_000, // 취학전·초중고 1명당
+  universityCap: 9_000_000, // 대학생 1명당 (대학원생 제외)
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239024&mi=40612',
+  sourceLabel: '국세청 교육비 세액공제',
+};
+
+/** 보장성보험료 세액공제 */
+export const INSURANCE_CREDIT = {
+  rate: 0.12,
+  cap: 1_000_000,
+  disabledRate: 0.15,
+  disabledCap: 1_000_000,
+};
+
+/** 기부금 세액공제 (일반·특례) */
+export const DONATION_CREDIT = {
+  lowRate: 0.15,
+  highRate: 0.3,
+  threshold: 10_000_000,
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239040&mi=40978',
+  sourceLabel: '국세청 기부금 세액공제',
+};
+
+/**
+ * 월세 세액공제 (조세특례제한법 제95조의2)
+ * 2025년 귀속부터 한도 750만 → 1,000만원, 소득기준 7,000만 → 8,000만원으로 완화됐다.
+ */
+export const MONTHLY_RENT_CREDIT = {
+  incomeLimit: 80_000_000,
+  highRateLimit: 55_000_000,
+  highRate: 0.17,
+  lowRate: 0.15,
+  cap: 10_000_000,
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=40613&cntntsId=239025',
+  sourceLabel: '국세청 월세액 세액공제',
+};
+
+/**
+ * 연금계좌 세액공제 (소득세법 제59조의3)
+ * 코드에 넣을 값은 15%/12%다. 흔히 보이는 16.5%/13.2%는 지방소득세까지 합친
+ * 체감치이므로, 소득세 산출세액에서 차감할 때 쓰면 이중 계상된다.
+ */
+export const PENSION_ACCOUNT_CREDIT = {
+  pensionOnlyCap: 6_000_000,
+  totalCap: 9_000_000,
+  highRateLimit: 55_000_000, // 총급여 기준
+  highRate: 0.15,
+  lowRate: 0.12,
+};
+
 /** 기본공제 대상 요건 — 소득세법 제50조 */
 export const BASIC_DEDUCTION_RULE = {
   perPerson: 1_500_000,
