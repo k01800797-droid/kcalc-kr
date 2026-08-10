@@ -49,7 +49,7 @@ src/
   calcs/*.js         계산기 12종 — 산식 + 메타데이터 + FAQ 가 한 파일에
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/                111개 자동 테스트 (Node + 실제 Chrome)
+test/                145개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -63,7 +63,7 @@ docs/                생성 결과물 = 배포물
 ## 개발
 
 ```bash
-node --test        # 테스트 111개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 145개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```

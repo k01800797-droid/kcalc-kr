@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { CALCULATORS } from '../src/site.js';
 
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -238,10 +239,9 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
   });
 
   test('모든 계산기 페이지가 오류 없이 로드되고 결과를 그린다', async () => {
-    const slugs = [
-      'salary', 'minimum-wage', 'four-insurance', 'severance', 'unemployment', 'annual-leave',
-      'loan', 'deposit', 'acquisition-tax', 'jeonse', 'gift-tax', 'pyeong',
-    ];
+    // 목록을 하드코딩하면 계산기를 추가했을 때 조용히 빠진다. 레지스트리에서 가져온다.
+    const slugs = CALCULATORS.map((c) => c.slug);
+    assert.ok(slugs.length >= 12, `계산기가 ${slugs.length}개뿐이다 — 레지스트리를 못 읽었다`);
 
     for (const slug of slugs) {
       const page = await open(`/${slug}/`);

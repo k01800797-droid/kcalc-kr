@@ -4,6 +4,8 @@ import severance from './calcs/severance.js';
 import unemployment from './calcs/unemployment.js';
 import minimumWage from './calcs/minimum-wage.js';
 import annualLeave from './calcs/annual-leave.js';
+import overtime from './calcs/overtime.js';
+import reverseSalary from './calcs/reverse-salary.js';
 import loan from './calcs/loan.js';
 import deposit from './calcs/deposit.js';
 import jeonse from './calcs/jeonse.js';
@@ -27,7 +29,9 @@ export const SITE = {
 
 export const CALCULATORS = [
   salary,
+  reverseSalary,
   minimumWage,
+  overtime,
   fourInsurance,
   severance,
   unemployment,
