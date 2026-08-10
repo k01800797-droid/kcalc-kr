@@ -22,7 +22,9 @@ export function displayValue(value, kind) {
     case 'years':
       return `${value.toFixed(2)}년`;
     case 'decimal':
-      return comma(Math.round(value * 100) / 100).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      // comma() 는 정수로 반올림하므로 여기서 쓰면 안 된다.
+      // 25.41평이 "25"로 찍히던 버그가 그것이었다.
+      return value.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
     default: {
       const abs = Math.abs(value);
       return `${value < 0 ? '−' : ''}${comma(abs)}원`;
