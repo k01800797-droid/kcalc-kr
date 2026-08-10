@@ -15,6 +15,9 @@ import acquisitionTax from './calcs/acquisition-tax.js';
 import giftTax from './calcs/gift-tax.js';
 import pyeong from './calcs/pyeong.js';
 import carTax from './calcs/car-tax.js';
+import vat from './calcs/vat.js';
+import discount from './calcs/discount.js';
+import stockAverage from './calcs/stock-average.js';
 import inheritanceTax from './calcs/inheritance-tax.js';
 import propertyTax from './calcs/property-tax.js';
 
@@ -51,6 +54,7 @@ export const CALCULATORS = [
   annualLeave,
   loan,
   deposit,
+  stockAverage,
   acquisitionTax,
   propertyTax,
   jeonse,
@@ -58,9 +62,11 @@ export const CALCULATORS = [
   giftTax,
   inheritanceTax,
   carTax,
+  vat,
+  discount,
 ];
 
-export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금'];
+export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금', '생활'];
 
 export const bySlug = Object.fromEntries(CALCULATORS.map((c) => [c.slug, c]));
 
