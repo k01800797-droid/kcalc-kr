@@ -25,6 +25,12 @@ export const SITE = {
   locale: 'ko_KR',
   year: 2026,
   updated: '2026-08-10',
+  /**
+   * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
+   * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
+   * 키를 바꾸면 검증이 깨지므로 고정한다.
+   */
+  indexNowKey: '45607e0697b9ffdded5d5c15b14e0141',
 };
 
 export const CALCULATORS = [

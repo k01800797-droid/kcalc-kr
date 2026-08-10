@@ -90,6 +90,27 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
+  test('모든 페이지의 og:image 가 실제로 존재하는 파일을 가리킨다', async () => {
+    const pages = [
+      ...CALCULATORS.map((c) => `${c.slug}/index.html`),
+      'index.html', 'rates/index.html', 'salary-table/index.html', 'about/index.html', '404.html',
+    ];
+    for (const p of pages) {
+      const html = await read(p);
+      const m = html.match(/property="og:image" content="([^"]+)"/);
+      assert.ok(m, `${p} 에 og:image 가 없다`);
+      // 절대 URL 이어야 SNS 크롤러가 읽는다
+      assert.ok(m[1].startsWith(SITE.baseUrl), `${p} 의 og:image 가 절대 URL 이 아니다: ${m[1]}`);
+      const rel = m[1].slice(SITE.baseUrl.length + 1);
+      assert.ok(existsSync(join(DOCS, rel)), `${p} 가 없는 이미지를 가리킨다: ${rel}`);
+    }
+  });
+
+  test('IndexNow 키 파일 내용이 키와 정확히 같다', async () => {
+    const body = (await read(`${SITE.indexNowKey}.txt`)).trim();
+    assert.equal(body, SITE.indexNowKey, '키 파일 내용이 다르면 IndexNow 제출이 거부된다');
+  });
+
   test('브라우저가 쓰는 계산 모듈이 전부 복사돼 있다', () => {
     for (const c of CALCULATORS) {
       assert.ok(existsSync(join(DOCS, 'js/calcs', `${c.slug}.js`)), `js/calcs/${c.slug}.js 가 없다`);

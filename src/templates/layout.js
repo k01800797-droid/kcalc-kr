@@ -12,10 +12,12 @@ const esc = (s) =>
  * @param {object[]} [o.jsonLd] 구조화 데이터
  * @param {string} [o.calcSlug] 계산기 페이지면 슬러그
  */
-export function layout({ title, description, path = '', body, jsonLd = [], calcSlug }) {
+export function layout({ title, description, path = '', body, jsonLd = [], calcSlug, ogSlug }) {
   const depth = path ? path.split('/').length : 0;
   const rel = depth === 0 ? '' : '../'.repeat(depth);
   const canonical = `${SITE.baseUrl}${path ? `/${path}` : ''}/`;
+  // OG 이미지는 절대 URL 이어야 한다 (SNS 크롤러는 상대경로를 해석하지 않는다).
+  const ogImage = `${SITE.baseUrl}/og/${ogSlug ?? calcSlug ?? (path || 'default')}.png`;
 
   const nav = [
     ...byCategory
@@ -44,9 +46,14 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:locale" content="${SITE.locale}">
+<meta property="og:image" content="${ogImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${ogImage}">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231f4fd8"/><text y="72" x="50" text-anchor="middle" font-size="58" font-family="system-ui" fill="white">₩</text></svg>',
   )}">

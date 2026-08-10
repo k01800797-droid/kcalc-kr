@@ -15,6 +15,7 @@
  *   박아두면 그대로 인용 대상이 된다.
  */
 import { mkdir, writeFile, cp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -332,6 +333,7 @@ function aboutPage() {
     description: '이 사이트가 어떤 법령에 근거해 계산하는지, 무엇을 반영하지 않았는지, 어떻게 검증했는지 밝힙니다.',
     path: 'about',
     body,
+    ogSlug: 'default', // about 전용 OG 카드는 만들지 않는다
   });
 }
 
@@ -679,6 +681,14 @@ async function main() {
   }
   await cp(join(ROOT, 'src/assets/app.js'), join(OUT, 'js/app.js'));
   await cp(join(ROOT, 'src/assets/style.css'), join(OUT, 'style.css'));
+
+  // OG 이미지는 scripts/og.mjs 가 미리 구워둔 것을 복사한다 (Chrome 이 필요해 빌드마다 돌리지 않는다).
+  if (existsSync(join(ROOT, 'src/assets/og'))) {
+    await cp(join(ROOT, 'src/assets/og'), join(OUT, 'og'), { recursive: true });
+  }
+
+  // IndexNow 키 파일 — 소유권 증명용. 내용은 키 문자열 그 자체여야 한다.
+  if (SITE.indexNowKey) await write(`${SITE.indexNowKey}.txt`, SITE.indexNowKey);
 
   // 크롤러·AI 엔진용
   await write('sitemap.xml', sitemap());
