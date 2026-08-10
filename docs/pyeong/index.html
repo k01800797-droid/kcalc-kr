@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>평수 계산기 — 평 ↔ 제곱미터(㎡) 변환</title>
 <meta name="description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
-<link rel="canonical" href="https://iisweetheartii.github.io/kcalc/pyeong/">
+<link rel="canonical" href="https://calc.log8.kr/pyeong/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="근거있는 계산기">
 <meta property="og:title" content="평수 계산기 — 평 ↔ 제곱미터(㎡) 변환">
 <meta property="og:description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
-<meta property="og:url" content="https://iisweetheartii.github.io/kcalc/pyeong/">
+<meta property="og:url" content="https://calc.log8.kr/pyeong/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="평수 계산기 — 평 ↔ 제곱미터(㎡) 변환">
 <meta name="twitter:description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="../style.css">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"평수 계산기","description":"평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.","url":"https://iisweetheartii.github.io/kcalc/pyeong/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://iisweetheartii.github.io/kcalc/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://iisweetheartii.github.io/kcalc/"},{"@type":"ListItem","position":2,"name":"평수 계산기","item":"https://iisweetheartii.github.io/kcalc/pyeong/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"84㎡는 몇 평인가요?","acceptedAnswer":{"@type":"Answer","text":"25.41평입니다. 흔히 \"34평 아파트\"라고 부르는 것은 공급면적 기준이고, 전용면적은 84㎡(25.41평)입니다."}},{"@type":"Question","name":"1평이 정확히 몇 제곱미터인가요?","acceptedAnswer":{"@type":"Answer","text":"400/121㎡, 즉 3.305785…㎡입니다. 3.3㎡로 어림해서 계산해도 오차는 0.2% 미만이라 실생활에서는 충분합니다."}},{"@type":"Question","name":"전용면적과 공급면적은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"전용면적은 현관문 안쪽의 우리 집 면적입니다. 공급면적은 여기에 계단·복도·엘리베이터 같은 주거공용면적을 더한 것이고, 계약면적은 여기에 주차장·관리사무소 등 기타공용면적까지 더한 것입니다."}}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"평수 계산기","description":"평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.","url":"https://calc.log8.kr/pyeong/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"평수 계산기","item":"https://calc.log8.kr/pyeong/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"84㎡는 몇 평인가요?","acceptedAnswer":{"@type":"Answer","text":"25.41평입니다. 흔히 \"34평 아파트\"라고 부르는 것은 공급면적 기준이고, 전용면적은 84㎡(25.41평)입니다."}},{"@type":"Question","name":"1평이 정확히 몇 제곱미터인가요?","acceptedAnswer":{"@type":"Answer","text":"400/121㎡, 즉 3.305785…㎡입니다. 3.3㎡로 어림해서 계산해도 오차는 0.2% 미만이라 실생활에서는 충분합니다."}},{"@type":"Question","name":"전용면적과 공급면적은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"전용면적은 현관문 안쪽의 우리 집 면적입니다. 공급면적은 여기에 계단·복도·엘리베이터 같은 주거공용면적을 더한 것이고, 계약면적은 여기에 주차장·관리사무소 등 기타공용면적까지 더한 것입니다."}}]}]</script>
 </head>
 <body data-calc="pyeong">
 <header class="site-header">

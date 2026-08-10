@@ -444,6 +444,8 @@ async function main() {
   );
   await write('llms.txt', llmsTxt());
   await write('.nojekyll', '');
+  // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
+  if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);
 
   const pages = CALCULATORS.length + 3;
   console.log(`✓ ${pages}개 페이지 생성 완료 → docs/`);

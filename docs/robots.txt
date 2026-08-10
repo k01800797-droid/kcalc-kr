@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://iisweetheartii.github.io/kcalc/sitemap.xml
+Sitemap: https://calc.log8.kr/sitemap.xml

@@ -16,8 +16,9 @@ export const SITE = {
   tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
   description:
     '연봉 실수령액·퇴직금·대출이자·취득세·증여세 등 12가지 계산기. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
-  // GitHub Pages 프로젝트 사이트 기준. 커스텀 도메인을 붙이면 이 값만 바꾸면 된다.
-  baseUrl: 'https://iisweetheartii.github.io/kcalc',
+  // 커스텀 도메인. docs/CNAME 파일과 반드시 같아야 한다(build.mjs 가 이 값으로 생성한다).
+  baseUrl: 'https://calc.log8.kr',
+  domain: 'calc.log8.kr',
   repo: 'https://github.com/IISweetHeartII/kcalc',
   locale: 'ko_KR',
   year: 2026,
