@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부동산 취득세 계산기 2026 — 주택 취득세·지방교육세·농특세</title>
+<meta name="description" content="집을 살 때 내는 취득세와 함께 붙는 지방교육세·농어촌특별세를 한 번에 계산합니다. 6억~9억 구간의 까다로운 산식과 다주택 중과까지 반영했습니다.">
+<link rel="canonical" href="https://iisweetheartii.github.io/kcalc/acquisition-tax/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="부동산 취득세 계산기 2026 — 주택 취득세·지방교육세·농특세">
+<meta property="og:description" content="집을 살 때 내는 취득세와 함께 붙는 지방교육세·농어촌특별세를 한 번에 계산합니다. 6억~9억 구간의 까다로운 산식과 다주택 중과까지 반영했습니다.">
+<meta property="og:url" content="https://iisweetheartii.github.io/kcalc/acquisition-tax/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="부동산 취득세 계산기 2026 — 주택 취득세·지방교육세·농특세">
+<meta name="twitter:description" content="집을 살 때 내는 취득세와 함께 붙는 지방교육세·농어촌특별세를 한 번에 계산합니다. 6억~9억 구간의 까다로운 산식과 다주택 중과까지 반영했습니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"부동산 취득세 계산기","description":"집을 살 때 내는 취득세와 함께 붙는 지방교육세·농어촌특별세를 한 번에 계산합니다. 6억~9억 구간의 까다로운 산식과 다주택 중과까지 반영했습니다.","url":"https://iisweetheartii.github.io/kcalc/acquisition-tax/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://iisweetheartii.github.io/kcalc/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://iisweetheartii.github.io/kcalc/"},{"@type":"ListItem","position":2,"name":"부동산 취득세 계산기","item":"https://iisweetheartii.github.io/kcalc/acquisition-tax/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"6억원과 6억 100만원의 취득세가 크게 차이 나나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 예전에는 6억을 넘는 순간 세율이 1%에서 2%로 뛰어 \"1원 차이로 수백만원\"이 발생했지만, 2020년부터 6억~9억 구간은 (취득가액[억] × 2/3 − 3)% 산식으로 바뀌어 매끄럽게 올라갑니다. 6억원은 1%, 6억 100만원은 약 1.001%입니다."}},{"@type":"Question","name":"농어촌특별세는 왜 붙나요?","acceptedAnswer":{"@type":"Answer","text":"전용면적 85㎡를 넘는 주택에만 취득가액의 0.2%가 부과됩니다. 국민주택 규모(85㎡ 이하)는 면제이므로, 84㎡ 아파트를 사면 내지 않습니다."}},{"@type":"Question","name":"조정대상지역이면 무조건 중과인가요?","acceptedAnswer":{"@type":"Answer","text":"1주택자는 조정대상지역이어도 일반세율(1~3%)입니다. 조정대상지역에서 2주택이 되면 8%, 3주택 이상이면 12%가 적용됩니다. 비조정지역은 3주택부터 8%입니다."}}]}]</script>
+</head>
+<body data-calc="acquisition-tax">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../loan/">대출 이자</a><a href="../acquisition-tax/">부동산 취득세</a><a href="../gift-tax/">증여세</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 부동산</nav>
+    <h1>부동산 취득세 계산기</h1>
+    <p class="summary">집을 살 때 내는 취득세와 함께 붙는 지방교육세·농어촌특별세를 한 번에 계산합니다. 6억~9억 구간의 까다로운 산식과 다주택 중과까지 반영했습니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-price">취득가액</label>
+  <div class="input-row"><input type="number" id="f-price" name="price" value="700000000" min="0" step="10000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="price"></div>
+  
+</div>
+<div class="field">
+  <label for="f-area">전용면적</label>
+  <div class="input-row"><input type="number" id="f-area" name="area" value="84" min="0" step="1" inputmode="decimal"><span class="unit">㎡</span></div>
+  
+  <div class="hint">85㎡를 넘으면 농어촌특별세가 붙습니다. 84㎡(국민평형)는 면제입니다.</div>
+</div>
+<div class="field">
+  <label for="f-homes">취득 후 주택 수</label>
+  <select id="f-homes" name="homes"><option value="1" selected>1주택</option><option value="2">2주택</option><option value="3">3주택 이상</option></select>
+  
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-regulated" name="regulated">
+  <div><label for="f-regulated">조정대상지역</label>
+  <div class="hint">조정대상지역이면 2주택부터 중과세율이 적용됩니다.</div></div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">총 납부액</div><div class="v">12,835,900원</div></div><div class="stat"><div class="k">취득세</div><div class="v">11,669,000원</div></div><div class="stat"><div class="k">적용 세율</div><div class="v">1.67%</div></div><div class="stat"><div class="k">취득가 대비 총부담률</div><div class="v">1.83%</div></div></div>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><tbody>
+<tr class="hl">
+  <td>
+    <span class="lbl">적용 세율</span>
+    <span class="formula">(7.00 × 2/3 − 3)% = 1.667%</span>
+    <span class="note">6억~9억 구간은 고정 세율이 아니라 취득가액에 따라 1%에서 3%까지 매끄럽게 올라갑니다.</span>
+    <a class="src" href="https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&amp;csmSeq=666&amp;ccfNo=2&amp;cciNo=2&amp;cnpClsNo=4" target="_blank" rel="noopener nofollow">📄 찾기쉬운 생활법령정보 — 부동산 취득세 · 2026년 기준</a>
+  </td>
+  <td class="val">1.667%</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">취득세</span>
+    <span class="formula">700,000,000원 × 1.667%</span>
+    
+    
+  </td>
+  <td class="val">11,669,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">지방교육세</span>
+    <span class="formula">취득세액 × 10% (표준세율 × 1/2 × 20%)</span>
+    
+    
+  </td>
+  <td class="val">1,166,900원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">농어촌특별세</span>
+    <span class="formula">전용 84㎡ ≤ 85㎡ → 비과세</span>
+    
+    
+  </td>
+  <td class="val">0원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">총 납부액</span>
+    <span class="formula">취득세 + 지방교육세 + 농어촌특별세</span>
+    
+    
+  </td>
+  <td class="val">12,835,900원</td>
+</tr>
+</tbody></table>
+
+<ul class="notes"><li><strong>생애최초 주택 구입</strong>이면 취득가 12억원 이하일 때 최대 200만원까지 취득세가 감면됩니다. 이 계산기에는 반영되어 있지 않으니 해당된다면 그만큼 빼세요.</li><li>취득세는 잔금 지급일(또는 등기일 중 빠른 날)로부터 <strong>60일 이내</strong>에 신고·납부해야 합니다. 늦으면 신고불성실 가산세 20%가 붙습니다.</li><li>상속·증여로 취득하면 세율이 다릅니다(상속 2.8%, 증여 3.5%). 이 계산기는 매매(유상승계) 기준입니다.</li><li>오피스텔은 주택이 아닌 건축물로 보아 4.6%(취득세 4% + 지방교육세 0.4% + 농특세 0.2%)가 적용됩니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&amp;csmSeq=666&amp;ccfNo=2&amp;cciNo=2&amp;cnpClsNo=4" target="_blank" rel="noopener nofollow">찾기쉬운 생활법령정보 — 부동산 취득세</a> <span class="asof">(2026년 기준)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>6억원과 6억 100만원의 취득세가 크게 차이 나나요?</summary><div class="a">아니요. 예전에는 6억을 넘는 순간 세율이 1%에서 2%로 뛰어 "1원 차이로 수백만원"이 발생했지만, 2020년부터 6억~9억 구간은 (취득가액[억] × 2/3 − 3)% 산식으로 바뀌어 매끄럽게 올라갑니다. 6억원은 1%, 6억 100만원은 약 1.001%입니다.</div></details>
+<details><summary>농어촌특별세는 왜 붙나요?</summary><div class="a">전용면적 85㎡를 넘는 주택에만 취득가액의 0.2%가 부과됩니다. 국민주택 규모(85㎡ 이하)는 면제이므로, 84㎡ 아파트를 사면 내지 않습니다.</div></details>
+<details><summary>조정대상지역이면 무조건 중과인가요?</summary><div class="a">1주택자는 조정대상지역이어도 일반세율(1~3%)입니다. 조정대상지역에서 2주택이 되면 8%, 3주택 이상이면 12%가 적용됩니다. 비조정지역은 3주택부터 8%입니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../loan/">대출 이자 계산기</a><a href="../jeonse/">전월세 전환 계산기</a><a href="../gift-tax/">증여세 계산기</a><a href="../pyeong/">평수 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

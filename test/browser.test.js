@@ -1,0 +1,257 @@
+/**
+ * 실제 브라우저에서 상호작용을 검증한다.
+ *
+ * 왜 필요한가: 계산 로직 테스트는 Node 에서 돌지만, 사용자가 만나는 건 브라우저다.
+ * 동적 import, ES 모듈 경로, 이벤트 배선은 Node 테스트가 절대 못 잡는다.
+ * 설치 없이 시스템에 있는 Chrome 을 헤드리스로 띄우고 CDP 로 조작한다.
+ * Chrome 이 없으면 조용히 건너뛴다.
+ */
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+
+const CHROME_CANDIDATES = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+];
+const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.xml': 'application/xml' };
+
+describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없어 건너뜁니다' }, () => {
+  let server;
+  let chrome;
+  let port;
+  let cdpPort;
+
+  before(async () => {
+    // 정적 서버
+    server = createServer(async (req, res) => {
+      let path = decodeURIComponent(req.url.split('?')[0]);
+      if (path.endsWith('/')) path += 'index.html';
+      const file = join(process.cwd(), 'docs', path);
+      try {
+        const body = await readFile(file);
+        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'text/plain' });
+        res.end(body);
+      } catch {
+        res.writeHead(404).end('not found');
+      }
+    });
+    await new Promise((r) => server.listen(0, r));
+    port = server.address().port;
+
+    cdpPort = 9333;
+    chrome = spawn(
+      CHROME,
+      [
+        '--headless',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--no-first-run',
+        `--remote-debugging-port=${cdpPort}`,
+        `--user-data-dir=${mkdtempSync(join(tmpdir(), 'kcalc-'))}`,
+        'about:blank',
+      ],
+      { stdio: 'ignore' },
+    );
+
+    // CDP 가 뜰 때까지 기다린다
+    for (let i = 0; i < 60; i += 1) {
+      try {
+        const r = await fetch(`http://127.0.0.1:${cdpPort}/json/version`);
+        if (r.ok) break;
+      } catch {
+        /* 아직 안 떴다 */
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  });
+
+  after(async () => {
+    chrome?.kill();
+    await new Promise((r) => server.close(r));
+  });
+
+  /**
+   * about:blank 로 탭을 연 뒤 Runtime/Log 를 먼저 켜고 나서 이동한다.
+   * 순서가 중요하다 — 바로 URL 로 열면 로드 중에 난 오류를 놓친다.
+   */
+  async function open(path) {
+    const target = await (
+      await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, { method: 'PUT' })
+    ).json();
+
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((res, rej) => {
+      ws.addEventListener('open', res, { once: true });
+      ws.addEventListener('error', rej, { once: true });
+    });
+
+    const errors = [];
+    ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.method === 'Runtime.exceptionThrown') {
+        const d = msg.params?.exceptionDetails;
+        errors.push(d?.exception?.description ?? d?.text ?? 'unknown exception');
+      } else if (msg.method === 'Log.entryAdded' && msg.params?.entry?.level === 'error') {
+        errors.push(`${msg.params.entry.source}: ${msg.params.entry.text}`);
+      }
+    });
+
+    let id = 0;
+    const send = (method, params = {}) =>
+      new Promise((resolve, reject) => {
+        const myId = ++id;
+        const onMessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.id !== myId) return;
+          ws.removeEventListener('message', onMessage);
+          if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+          else resolve(msg.result);
+        };
+        ws.addEventListener('message', onMessage);
+        ws.send(JSON.stringify({ id: myId, method, params }));
+      });
+
+    const evaluate = async (expression) => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (r?.exceptionDetails) throw new Error(r.exceptionDetails.text);
+      return r?.result?.value;
+    };
+
+    await send('Runtime.enable');
+    await send('Log.enable');
+    await send('Page.enable');
+    await send('Page.navigate', { url: `http://127.0.0.1:${port}${path}` });
+
+    // 모듈 로드 + wire() 완료를 기다린다 (readout 이 채워지면 준비된 것)
+    await evaluate(`new Promise(res => {
+      const t0 = Date.now();
+      const check = () => {
+        const el = document.querySelector('[data-readout]');
+        if ((el && el.textContent) || Date.now() - t0 > 8000) res(true);
+        else setTimeout(check, 50);
+      };
+      check();
+    })`);
+
+    return { evaluate, errors, close: () => ws.close() };
+  }
+
+  test('연봉을 바꾸면 실수령액이 다시 계산된다', async () => {
+    const page = await open('/salary/');
+
+    const before = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+
+    await page.evaluate(`(() => {
+      const el = document.querySelector('[name="annualSalary"]');
+      el.value = '100000000';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+
+    const after = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+
+    assert.notEqual(before, after, '입력을 바꿨는데 결과가 그대로다');
+    const toNum = (s) => Number(s.replace(/[^0-9]/g, ''));
+    assert.ok(toNum(after) > toNum(before), `연봉을 올렸는데 실수령액이 줄었다: ${before} -> ${after}`);
+    page.close();
+  });
+
+  test('결과 어디에도 NaN·undefined 가 새어나오지 않는다', async () => {
+    const page = await open('/salary/');
+    await page.evaluate(`(() => {
+      for (const [name, v] of [['annualSalary','0'],['nonTaxableMonthly','0'],['dependents','1']]) {
+        const el = document.querySelector('[name="'+name+'"]');
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      return true;
+    })()`);
+    const text = await page.evaluate(`document.getElementById('result').textContent`);
+    assert.ok(!/NaN|undefined|Infinity/.test(text), `깨진 값이 보인다: ${text.slice(0, 300)}`);
+    page.close();
+  });
+
+  test('입력을 비워도 화면이 깨지지 않는다', async () => {
+    const page = await open('/loan/');
+    await page.evaluate(`(() => {
+      const el = document.querySelector('[name="principal"]');
+      el.value = '';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    const text = await page.evaluate(`document.getElementById('result').textContent`);
+    assert.ok(!/NaN|undefined/.test(text), `깨진 값이 보인다: ${text.slice(0, 300)}`);
+    page.close();
+  });
+
+  test('select 를 바꾸면 상환 방식이 반영된다', async () => {
+    const page = await open('/loan/');
+    const before = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+    await page.evaluate(`(() => {
+      const el = document.querySelector('[name="method"]');
+      el.value = 'bullet';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    const after = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+    assert.notEqual(before, after, '상환 방식을 바꿨는데 첫 달 납입액이 그대로다');
+    page.close();
+  });
+
+  test('체크박스를 켜면 반영된다 (증여세 혼인공제)', async () => {
+    const page = await open('/gift-tax/');
+    const before = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+    await page.evaluate(`(() => {
+      const el = document.querySelector('[name="marriageOrBirth"]');
+      el.checked = true;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    const after = await page.evaluate(`document.querySelector('.stat.primary .v').textContent`);
+    const toNum = (s) => Number(s.replace(/[^0-9]/g, ''));
+    assert.ok(toNum(after) < toNum(before), `혼인공제 1억을 켰는데 세금이 안 줄었다: ${before} -> ${after}`);
+    page.close();
+  });
+
+  test('[메타] 오류 감지기가 실제로 오류를 잡는다', async () => {
+    // 이 테스트가 없으면 "오류 없음" 주장이 공허해진다.
+    // 감지기가 망가져도 통과하는 테스트를 한 번 만든 적이 있어서 넣었다.
+    const page = await open('/salary/');
+    await page.evaluate(`setTimeout(() => { throw new Error('canary'); }, 0); true`);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.ok(
+      page.errors.some((e) => e.includes('canary')),
+      `일부러 낸 오류를 못 잡았다. 감지기가 동작하지 않는다. 수집된 것: ${JSON.stringify(page.errors)}`,
+    );
+    page.close();
+  });
+
+  test('모든 계산기 페이지가 오류 없이 로드되고 결과를 그린다', async () => {
+    const slugs = [
+      'salary', 'minimum-wage', 'four-insurance', 'severance', 'unemployment', 'annual-leave',
+      'loan', 'deposit', 'acquisition-tax', 'jeonse', 'gift-tax', 'pyeong',
+    ];
+
+    for (const slug of slugs) {
+      const page = await open(`/${slug}/`);
+      const primary = await page.evaluate(`document.querySelector('.stat.primary .v')?.textContent ?? ''`);
+      const text = await page.evaluate(`document.getElementById('result').textContent`);
+
+      assert.equal(page.errors.join(' | '), '', `[${slug}] 브라우저 오류: ${page.errors.join(' | ')}`);
+      assert.notEqual(primary.trim(), '', `[${slug}] 대표 결과값이 비어 있다`);
+      assert.ok(!/NaN|undefined/.test(text), `[${slug}] 결과에 깨진 값이 있다`);
+      page.close();
+    }
+  });
+});

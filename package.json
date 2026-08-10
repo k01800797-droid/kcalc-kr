@@ -1,0 +1,15 @@
+{
+  "name": "kcalc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "계산 과정과 법령 근거를 함께 보여주는 한국 생활 계산기",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "serve": "node --run build && npx --yes serve docs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

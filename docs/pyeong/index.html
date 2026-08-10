@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>평수 계산기 — 평 ↔ 제곱미터(㎡) 변환</title>
+<meta name="description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
+<link rel="canonical" href="https://iisweetheartii.github.io/kcalc/pyeong/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="평수 계산기 — 평 ↔ 제곱미터(㎡) 변환">
+<meta property="og:description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
+<meta property="og:url" content="https://iisweetheartii.github.io/kcalc/pyeong/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="평수 계산기 — 평 ↔ 제곱미터(㎡) 변환">
+<meta name="twitter:description" content="평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"평수 계산기","description":"평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.","url":"https://iisweetheartii.github.io/kcalc/pyeong/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://iisweetheartii.github.io/kcalc/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://iisweetheartii.github.io/kcalc/"},{"@type":"ListItem","position":2,"name":"평수 계산기","item":"https://iisweetheartii.github.io/kcalc/pyeong/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"84㎡는 몇 평인가요?","acceptedAnswer":{"@type":"Answer","text":"25.41평입니다. 흔히 \"34평 아파트\"라고 부르는 것은 공급면적 기준이고, 전용면적은 84㎡(25.41평)입니다."}},{"@type":"Question","name":"1평이 정확히 몇 제곱미터인가요?","acceptedAnswer":{"@type":"Answer","text":"400/121㎡, 즉 3.305785…㎡입니다. 3.3㎡로 어림해서 계산해도 오차는 0.2% 미만이라 실생활에서는 충분합니다."}},{"@type":"Question","name":"전용면적과 공급면적은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"전용면적은 현관문 안쪽의 우리 집 면적입니다. 공급면적은 여기에 계단·복도·엘리베이터 같은 주거공용면적을 더한 것이고, 계약면적은 여기에 주차장·관리사무소 등 기타공용면적까지 더한 것입니다."}}]}]</script>
+</head>
+<body data-calc="pyeong">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../loan/">대출 이자</a><a href="../acquisition-tax/">부동산 취득세</a><a href="../gift-tax/">증여세</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 부동산</nav>
+    <h1>평수 계산기</h1>
+    <p class="summary">평과 제곱미터를 서로 변환합니다. 1평은 400/121 = 약 3.3058㎡입니다. 분양면적과 전용면적이 왜 다른지도 정리했습니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-value">면적</label>
+  <div class="input-row"><input type="number" id="f-value" name="value" value="84" min="0" step="1" inputmode="decimal"></div>
+  
+  
+</div>
+<div class="field">
+  <label for="f-from">입력 단위</label>
+  <select id="f-from" name="from"><option value="sqm" selected>제곱미터(㎡) → 평</option><option value="pyeong">평 → 제곱미터(㎡)</option></select>
+  
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">평</div><div class="v">25</div></div><div class="stat"><div class="k">제곱미터</div><div class="v">84</div></div></div>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><tbody>
+<tr class="hl">
+  <td>
+    <span class="lbl">평 환산</span>
+    <span class="formula">84㎡ ÷ 3.3058 = 25.41평</span>
+    
+    
+  </td>
+  <td class="val">25.41평</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">1평의 정의</span>
+    
+    <span class="note">6자(尺) × 6자를 미터법으로 환산한 값입니다. 3.3㎡로 어림해도 오차는 0.2% 미만입니다.</span>
+    
+  </td>
+  <td class="val">400/121 ㎡ = 3.305785…㎡</td>
+</tr>
+</tbody></table>
+<details class="sched" open><summary>자주 쓰는 평형 대조표</summary><div class="scroll"><table><thead><tr><th>평</th><th>제곱미터(㎡)</th><th>설명</th></tr></thead><tbody><tr><td>18</td><td>59.5</td><td>원룸·오피스텔</td></tr><tr><td>24</td><td>79.34</td><td>소형 아파트</td></tr><tr><td>25.7</td><td>84.96</td><td>국민주택 규모 상한 (85㎡)</td></tr><tr><td>32</td><td>105.79</td><td>국민평형 (84㎡ 전용)</td></tr><tr><td>43</td><td>142.15</td><td>중대형</td></tr><tr><td>59</td><td>195.04</td><td>대형</td></tr></tbody></table></div></details>
+<ul class="notes"><li>아파트 광고의 "34평"은 보통 <strong>공급면적</strong>(전용면적 + 주거공용면적)이고, 등기부에 적히는 것은 <strong>전용면적</strong>입니다. 전용 84㎡(25.7평)가 공급면적으로는 보통 33~35평으로 표시됩니다.</li><li>전용면적 85㎡ 이하는 <strong>국민주택 규모</strong>로 분류되어 취득세 농어촌특별세가 면제됩니다.</li><li>계량에 관한 법률상 부동산 거래에는 ㎡를 써야 합니다. 평은 관행적 표현입니다.</li></ul></div>
+
+      
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>84㎡는 몇 평인가요?</summary><div class="a">25.41평입니다. 흔히 "34평 아파트"라고 부르는 것은 공급면적 기준이고, 전용면적은 84㎡(25.41평)입니다.</div></details>
+<details><summary>1평이 정확히 몇 제곱미터인가요?</summary><div class="a">400/121㎡, 즉 3.305785…㎡입니다. 3.3㎡로 어림해서 계산해도 오차는 0.2% 미만이라 실생활에서는 충분합니다.</div></details>
+<details><summary>전용면적과 공급면적은 뭐가 다른가요?</summary><div class="a">전용면적은 현관문 안쪽의 우리 집 면적입니다. 공급면적은 여기에 계단·복도·엘리베이터 같은 주거공용면적을 더한 것이고, 계약면적은 여기에 주차장·관리사무소 등 기타공용면적까지 더한 것입니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../acquisition-tax/">부동산 취득세 계산기</a><a href="../jeonse/">전월세 전환 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+import { SITE, byCategory } from '../site.js';
+
+const esc = (s) =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * @param {object} o
+ * @param {string} o.title      <title> 및 og:title
+ * @param {string} o.description
+ * @param {string} o.path       사이트 루트 기준 경로 ('' = 홈, 'salary' 등)
+ * @param {string} o.body       본문 HTML
+ * @param {object[]} [o.jsonLd] 구조화 데이터
+ * @param {string} [o.calcSlug] 계산기 페이지면 슬러그
+ */
+export function layout({ title, description, path = '', body, jsonLd = [], calcSlug }) {
+  const depth = path ? path.split('/').length : 0;
+  const rel = depth === 0 ? '' : '../'.repeat(depth);
+  const canonical = `${SITE.baseUrl}${path ? `/${path}` : ''}/`;
+
+  const nav = byCategory
+    .map((g) => g.items[0])
+    .map((c) => `<a href="${rel}${c.slug}/">${esc(c.h1.replace(' 계산기', ''))}</a>`)
+    .join('');
+
+  const ld = jsonLd.length
+    ? `<script type="application/ld+json">${JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd)}</script>`
+    : '';
+
+  return `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${canonical}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(SITE.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:locale" content="${SITE.locale}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231f4fd8"/><text y="72" x="50" text-anchor="middle" font-size="58" font-family="system-ui" fill="white">₩</text></svg>',
+  )}">
+<link rel="stylesheet" href="${rel}style.css">
+${ld}
+</head>
+<body${calcSlug ? ` data-calc="${esc(calcSlug)}"` : ''}>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="${rel || './'}">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav">${nav}<a href="${rel}about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+${body}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>${esc(SITE.name)}</strong> — ${esc(SITE.tagline)}</div>
+    <div class="row">
+      <span>${SITE.year}년 기준 · 최종 확인 ${SITE.updated}</span>
+      <a href="${rel}about/">계산 근거와 한계</a>
+      <a href="${SITE.repo}" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="${rel}llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="${rel}js/app.js"></script>
+</body>
+</html>`;
+}

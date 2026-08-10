@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>증여세 계산기 — 증여재산공제·신고세액공제 반영 실제 납부액</title>
+<meta name="description" content="증여 금액과 관계를 넣으면 증여재산공제를 빼고 세율을 적용해 실제 납부할 증여세를 계산합니다. 10년 합산 공제 한도와 혼인·출산 공제까지 반영합니다.">
+<link rel="canonical" href="https://iisweetheartii.github.io/kcalc/gift-tax/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="증여세 계산기 — 증여재산공제·신고세액공제 반영 실제 납부액">
+<meta property="og:description" content="증여 금액과 관계를 넣으면 증여재산공제를 빼고 세율을 적용해 실제 납부할 증여세를 계산합니다. 10년 합산 공제 한도와 혼인·출산 공제까지 반영합니다.">
+<meta property="og:url" content="https://iisweetheartii.github.io/kcalc/gift-tax/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="증여세 계산기 — 증여재산공제·신고세액공제 반영 실제 납부액">
+<meta name="twitter:description" content="증여 금액과 관계를 넣으면 증여재산공제를 빼고 세율을 적용해 실제 납부할 증여세를 계산합니다. 10년 합산 공제 한도와 혼인·출산 공제까지 반영합니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"증여세 계산기","description":"증여 금액과 관계를 넣으면 증여재산공제를 빼고 세율을 적용해 실제 납부할 증여세를 계산합니다. 10년 합산 공제 한도와 혼인·출산 공제까지 반영합니다.","url":"https://iisweetheartii.github.io/kcalc/gift-tax/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://iisweetheartii.github.io/kcalc/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://iisweetheartii.github.io/kcalc/"},{"@type":"ListItem","position":2,"name":"증여세 계산기","item":"https://iisweetheartii.github.io/kcalc/gift-tax/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"자녀에게 얼마까지 세금 없이 줄 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"성년 자녀는 10년간 5,000만원, 미성년 자녀는 2,000만원까지 세금이 없습니다. 혼인신고 전후 2년 이내나 출산 후 2년 이내라면 1억원이 추가되어 최대 1억 5,000만원까지 무세 증여가 가능합니다."}},{"@type":"Question","name":"왜 10년 단위인가요?","acceptedAnswer":{"@type":"Answer","text":"한꺼번에 주면 높은 세율을 맞으니 쪼개서 주는 걸 막기 위해, 같은 사람에게서 10년 내 받은 증여를 모두 합산해 과세합니다. 반대로 10년이 지나면 공제 한도가 초기화됩니다."}},{"@type":"Question","name":"부모가 준 돈을 안 갚는 차용증으로 처리하면 되나요?","acceptedAnswer":{"@type":"Answer","text":"실제로 이자를 주고받고 원금을 갚은 기록이 없으면 국세청은 증여로 봅니다. 적정이자율(연 4.6%)보다 낮게 빌려주면 그 차액도 증여로 계산합니다. 다만 그 차액이 연 1,000만원 미만이면 과세하지 않습니다."}},{"@type":"Question","name":"결혼할 때 받은 축의금도 증여세 대상인가요?","acceptedAnswer":{"@type":"Answer","text":"통상적인 수준의 축의금은 사회통념상 인정되는 금품이라 비과세입니다. 다만 축의금으로 부동산을 사는 등 자산 취득에 쓰면 자금출처 조사 대상이 될 수 있습니다."}}]}]</script>
+</head>
+<body data-calc="gift-tax">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../loan/">대출 이자</a><a href="../acquisition-tax/">부동산 취득세</a><a href="../gift-tax/">증여세</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 세금</nav>
+    <h1>증여세 계산기</h1>
+    <p class="summary">증여 금액과 관계를 넣으면 증여재산공제를 빼고 세율을 적용해 실제 납부할 증여세를 계산합니다. 10년 합산 공제 한도와 혼인·출산 공제까지 반영합니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-amount">증여 금액</label>
+  <div class="input-row"><input type="number" id="f-amount" name="amount" value="200000000" min="0" step="10000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="amount"></div>
+  
+</div>
+<div class="field">
+  <label for="f-relation">증여자와의 관계</label>
+  <select id="f-relation" name="relation"><option value="linealAscendant" selected>부모·조부모 → 나 (공제 5천만원)</option><option value="spouse">배우자 (공제 6억원)</option><option value="linealDescendant">자녀 → 부모 (공제 5천만원)</option><option value="otherRelative">기타 친족 (공제 1천만원)</option><option value="other">타인 (공제 없음)</option></select>
+  
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-isMinor" name="isMinor">
+  <div><label for="f-isMinor">받는 사람이 미성년자</label>
+  <div class="hint">만 19세 미만이면 직계존속 공제가 2천만원으로 줄어듭니다.</div></div>
+</div>
+<div class="field">
+  <label for="f-priorGifts">10년 내 이미 증여받은 금액</label>
+  <div class="input-row"><input type="number" id="f-priorGifts" name="priorGifts" value="0" min="0" step="10000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="priorGifts"></div>
+  <div class="hint">같은 사람에게서 10년 내 받은 금액. 공제 한도가 그만큼 줄어듭니다.</div>
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-marriageOrBirth" name="marriageOrBirth">
+  <div><label for="f-marriageOrBirth">혼인·출산 증여 (1억원 추가 공제)</label>
+  <div class="hint">혼인신고일 전후 2년 이내 또는 출산일부터 2년 이내의 증여.</div></div>
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-filedOnTime" name="filedOnTime" checked>
+  <div><label for="f-filedOnTime">기한 내 신고 (3% 세액공제)</label>
+  <div class="hint">증여일이 속한 달의 말일부터 3개월 이내에 신고하면 3%를 깎아줍니다.</div></div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">납부할 증여세</div><div class="v">19,400,000원</div></div><div class="stat"><div class="k">실제 손에 남는 금액</div><div class="v">180,600,000원</div></div><div class="stat"><div class="k">과세표준</div><div class="v">150,000,000원</div></div><div class="stat"><div class="k">실효세율</div><div class="v">9.7%</div></div></div>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">증여 금액</span>
+    
+    
+    
+  </td>
+  <td class="val">200,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 증여재산공제</span>
+    <span class="formula">기본공제</span>
+    <span class="note">공제 한도는 증여받는 사람 기준으로 10년간 합산합니다.</span>
+    
+  </td>
+  <td class="val neg">−50,000,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 과세표준</span>
+    
+    
+    
+  </td>
+  <td class="val">150,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">산출세액</span>
+    <span class="formula">과세표준 × 세율 − 누진공제 (10%~50% 5단계)</span>
+    
+    <a class="src" href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2340&amp;cntntsId=7728" target="_blank" rel="noopener nofollow">📄 국세청 증여세 세액계산 흐름도 · 2026년 기준</a>
+  </td>
+  <td class="val">20,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 신고세액공제</span>
+    <span class="formula">산출세액 × 3%</span>
+    
+    
+  </td>
+  <td class="val neg">−600,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 납부할 증여세</span>
+    
+    
+    
+  </td>
+  <td class="val">19,400,000원</td>
+</tr>
+</tbody></table>
+
+<ul class="notes"><li>증여세는 <strong>받는 사람</strong>이 냅니다. 증여자가 대신 내주면 그 세금도 증여로 보아 다시 과세됩니다.</li><li>신고·납부 기한은 증여일이 속한 달의 <strong>말일부터 3개월</strong>입니다. 기한 내 신고하면 3%를 깎아주고, 넘기면 무신고 가산세 20%가 붙습니다.</li><li>부동산을 증여하면 증여세와 별도로 <strong>취득세 3.5%</strong>가 붙습니다.</li><li>10년마다 공제 한도가 되살아납니다. 자녀에게 5천만원씩 10년 간격으로 나눠 증여하면 세금 없이 넘길 수 있습니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2340&amp;cntntsId=7728" target="_blank" rel="noopener nofollow">국세청 증여세 세액계산 흐름도</a> <span class="asof">(2026년 기준)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>자녀에게 얼마까지 세금 없이 줄 수 있나요?</summary><div class="a">성년 자녀는 10년간 5,000만원, 미성년 자녀는 2,000만원까지 세금이 없습니다. 혼인신고 전후 2년 이내나 출산 후 2년 이내라면 1억원이 추가되어 최대 1억 5,000만원까지 무세 증여가 가능합니다.</div></details>
+<details><summary>왜 10년 단위인가요?</summary><div class="a">한꺼번에 주면 높은 세율을 맞으니 쪼개서 주는 걸 막기 위해, 같은 사람에게서 10년 내 받은 증여를 모두 합산해 과세합니다. 반대로 10년이 지나면 공제 한도가 초기화됩니다.</div></details>
+<details><summary>부모가 준 돈을 안 갚는 차용증으로 처리하면 되나요?</summary><div class="a">실제로 이자를 주고받고 원금을 갚은 기록이 없으면 국세청은 증여로 봅니다. 적정이자율(연 4.6%)보다 낮게 빌려주면 그 차액도 증여로 계산합니다. 다만 그 차액이 연 1,000만원 미만이면 과세하지 않습니다.</div></details>
+<details><summary>결혼할 때 받은 축의금도 증여세 대상인가요?</summary><div class="a">통상적인 수준의 축의금은 사회통념상 인정되는 금품이라 비과세입니다. 다만 축의금으로 부동산을 사는 등 자산 취득에 쓰면 자금출처 조사 대상이 될 수 있습니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../acquisition-tax/">부동산 취득세 계산기</a><a href="../salary/">연봉 실수령액 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

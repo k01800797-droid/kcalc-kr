@@ -1,0 +1,49 @@
+import salary from './calcs/salary.js';
+import fourInsurance from './calcs/four-insurance.js';
+import severance from './calcs/severance.js';
+import unemployment from './calcs/unemployment.js';
+import minimumWage from './calcs/minimum-wage.js';
+import annualLeave from './calcs/annual-leave.js';
+import loan from './calcs/loan.js';
+import deposit from './calcs/deposit.js';
+import jeonse from './calcs/jeonse.js';
+import acquisitionTax from './calcs/acquisition-tax.js';
+import giftTax from './calcs/gift-tax.js';
+import pyeong from './calcs/pyeong.js';
+
+export const SITE = {
+  name: '근거있는 계산기',
+  tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
+  description:
+    '연봉 실수령액·퇴직금·대출이자·취득세·증여세 등 12가지 계산기. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
+  // GitHub Pages 프로젝트 사이트 기준. 커스텀 도메인을 붙이면 이 값만 바꾸면 된다.
+  baseUrl: 'https://iisweetheartii.github.io/kcalc',
+  repo: 'https://github.com/IISweetHeartII/kcalc',
+  locale: 'ko_KR',
+  year: 2026,
+  updated: '2026-08-10',
+};
+
+export const CALCULATORS = [
+  salary,
+  minimumWage,
+  fourInsurance,
+  severance,
+  unemployment,
+  annualLeave,
+  loan,
+  deposit,
+  acquisitionTax,
+  jeonse,
+  giftTax,
+  pyeong,
+];
+
+export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금'];
+
+export const bySlug = Object.fromEntries(CALCULATORS.map((c) => [c.slug, c]));
+
+export const byCategory = CATEGORIES.map((name) => ({
+  name,
+  items: CALCULATORS.filter((c) => c.category === name),
+})).filter((g) => g.items.length > 0);
