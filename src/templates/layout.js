@@ -17,10 +17,13 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
   const rel = depth === 0 ? '' : '../'.repeat(depth);
   const canonical = `${SITE.baseUrl}${path ? `/${path}` : ''}/`;
 
-  const nav = byCategory
-    .map((g) => g.items[0])
-    .map((c) => `<a href="${rel}${c.slug}/">${esc(c.h1.replace(' 계산기', ''))}</a>`)
-    .join('');
+  const nav = [
+    ...byCategory
+      .map((g) => g.items[0])
+      .map((c) => `<a href="${rel}${c.slug}/">${esc(c.h1.replace(' 계산기', ''))}</a>`),
+    `<a href="${rel}salary-table/">연봉별 실수령액표</a>`,
+    `<a href="${rel}rates/">2026 요율표</a>`,
+  ].join('');
 
   const ld = jsonLd.length
     ? `<script type="application/ld+json">${JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd)}</script>`

@@ -22,6 +22,8 @@ import { SITE, CALCULATORS, byCategory, bySlug } from './src/site.js';
 import { layout } from './src/templates/layout.js';
 import { renderResult } from './src/lib/render.js';
 import { comma } from './src/lib/money.js';
+import { computeSalary } from './src/calcs/salary.js';
+import { employeePremiums } from './src/calcs/four-insurance.js';
 import * as RATES from './src/data/rates.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -236,6 +238,14 @@ function homePage() {
   ${groups}
 
   <section class="cat">
+    <h2>표로 바로 보기</h2>
+    <div class="grid">
+      <a class="card" href="salary-table/"><h3>연봉별 실수령액표</h3><p>연봉 2,000만~1억원을 100만원 단위로, 2026년 요율을 적용한 월 실수령액을 정리했습니다.</p></a>
+      <a class="card" href="rates/"><h3>2026년 요율 총정리</h3><p>4대보험·최저임금·소득세·실업급여 요율을 출처와 함께 모았습니다. 모든 계산기가 이 값을 씁니다.</p></a>
+    </div>
+  </section>
+
+  <section class="cat">
     <h2>${SITE.year}년에 바뀐 것</h2>
     <ul class="notes">
       <li><strong>국민연금 9% → 9.5%</strong> — 1998년 이후 처음 올랐습니다. 근로자 부담은 4.5%에서 4.75%로 늘었습니다.</li>
@@ -325,8 +335,240 @@ function aboutPage() {
   });
 }
 
+/**
+ * 연봉별 실수령액표 — 계산 엔진에서 직접 뽑는다.
+ * 손으로 만든 표와 달리 계산기와 절대 어긋날 수 없고, 요율이 바뀌면 빌드 한 번으로 전부 갱신된다.
+ */
+function salaryTablePage() {
+  const rows = [];
+  for (let annual = 20_000_000; annual <= 100_000_000; annual += 1_000_000) {
+    const r = computeSalary({ annualSalary: annual, nonTaxableMonthly: 200_000, dependents: 1 });
+    rows.push({ annual, ...r });
+  }
+
+  const body = `
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 자료</nav>
+    <h1>2026년 연봉별 실수령액표</h1>
+    <p class="summary">연봉 2,000만원부터 1억원까지 100만원 단위로, 2026년 요율을 적용한 월 실수령액을 정리했습니다. 부양가족 본인 1명, 월 비과세 20만원 기준입니다.</p>
+  </div>
+
+  <h2 class="sec">한눈에 보기</h2>
+  <p class="sec-note">이 표는 <a href="../salary/">연봉 실수령액 계산기</a>와 같은 코드로 계산했습니다. 조건을 바꾸려면 계산기를 쓰세요.</p>
+
+  <details class="sched" open>
+    <summary>연봉별 월 실수령액 (2026년 기준 · ${rows.length}행)</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>연봉(세전)</th><th>월 세전</th><th>4대보험</th><th>소득세+지방세</th><th>월 실수령액</th><th>연 실수령액</th><th>실효세율</th>
+        </tr></thead>
+        <tbody>
+        ${rows
+          .map(
+            (r) => `<tr>
+          <td>${comma(r.annual)}</td>
+          <td>${comma(r.monthlyGross)}</td>
+          <td>${comma(r.insurance.total)}</td>
+          <td>${comma(r.monthlyIncomeTax + r.monthlyLocalTax)}</td>
+          <td><strong>${comma(r.monthlyNet)}</strong></td>
+          <td>${comma(r.annualNet)}</td>
+          <td>${(r.effectiveTaxRate * 100).toFixed(2)}%</td>
+        </tr>`,
+          )
+          .join('\n        ')}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <h2 class="sec">이 표를 읽는 법</h2>
+  <ul class="notes">
+    <li><strong>연말정산 기준입니다.</strong> 회사가 매달 떼는 금액은 국세청 간이세액표를 따르므로 이 표와 다를 수 있고, 그 차이가 연말정산 때 환급되거나 추가 납부됩니다. 자세한 이유는 <a href="../about/">계산 근거와 한계</a>에 적었습니다.</li>
+    <li><strong>4대보험은 비과세 20만원을 뺀 금액 기준</strong>으로 계산했습니다. 비과세가 없으면 공제액이 늘어 실수령액이 줄어듭니다.</li>
+    <li><strong>부양가족이 늘면 실수령액이 늘어납니다.</strong> 1인당 150만원이 추가로 공제되기 때문입니다. 이 표는 본인 1명 기준입니다.</li>
+    <li>의료비·교육비·월세·신용카드 등 <strong>특별세액공제는 반영하지 않았습니다.</strong> 해당 공제가 있으면 실수령액은 이보다 늘어납니다.</li>
+    <li>실효세율은 <strong>세금만</strong>(소득세+지방소득세)을 연봉으로 나눈 값입니다. 4대보험은 세금이 아니라 보험료이므로 뺐습니다.</li>
+  </ul>
+
+  <h2 class="sec">함께 보면 좋은 것</h2>
+  <div class="related">
+    <a href="../salary/">연봉 실수령액 계산기</a>
+    <a href="../reverse-salary/">실수령액 역산 계산기</a>
+    <a href="../four-insurance/">4대보험 계산기</a>
+    <a href="../rates/">2026년 요율 총정리</a>
+  </div>
+</div>`;
+
+  return layout({
+    title: '2026년 연봉별 실수령액표 — 2,000만원부터 1억원까지 한눈에',
+    description:
+      '2026년 요율(국민연금 9.5%, 건강보험 7.19%)을 적용한 연봉별 월 실수령액표. 연봉 2,000만~1억원을 100만원 단위로 정리했습니다.',
+    path: 'salary-table',
+    body,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Dataset',
+        name: '2026년 연봉별 실수령액표',
+        description: '2026년 4대보험 요율과 소득세를 적용한 연봉 2,000만~1억원 구간의 월 실수령액',
+        url: `${SITE.baseUrl}/salary-table/`,
+        inLanguage: 'ko-KR',
+        isAccessibleForFree: true,
+        creator: { '@type': 'Organization', name: SITE.name },
+      },
+    ],
+  });
+}
+
+/** 2026년 요율 총정리 — rates.js 에서 직접 뽑으므로 계산기와 절대 어긋나지 않는다. */
+function ratesPage() {
+  const insuranceRows = [];
+  for (let m = 2_000_000; m <= 10_000_000; m += 500_000) {
+    const p = employeePremiums(m);
+    insuranceRows.push({ m, ...p });
+  }
+
+  const srcLink = (r) =>
+    `<a href="${esc(r.source)}" target="_blank" rel="noopener nofollow">${esc(r.sourceLabel)}</a>`;
+
+  const body = `
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 자료</nav>
+    <h1>2026년 요율 총정리</h1>
+    <p class="summary">4대보험·최저임금·소득세·실업급여 등 2026년에 적용되는 요율을 출처와 함께 모았습니다. 이 사이트의 모든 계산기가 여기 적힌 값을 그대로 씁니다.</p>
+  </div>
+
+  <h2 class="sec">2026년에 바뀐 것</h2>
+  <ul class="notes">
+    <li><strong>국민연금 9% → 9.5%</strong> — 1998년 이후 처음 인상됐습니다. 근로자 부담은 4.5%에서 4.75%로 늘었습니다.</li>
+    <li><strong>국민연금 기준소득월액 상한 637만 → 659만원</strong>, 하한 40만 → 41만원. <strong>2026년 7월 1일부터</strong> 적용됩니다. 이 값은 매년 7월에 갱신되므로, 아직 637만원으로 계산하는 자료는 2026년 6월 30일까지의 기준입니다.</li>
+    <li><strong>건강보험 7.09% → 7.19%</strong> — 근로자 부담 3.595%.</li>
+    <li><strong>장기요양보험 12.95% → 13.14%</strong>(건강보험료 대비) — 처음으로 13%를 넘었습니다.</li>
+    <li><strong>최저임금 10,030원 → 10,320원</strong> (2.9% 인상). 월 209시간 기준 2,156,880원.</li>
+    <li><strong>실업급여 상한 68,100원 / 하한 66,048원</strong> — 7년 만에 동시 인상됐지만 차이는 2,052원뿐입니다.</li>
+  </ul>
+
+  <h2 class="sec">4대보험 요율 (2026년)</h2>
+  <table class="steps">
+    <tbody>
+      <tr><td><span class="lbl">국민연금</span><span class="note">총 9.5% · 기준소득월액 상한 ${comma(RATES.NATIONAL_PENSION.ceiling)}원 / 하한 ${comma(RATES.NATIONAL_PENSION.floor)}원 (${RATES.NATIONAL_PENSION.asOf})<br>${srcLink(RATES.NATIONAL_PENSION)}</span></td><td class="val">근로자 4.75%<br>사업주 4.75%</td></tr>
+      <tr><td><span class="lbl">건강보험</span><span class="note">총 7.19% · 상한 없음<br>${srcLink(RATES.HEALTH_INSURANCE)}</span></td><td class="val">근로자 3.595%<br>사업주 3.595%</td></tr>
+      <tr><td><span class="lbl">장기요양보험</span><span class="note">건강보험료 × 13.14% (소득 대비 0.9448%)<br>${srcLink(RATES.LONG_TERM_CARE)}</span></td><td class="val">근로자 절반<br>사업주 절반</td></tr>
+      <tr><td><span class="lbl">고용보험</span><span class="note">근로자는 실업급여 부담분만. 고용안정·직업능력개발 사업분은 사업주 전액.</span></td><td class="val">근로자 0.9%</td></tr>
+      <tr><td><span class="lbl">산재보험</span><span class="note">업종별로 다르며 <strong>전액 사업주 부담</strong>입니다. 근로자 급여에서 공제되지 않습니다.</span></td><td class="val">근로자 0%</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec">월급별 4대보험 공제액</h2>
+  <p class="sec-note">보수월액(비과세 제외) 기준 근로자 부담분입니다. <a href="../four-insurance/">4대보험 계산기</a>로 직접 계산할 수도 있습니다.</p>
+  <details class="sched" open>
+    <summary>보수월액 200만~1,000만원 (${insuranceRows.length}행)</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>보수월액</th><th>국민연금</th><th>건강보험</th><th>장기요양</th><th>고용보험</th><th>합계</th></tr></thead>
+        <tbody>
+        ${insuranceRows
+          .map(
+            (r) => `<tr><td>${comma(r.m)}</td><td>${comma(r.pension)}</td><td>${comma(r.health)}</td><td>${comma(r.longTermCare)}</td><td>${comma(r.employment)}</td><td><strong>${comma(r.total)}</strong></td></tr>`,
+          )
+          .join('\n        ')}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <ul class="notes">
+    <li>국민연금은 보수월액 <strong>${comma(RATES.NATIONAL_PENSION.ceiling)}원에서 멈춥니다.</strong> 그래서 근로자 부담 국민연금은 월 ${comma(Math.floor(RATES.NATIONAL_PENSION.ceiling * RATES.NATIONAL_PENSION.employeeRate))}원이 최대입니다. 표에서 그 위로는 금액이 같아집니다.</li>
+    <li>건강보험은 상한이 없어 소득에 그대로 비례합니다.</li>
+  </ul>
+
+  <h2 class="sec">최저임금 (2026년)</h2>
+  <table class="steps">
+    <tbody>
+      <tr><td><span class="lbl">시간급</span></td><td class="val">${comma(RATES.MINIMUM_WAGE.hourly)}원</td></tr>
+      <tr><td><span class="lbl">일급 (8시간)</span></td><td class="val">${comma(RATES.MINIMUM_WAGE.daily)}원</td></tr>
+      <tr class="hl"><td><span class="lbl">월급 (209시간)</span><span class="note">주 40시간 + 유급주휴 8시간 기준<br>${srcLink(RATES.MINIMUM_WAGE)}</span></td><td class="val">${comma(RATES.MINIMUM_WAGE.monthly)}원</td></tr>
+      <tr><td><span class="lbl">연봉 환산</span></td><td class="val">${comma(RATES.MINIMUM_WAGE.monthly * 12)}원</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec">소득세 기본세율 (2026년 귀속)</h2>
+  <p class="sec-note">세액 = 과세표준 × 세율 − 누진공제액. ${srcLink(RATES.INCOME_TAX_META)}</p>
+  <div class="scroll">
+    <table class="steps">
+      <thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead>
+      <tbody>
+      ${RATES.INCOME_TAX_BRACKETS.map((b, i, arr) => {
+        const from = i === 0 ? '0원' : `${comma(arr[i - 1].upTo)}원 초과`;
+        const to = b.upTo === Infinity ? '' : ` ~ ${comma(b.upTo)}원 이하`;
+        return `<tr><td>${from}${to}</td><td class="val">${(b.rate * 100).toFixed(0)}%</td><td class="val">${comma(b.progressiveDeduction)}원</td></tr>`;
+      }).join('\n      ')}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="sec">근로소득공제 (소득세법 제47조)</h2>
+  <p class="sec-note">공제 한도 ${comma(RATES.EARNED_INCOME_DEDUCTION.cap)}원. ${srcLink(RATES.EARNED_INCOME_DEDUCTION)}</p>
+  <table class="steps">
+    <tbody>
+      <tr><td>총급여 500만원 이하</td><td class="val">총급여 × 70%</td></tr>
+      <tr><td>500만원 초과 ~ 1,500만원 이하</td><td class="val">350만원 + 초과분 × 40%</td></tr>
+      <tr><td>1,500만원 초과 ~ 4,500만원 이하</td><td class="val">750만원 + 초과분 × 15%</td></tr>
+      <tr><td>4,500만원 초과 ~ 1억원 이하</td><td class="val">1,200만원 + 초과분 × 5%</td></tr>
+      <tr><td>1억원 초과</td><td class="val">1,475만원 + 초과분 × 2%</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec">실업급여 (2026년 이직자)</h2>
+  <table class="steps">
+    <tbody>
+      <tr><td><span class="lbl">1일 지급액</span><span class="note">평균임금의 60%. 상·하한 적용.<br>${srcLink(RATES.UNEMPLOYMENT_BENEFIT)}</span></td><td class="val">평균임금 × 60%</td></tr>
+      <tr><td><span class="lbl">1일 상한액</span></td><td class="val">${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원</td></tr>
+      <tr><td><span class="lbl">1일 하한액</span><span class="note">최저임금의 80% × 8시간</span></td><td class="val">${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec">상속·증여세율</h2>
+  <div class="scroll">
+    <table class="steps">
+      <thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead>
+      <tbody>
+      ${RATES.GIFT_TAX_BRACKETS.map((b, i, arr) => {
+        const from = i === 0 ? '0원' : `${comma(arr[i - 1].upTo)}원 초과`;
+        const to = b.upTo === Infinity ? '' : ` ~ ${comma(b.upTo)}원 이하`;
+        return `<tr><td>${from}${to}</td><td class="val">${(b.rate * 100).toFixed(0)}%</td><td class="val">${comma(b.progressiveDeduction)}원</td></tr>`;
+      }).join('\n      ')}
+      </tbody>
+    </table>
+  </div>
+  <p class="sec-note">증여재산공제: 배우자 6억원 · 직계존속→성년자녀 5,000만원(미성년 2,000만원) · 기타친족 1,000만원. 10년 합산 기준입니다. <a href="../gift-tax/">증여세 계산기</a></p>
+
+  <h2 class="sec">그 밖의 세율</h2>
+  <table class="steps">
+    <tbody>
+      <tr><td><span class="lbl">지방소득세</span></td><td class="val">소득세액 × 10%</td></tr>
+      <tr><td><span class="lbl">이자·배당 소득세</span><span class="note">소득세 14% + 지방소득세 1.4%</span></td><td class="val">15.4%</td></tr>
+      <tr><td><span class="lbl">주택 취득세 (매매)</span><span class="note">6억 이하 1% / 6~9억 (가액[억]×2/3−3)% / 9억 초과 3%<br><a href="../acquisition-tax/">취득세 계산기</a></span></td><td class="val">1~3%</td></tr>
+      <tr><td><span class="lbl">연장근로 가산</span><span class="note">야간 0.5배 · 휴일 8h 이내 1.5배 / 초과 2배<br><a href="../overtime/">시간외수당 계산기</a></span></td><td class="val">통상임금 × 1.5</td></tr>
+    </tbody>
+  </table>
+
+  <p class="disclaimer">이 표의 값은 ${SITE.updated} 기준으로 확인했습니다. 요율과 세율은 법령 개정과 고시로 바뀌므로, 중요한 결정 전에는 원문 출처를 다시 확인하세요. 이 사이트의 모든 계산기는 <a href="${SITE.repo}/blob/main/src/data/rates.js" target="_blank" rel="noopener">단일 데이터 파일</a>에서 이 값들을 읽어 씁니다.</p>
+</div>`;
+
+  return layout({
+    title: '2026년 요율 총정리 — 4대보험·최저임금·소득세·실업급여',
+    description:
+      '2026년 4대보험 요율(국민연금 9.5%, 건강보험 7.19%, 장기요양 13.14%), 최저임금 10,320원, 소득세율표, 실업급여 상하한액을 출처와 함께 정리했습니다.',
+    path: 'rates',
+    body,
+  });
+}
+
 function sitemap() {
-  const urls = ['', ...CALCULATORS.map((c) => c.slug), 'about'];
+  const urls = ['', ...CALCULATORS.map((c) => c.slug), 'salary-table', 'rates', 'about'];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
@@ -426,6 +668,8 @@ async function main() {
   for (const calc of CALCULATORS) {
     await write(`${calc.slug}/index.html`, calcPage(calc));
   }
+  await write('salary-table/index.html', salaryTablePage());
+  await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
   await write('404.html', notFoundPage());
 
