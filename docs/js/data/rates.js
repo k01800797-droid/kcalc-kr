@@ -246,3 +246,199 @@ export const INTEREST_TAX = {
 /** 평 ↔ 제곱미터 (계량에 관한 법률: 1평 = 400/121 ㎡) */
 export const PYEONG_TO_SQM = 400 / 121;
 
+/**
+ * 자동차세 (지방세법 제127조)
+ *
+ * 승용차는 배기량 × cc당 세액. 누진이 아니라 해당 구간 단가를 배기량 전체에 곱한다.
+ * (1,999cc 비영업용 = 1,999 × 200원 = 399,800원)
+ */
+export const CAR_TAX = {
+  /** 비영업용 승용차 cc당 세액 */
+  personalRates: [
+    { upTo: 1000, perCc: 80 },
+    { upTo: 1600, perCc: 140 },
+    { upTo: Infinity, perCc: 200 },
+  ],
+  /** 영업용 승용차 cc당 세액 */
+  businessRates: [
+    { upTo: 1000, perCc: 18 },
+    { upTo: 1600, perCc: 18 },
+    { upTo: 2000, perCc: 19 },
+    { upTo: 2500, perCc: 19 },
+    { upTo: Infinity, perCc: 24 },
+  ],
+  /** 배기량이 없는 승용차(전기·수소차) 정액 */
+  electricFlat: { personal: 100_000, business: 20_000 },
+
+  /**
+   * 차령 경감 (비영업용 승용차).
+   * 기분세액 = A/2 − (A/2 × 5%) × (n−2), 2 ≤ n ≤ 12
+   * 연세액 기준으로 정리하면 연세액 × (1 − 0.05 × (n−2)), 최대 50% 경감.
+   */
+  ageDiscountStartYear: 3,
+  ageDiscountPerYear: 0.05,
+  ageDiscountMax: 0.5,
+
+  /**
+   * 지방교육세 — 자동차세액의 30%.
+   * 조문(제151조 제1항 제7호)에는 차종 제한이 명시돼 있지 않으나,
+   * 실무상 비영업용 승용자동차에만 부과된다. 이 계산기는 실무를 따른다.
+   */
+  localEducationRate: 0.3,
+
+  /**
+   * 연납 공제. 공제율 5%를 잔여기간에 일할 적용한다.
+   * "1월에 내면 5% 할인"은 틀렸다 — 연세액 대비 실효 할인율은 약 4.58%다.
+   * 2022년까지 10% → 2023년 7% → 2024년부터 5%. 2026년에도 5% 유지.
+   */
+  prepayRate: 0.05,
+  prepayPeriods: [
+    { key: 'none', label: '연납 안 함 (6월·12월 분납)', days: 0 },
+    { key: 'jan', label: '1월 신청 (2~12월분 선납)', days: 334 },
+    { key: 'mar', label: '3월 신청 (4~12월분 선납)', days: 275 },
+    { key: 'jun', label: '6월 신청 (7~12월분 선납)', days: 184 },
+    { key: 'sep', label: '9월 신청 (10~12월분 선납)', days: 92 },
+  ],
+
+  source: 'https://casenote.kr/법령/지방세법/제127조',
+  sourceLabel: '지방세법 제127조(자동차세 세율)',
+  asOf: '2026년 기준',
+};
+
+/**
+ * 상속세 (상속세 및 증여세법)
+ * 세율은 증여세와 동일(GIFT_TAX_BRACKETS).
+ *
+ * 2026년 8월 현재 유산취득세 전환은 국회 미통과이며, 현행 유산세 방식이 유효하다.
+ * 2024년 개편안(자녀공제 5억 등)은 국회에서 부결되어 시행되지 않았다 —
+ * 검색하면 그 값이 많이 잡히므로 주의할 것.
+ */
+export const INHERITANCE_TAX = {
+  /** 기초공제 (제18조) */
+  basicDeduction: 200_000_000,
+  /** 일괄공제 (제21조): max(기초공제 + 그 밖의 인적공제, 5억원) */
+  lumpSumDeduction: 500_000_000,
+  /** 자녀공제 1명당 (제20조) */
+  childDeduction: 50_000_000,
+  /** 연로자공제 1명당 (65세 이상) */
+  elderlyDeduction: 50_000_000,
+  /** 미성년자공제: 1,000만원 × 19세까지 잔여연수 */
+  minorPerYear: 10_000_000,
+  /** 장애인공제: 1,000만원 × 기대여명 */
+  disabledPerYear: 10_000_000,
+
+  /** 배우자상속공제 (제19조) */
+  spouse: {
+    /** 실제 상속액이 없거나 5억 미만이어도 최소 보장 */
+    minimum: 500_000_000,
+    /** 공제 상한 */
+    maximum: 3_000_000_000,
+  },
+
+  /** 금융재산상속공제 (제22조) */
+  financial: {
+    smallThreshold: 20_000_000,
+    rate: 0.2,
+    cap: 200_000_000,
+  },
+
+  /** 동거주택상속공제 (제23조의2): 주택가액 100%, 한도 6억 */
+  cohabitingHouseCap: 600_000_000,
+
+  /** 신고세액공제 3% (기한: 상속개시일이 속한 달의 말일부터 6개월) */
+  filingCreditRate: 0.03,
+
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=6529&cntntsId=7957',
+  sourceLabel: '국세청 상속세 세액계산 흐름도',
+  asOf: '2026년 기준 (유산세 방식)',
+};
+
+/**
+ * 재산세 — 주택 (지방세법 제110조·제111조·제111조의2·제151조)
+ *
+ * 주의할 점 두 가지:
+ *  1. 1세대 1주택 특례세율의 기준은 **공시가격 9억원 이하**이지 과세표준 9억원이 아니다.
+ *  2. 지방교육세는 **본세에만** 붙는다. 도시지역분을 포함해 계산하면 과다계산된다.
+ */
+export const PROPERTY_TAX = {
+  /**
+   * 공정시장가액비율 (2026년). 1주택 특례는 매년 1년 단위로 연장돼 왔으므로
+   * 연도가 바뀌면 반드시 다시 확인해야 한다.
+   */
+  fairMarketRatio: {
+    singleHome: [
+      { upTo: 300_000_000, ratio: 0.43 },
+      { upTo: 600_000_000, ratio: 0.44 },
+      { upTo: Infinity, ratio: 0.45 },
+    ],
+    multiHome: 0.6,
+  },
+
+  /** 표준세율 (제111조 제1항 제3호) */
+  standardBrackets: [
+    { upTo: 60_000_000, rate: 0.001, progressiveDeduction: 0 },
+    { upTo: 150_000_000, rate: 0.0015, progressiveDeduction: 30_000 },
+    { upTo: 300_000_000, rate: 0.0025, progressiveDeduction: 180_000 },
+    { upTo: Infinity, rate: 0.004, progressiveDeduction: 630_000 },
+  ],
+
+  /** 1세대 1주택 특례세율 (제111조의2) — 공시가격 9억원 이하 주택만 */
+  specialBrackets: [
+    { upTo: 60_000_000, rate: 0.0005, progressiveDeduction: 0 },
+    { upTo: 150_000_000, rate: 0.001, progressiveDeduction: 30_000 },
+    { upTo: 300_000_000, rate: 0.002, progressiveDeduction: 180_000 },
+    { upTo: Infinity, rate: 0.0035, progressiveDeduction: 630_000 },
+  ],
+  /** 특례세율 적용 기준 — 공시가격(시가표준액) */
+  specialRateLimit: 900_000_000,
+
+  /** 도시지역분 — 과세표준 × 0.14% (도시지역 한정) */
+  urbanRate: 0.0014,
+  /** 지방교육세 — 재산세 본세의 20% (도시지역분 제외) */
+  localEducationRate: 0.2,
+
+  /** 세부담상한 (전년도 세액 대비) — 공시가격 구간별 */
+  burdenCap: [
+    { upTo: 300_000_000, cap: 1.05 },
+    { upTo: 600_000_000, cap: 1.1 },
+    { upTo: Infinity, cap: 1.3 },
+  ],
+
+  source: 'https://casenote.kr/법령/지방세법/제111조',
+  sourceLabel: '지방세법 제111조(재산세 세율)',
+  asOf: '2026년 기준',
+};
+
+/**
+ * 자녀세액공제 (소득세법 제59조의2)
+ *
+ * 금액과 연령 요건의 시행 시점이 다르다.
+ *  - 금액: 2025년 귀속부터 25만/55만/+40만 (종전 15만/35만/+30만)
+ *  - 연령: 2026년 귀속부터 매년 1세씩 올라 2030년에 13세로 고정
+ *    (아동수당 지급대상 확대에 맞춰 중복수혜를 막는 개정)
+ * 그래서 연령 임계값은 상수가 아니라 귀속연도의 함수다.
+ */
+export const CHILD_TAX_CREDIT = {
+  first: 250_000,
+  twoTotal: 550_000,
+  perAdditional: 400_000,
+  /** 귀속연도별 최소 연령 */
+  minAgeByYear: { 2025: 8, 2026: 9, 2027: 10, 2028: 11, 2029: 12 },
+  minAgeFrom2030: 13,
+  /** 최대 연령은 20세 */
+  maxAge: 20,
+  /** 출산·입양 세액공제 (별도 가산) */
+  birth: { first: 300_000, second: 500_000, thirdOrMore: 700_000 },
+  source: 'https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1000819889&chrClsCd=010202',
+  sourceLabel: '소득세법 제59조의2(자녀세액공제)',
+  asOf: '2026년 귀속 (9세 이상 20세 이하)',
+};
+
+/** 기본공제 대상 요건 — 소득세법 제50조 */
+export const BASIC_DEDUCTION_RULE = {
+  perPerson: 1_500_000,
+  incomeLimit: 1_000_000,
+  source: 'https://casenote.kr/법령/소득세법/제50조',
+  sourceLabel: '소득세법 제50조(기본공제)',
+};
+

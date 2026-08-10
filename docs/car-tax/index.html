@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동차세 계산기 2026 — 배기량·차령별 세액과 연납 할인</title>
+<meta name="description" content="배기량과 차령을 넣으면 자동차세와 지방교육세를 계산하고, 연납 신청 시기별 할인액까지 비교해 보여줍니다.">
+<link rel="canonical" href="https://calc.log8.kr/car-tax/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="자동차세 계산기 2026 — 배기량·차령별 세액과 연납 할인">
+<meta property="og:description" content="배기량과 차령을 넣으면 자동차세와 지방교육세를 계산하고, 연납 신청 시기별 할인액까지 비교해 보여줍니다.">
+<meta property="og:url" content="https://calc.log8.kr/car-tax/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://calc.log8.kr/og/car-tax.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="자동차세 계산기 2026 — 배기량·차령별 세액과 연납 할인">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="자동차세 계산기 2026 — 배기량·차령별 세액과 연납 할인">
+<meta name="twitter:description" content="배기량과 차령을 넣으면 자동차세와 지방교육세를 계산하고, 연납 신청 시기별 할인액까지 비교해 보여줍니다.">
+<meta name="twitter:image" content="https://calc.log8.kr/og/car-tax.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"자동차세 계산기","description":"배기량과 차령을 넣으면 자동차세와 지방교육세를 계산하고, 연납 신청 시기별 할인액까지 비교해 보여줍니다.","url":"https://calc.log8.kr/car-tax/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"자동차세 계산기","item":"https://calc.log8.kr/car-tax/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"자동차세 연납하면 정말 5% 할인인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 공제율이 5%인 것은 맞지만 남은 기간에 일할로 적용합니다. 1월에 신청하면 2~12월분(334일)에 대해서만 공제되므로 연세액 대비 실효 할인율은 약 4.58%입니다. 3월 신청은 약 3.76%, 6월은 약 2.52%, 9월은 약 1.25%입니다."}},{"@type":"Question","name":"차가 오래되면 자동차세가 줄어드나요?","acceptedAnswer":{"@type":"Answer","text":"네. 비영업용 승용차는 차령 3년차부터 매년 5%p씩 줄어 12년차에 50%가 됩니다. 그 이후로는 더 줄지 않습니다. 2,000cc 차량이라면 신차 39만 9,800원에서 12년 후 19만 9,900원이 됩니다."}},{"@type":"Question","name":"전기차 자동차세는 왜 배기량과 상관없나요?","acceptedAnswer":{"@type":"Answer","text":"전기차·수소차는 배기량이 없어 \"그 밖의 승용자동차\"로 분류되어 정액 10만원(비영업용)이 부과됩니다. 지방교육세 3만원을 더하면 13만원입니다. 배기량이 큰 내연기관차보다 훨씬 적습니다."}},{"@type":"Question","name":"1,999cc와 2,000cc는 세금이 많이 다른가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 1,600cc를 넘으면 모두 cc당 200원으로 같은 단가라, 1,999cc는 39만 9,800원, 2,000cc는 40만원으로 200원 차이입니다. 단가가 크게 뛰는 지점은 1,000cc와 1,600cc 경계입니다."}}]}]</script>
+</head>
+<body data-calc="car-tax">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../loan/">대출 이자</a><a href="../acquisition-tax/">부동산 취득세</a><a href="../gift-tax/">증여세</a><a href="../salary-table/">연봉별 실수령액표</a><a href="../rates/">2026 요율표</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 세금</nav>
+    <h1>자동차세 계산기</h1>
+    <p class="summary">배기량과 차령을 넣으면 자동차세와 지방교육세를 계산하고, 연납 신청 시기별 할인액까지 비교해 보여줍니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-cc">배기량</label>
+  <div class="input-row"><input type="number" id="f-cc" name="cc" value="1999" min="0" max="8000" step="1" inputmode="decimal"><span class="unit">cc</span></div>
+  
+  <div class="hint">자동차등록증에 적힌 배기량입니다. 전기차는 아래를 체크하세요.</div>
+</div>
+<div class="field">
+  <label for="f-carAge">차령</label>
+  <div class="input-row"><input type="number" id="f-carAge" name="carAge" value="3" min="1" max="30" step="1" inputmode="decimal"><span class="unit">년</span></div>
+  
+  <div class="hint">최초 등록일 기준입니다. 3년차부터 매년 5%씩 경감됩니다.</div>
+</div>
+<div class="field">
+  <label for="f-prepay">연납 신청 시기</label>
+  <select id="f-prepay" name="prepay"><option value="none">연납 안 함 (6월·12월 분납)</option><option value="jan" selected>1월 신청 (2~12월분 선납)</option><option value="mar">3월 신청 (4~12월분 선납)</option><option value="jun">6월 신청 (7~12월분 선납)</option><option value="sep">9월 신청 (10~12월분 선납)</option></select>
+  
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-business" name="business">
+  <div><label for="f-business">영업용 자동차</label>
+  <div class="hint">택시·렌터카 등 영업용은 세율이 훨씬 낮고 지방교육세가 없습니다.</div></div>
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-electric" name="electric">
+  <div><label for="f-electric">전기차·수소차 (배기량 없음)</label>
+  <div class="hint">배기량과 무관하게 정액으로 부과됩니다.</div></div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">연납 시 납부액</div><div class="v">471,162원</div></div><div class="stat"><div class="k">자동차세 (연세액)</div><div class="v">379,810원</div></div><div class="stat"><div class="k">지방교육세</div><div class="v">108,729원</div></div><div class="stat"><div class="k">연납 할인액</div><div class="v">17,377원</div></div></div>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">기본 연세액</span>
+    <span class="formula">1,999cc × 200원</span>
+    <span class="note">누진이 아닙니다. 해당 구간의 cc당 단가를 배기량 전체에 곱합니다.</span>
+    <a class="src" href="https://casenote.kr/법령/지방세법/제127조" target="_blank" rel="noopener nofollow">📄 지방세법 제127조(자동차세 세율) · 2026년 기준</a>
+  </td>
+  <td class="val">399,800원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">차령 경감</span>
+    <span class="formula">차령 3년 → 5% 경감</span>
+    <span class="note">3년차부터 매년 5%p씩, 12년차 50%에서 멈춥니다.</span>
+    
+  </td>
+  <td class="val neg">−19,990원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">자동차세 (연세액)</span>
+    
+    
+    
+  </td>
+  <td class="val">379,810원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">지방교육세</span>
+    <span class="formula">자동차세 × 30%</span>
+    <span class="note">조문에는 차종 제한이 명시돼 있지 않으나, 실무상 비영업용 승용차에만 부과됩니다.</span>
+    
+  </td>
+  <td class="val">113,943원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">연납 할인</span>
+    <span class="formula">379,810원 × 334일/365 × 5%</span>
+    <span class="note">연세액 대비 실효 할인율 4.58%. "1월에 내면 5% 할인"이라는 설명은 틀렸습니다 — 공제율 5%를 남은 기간에 일할 적용하기 때문입니다.</span>
+    
+  </td>
+  <td class="val neg">−17,377원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">연납 시 총 납부액</span>
+    <span class="formula">할인된 자동차세 + 지방교육세</span>
+    
+    
+  </td>
+  <td class="val">471,162원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">연납 안 할 때와 비교</span>
+    <span class="formula">493,753원 → 471,162원</span>
+    
+    
+  </td>
+  <td class="val neg">−22,591원</td>
+</tr>
+</tbody></table>
+
+<ul class="notes"><li>연납 공제율은 <strong>2022년까지 10% → 2023년 7% → 2024년부터 5%</strong>로 계속 낮아졌습니다. 3%로 추가 인하가 예정됐으나 시행되지 않아 2026년에도 5%입니다.</li><li>연납을 신청한 뒤 차를 팔면 <strong>남은 기간분을 환급</strong>받습니다. 손해 보지 않습니다.</li><li>연납하지 않으면 6월(1~6월분)과 12월(7~12월분)에 나눠 냅니다. 과세기준일은 각각 6월 1일, 12월 1일입니다.</li><li>승합·화물·특수자동차는 배기량이 아니라 <strong>적재량·승차정원 기준 정액</strong>이라 이 계산기로는 계산되지 않습니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://casenote.kr/법령/지방세법/제127조" target="_blank" rel="noopener nofollow">지방세법 제127조(자동차세 세율)</a> <span class="asof">(2026년 기준)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>자동차세 연납하면 정말 5% 할인인가요?</summary><div class="a">아닙니다. 공제율이 5%인 것은 맞지만 <b>남은 기간에 일할로 적용</b>합니다. 1월에 신청하면 2~12월분(334일)에 대해서만 공제되므로 연세액 대비 실효 할인율은 약 4.58%입니다. 3월 신청은 약 3.76%, 6월은 약 2.52%, 9월은 약 1.25%입니다.</div></details>
+<details><summary>차가 오래되면 자동차세가 줄어드나요?</summary><div class="a">네. 비영업용 승용차는 차령 3년차부터 매년 5%p씩 줄어 12년차에 50%가 됩니다. 그 이후로는 더 줄지 않습니다. 2,000cc 차량이라면 신차 39만 9,800원에서 12년 후 19만 9,900원이 됩니다.</div></details>
+<details><summary>전기차 자동차세는 왜 배기량과 상관없나요?</summary><div class="a">전기차·수소차는 배기량이 없어 "그 밖의 승용자동차"로 분류되어 정액 10만원(비영업용)이 부과됩니다. 지방교육세 3만원을 더하면 13만원입니다. 배기량이 큰 내연기관차보다 훨씬 적습니다.</div></details>
+<details><summary>1,999cc와 2,000cc는 세금이 많이 다른가요?</summary><div class="a">아닙니다. 1,600cc를 넘으면 모두 cc당 200원으로 같은 단가라, 1,999cc는 39만 9,800원, 2,000cc는 40만원으로 200원 차이입니다. 단가가 크게 뛰는 지점은 1,000cc와 1,600cc 경계입니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../acquisition-tax/">부동산 취득세 계산기</a><a href="../property-tax/">재산세 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

@@ -12,6 +12,9 @@ import jeonse from './calcs/jeonse.js';
 import acquisitionTax from './calcs/acquisition-tax.js';
 import giftTax from './calcs/gift-tax.js';
 import pyeong from './calcs/pyeong.js';
+import carTax from './calcs/car-tax.js';
+import inheritanceTax from './calcs/inheritance-tax.js';
+import propertyTax from './calcs/property-tax.js';
 
 export const SITE = {
   name: '근거있는 계산기',
@@ -45,9 +48,12 @@ export const CALCULATORS = [
   loan,
   deposit,
   acquisitionTax,
+  propertyTax,
   jeonse,
-  giftTax,
   pyeong,
+  giftTax,
+  inheritanceTax,
+  carTax,
 ];
 
 export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금'];
