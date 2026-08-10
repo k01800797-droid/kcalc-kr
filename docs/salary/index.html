@@ -61,6 +61,12 @@
   
   <div class="hint">기본공제 대상자 수입니다. 1인당 150만원이 공제됩니다.</div>
 </div>
+<div class="field">
+  <label for="f-children">자녀세액공제 대상 자녀 수</label>
+  <div class="input-row"><input type="number" id="f-children" name="children" value="0" min="0" max="8" step="1" inputmode="decimal"><span class="unit">명</span></div>
+  
+  <div class="hint">2026년 귀속 기준 만 9세 이상 20세 이하 자녀입니다. 위 부양가족 수에도 함께 넣으세요.</div>
+</div>
       <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
     </form>
 
@@ -233,6 +239,15 @@
   </td>
   <td class="val neg">−130,000원</td>
 </tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 자녀세액공제</span>
+    <span class="formula">대상 자녀 없음</span>
+    
+    <a class="src" href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1000819889&amp;chrClsCd=010202" target="_blank" rel="noopener nofollow">📄 소득세법 제59조의2(자녀세액공제) · 2026년 귀속 (9세 이상 20세 이하)</a>
+  </td>
+  <td class="val">0원</td>
+</tr>
 <tr class="hl">
   <td>
     <span class="lbl">= 연간 결정세액</span>
@@ -244,7 +259,7 @@
 </tr>
 </tbody></table>
 
-<ul class="notes"><li>이 계산기는 <strong>연말정산 기준</strong>입니다. 회사가 매달 떼는 금액은 국세청 간이세액표를 따르므로 여기 숫자와 다를 수 있고, 그 차이가 연말정산 때 환급되거나 추가 납부됩니다.</li><li>의료비·교육비·기부금·월세·신용카드 사용액 등 <strong>특별세액공제와 자녀세액공제는 반영하지 않았습니다.</strong> 해당 공제가 있다면 실제 세금은 이보다 줄어듭니다.</li><li>퇴직금이 연봉에 포함된 계약(연봉÷13)이라면 실제 월급은 이보다 적습니다.</li></ul></div>
+<ul class="notes"><li>이 계산기는 <strong>연말정산 기준</strong>입니다. 회사가 매달 떼는 금액은 국세청 간이세액표를 따르므로 여기 숫자와 다를 수 있고, 그 차이가 연말정산 때 환급되거나 추가 납부됩니다.</li><li>의료비·교육비·기부금·월세·신용카드 사용액 등 <strong>특별세액공제와 연금계좌 세액공제는 반영하지 않았습니다.</strong> 해당 공제가 있다면 실제 세금은 이보다 줄어듭니다.</li><li>퇴직금이 연봉에 포함된 계약(연봉÷13)이라면 실제 월급은 이보다 적습니다.</li></ul></div>
 
       <div class="sources-box">
   <h2>이 계산에 쓴 근거</h2>
@@ -252,6 +267,7 @@
     <li><a href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1001060719&amp;lsId=001565" target="_blank" rel="noopener nofollow">소득세법 제47조(근로소득공제)</a></li>
     <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2227&amp;cntntsId=7667" target="_blank" rel="noopener nofollow">국세청 종합소득세 세율</a> <span class="asof">(2026년 귀속)</span></li>
     <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875&amp;mi=6596" target="_blank" rel="noopener nofollow">국세청 근로소득세액공제</a></li>
+    <li><a href="https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1000819889&amp;chrClsCd=010202" target="_blank" rel="noopener nofollow">소득세법 제59조의2(자녀세액공제)</a> <span class="asof">(2026년 귀속 (9세 이상 20세 이하))</span></li>
   </ul>
 </div>
 

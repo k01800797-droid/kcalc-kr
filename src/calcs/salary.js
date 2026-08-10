@@ -6,6 +6,7 @@ import {
   PERSONAL_DEDUCTION_PER_PERSON,
   STANDARD_TAX_CREDIT,
   LOCAL_INCOME_TAX_RATE,
+  CHILD_TAX_CREDIT,
 } from '../data/rates.js';
 import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js';
 import { employeePremiums } from './four-insurance.js';
@@ -26,10 +27,22 @@ import { won, comma } from '../lib/money.js';
  *   의료비·교육비·기부금·월세·신용카드 등 특별세액공제, 자녀세액공제,
  *   연금계좌 세액공제. 대신 표준세액공제 13만원만 넣었다.
  */
+/**
+ * 자녀세액공제 (소득세법 제59조의2).
+ * 금액은 2025년 귀속부터 25만/55만/+40만으로 인상됐다.
+ */
+export function childTaxCreditAmount(children) {
+  const n = Math.max(0, Math.floor(children || 0));
+  if (n === 0) return 0;
+  if (n === 1) return CHILD_TAX_CREDIT.first;
+  return CHILD_TAX_CREDIT.twoTotal + (n - 2) * CHILD_TAX_CREDIT.perAdditional;
+}
+
 export function computeSalary({
   annualSalary,
   nonTaxableMonthly = 200_000,
   dependents = 1,
+  children = 0,
 }) {
   const monthlyGross = won(annualSalary / 12);
   const nonTaxable = Math.max(0, Math.min(nonTaxableMonthly, monthlyGross));
@@ -58,7 +71,11 @@ export function computeSalary({
   // --- 4. 세액 ---
   const computedTax = progressiveTax(taxBase, INCOME_TAX_BRACKETS);
   const taxCredit = earnedIncomeTaxCredit(computedTax, grossForTax);
-  const annualIncomeTax = Math.max(0, computedTax - taxCredit - STANDARD_TAX_CREDIT);
+  const childTaxCredit = childTaxCreditAmount(children);
+  const annualIncomeTax = Math.max(
+    0,
+    computedTax - taxCredit - STANDARD_TAX_CREDIT - childTaxCredit,
+  );
   const annualLocalTax = won(annualIncomeTax * LOCAL_INCOME_TAX_RATE);
 
   const monthlyIncomeTax = won(annualIncomeTax / 12);
@@ -81,6 +98,7 @@ export function computeSalary({
     taxBase,
     computedTax,
     taxCredit,
+    childTaxCredit,
     annualIncomeTax,
     annualLocalTax,
     monthlyIncomeTax,
@@ -133,6 +151,17 @@ export default {
       max: 10,
       step: 1,
       hint: '기본공제 대상자 수입니다. 1인당 150만원이 공제됩니다.',
+    },
+    {
+      name: 'children',
+      label: '자녀세액공제 대상 자녀 수',
+      type: 'number',
+      unit: '명',
+      default: 0,
+      min: 0,
+      max: 8,
+      step: 1,
+      hint: '2026년 귀속 기준 만 9세 이상 20세 이하 자녀입니다. 위 부양가족 수에도 함께 넣으세요.',
     },
   ],
 
@@ -251,6 +280,20 @@ export default {
         },
         {
           section: '연간 소득세가 나온 과정',
+          label: '− 자녀세액공제',
+          value: -r.childTaxCredit,
+          formula:
+            r.childTaxCredit > 0
+              ? `자녀 ${v.children}명 (1명 25만 / 2명 55만 / 3명부터 1명당 +40만)`
+              : '대상 자녀 없음',
+          note:
+            r.childTaxCredit > 0
+              ? '2026년 귀속부터 대상 연령이 만 8세 이상에서 만 9세 이상으로 올랐습니다. 2030년까지 매년 1세씩 올라 13세로 고정됩니다.'
+              : undefined,
+          source: CHILD_TAX_CREDIT,
+        },
+        {
+          section: '연간 소득세가 나온 과정',
           label: '= 연간 결정세액',
           value: r.annualIncomeTax,
           highlight: true,
@@ -259,7 +302,7 @@ export default {
 
       notes: [
         '이 계산기는 <strong>연말정산 기준</strong>입니다. 회사가 매달 떼는 금액은 국세청 간이세액표를 따르므로 여기 숫자와 다를 수 있고, 그 차이가 연말정산 때 환급되거나 추가 납부됩니다.',
-        '의료비·교육비·기부금·월세·신용카드 사용액 등 <strong>특별세액공제와 자녀세액공제는 반영하지 않았습니다.</strong> 해당 공제가 있다면 실제 세금은 이보다 줄어듭니다.',
+        '의료비·교육비·기부금·월세·신용카드 사용액 등 <strong>특별세액공제와 연금계좌 세액공제는 반영하지 않았습니다.</strong> 해당 공제가 있다면 실제 세금은 이보다 줄어듭니다.',
         '퇴직금이 연봉에 포함된 계약(연봉÷13)이라면 실제 월급은 이보다 적습니다.',
       ],
     };

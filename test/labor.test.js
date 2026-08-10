@@ -91,6 +91,49 @@ describe('연봉 실수령액 계산기 (연말정산 기준)', () => {
     assert.ok(r.annualIncomeTax >= 0);
     assert.ok(r.monthlyNet > 0);
   });
+
+  describe('자녀세액공제 (소득세법 제59조의2, 2026년 귀속)', () => {
+    const at = (children) =>
+      salary.compute({ annualSalary: 60_000_000, nonTaxableMonthly: 200_000, dependents: 2 + children, children });
+
+    test('자녀가 없으면 공제도 없다', () => {
+      assert.equal(at(0).childTaxCredit, 0);
+    });
+
+    test('1명 25만원, 2명 55만원 (2025년 귀속부터 인상된 금액)', () => {
+      assert.equal(at(1).childTaxCredit, 250_000);
+      assert.equal(at(2).childTaxCredit, 550_000);
+    });
+
+    test('3명부터는 55만원 + 초과 1명당 40만원', () => {
+      assert.equal(at(3).childTaxCredit, 950_000);
+      assert.equal(at(4).childTaxCredit, 1_350_000);
+    });
+
+    test('자녀가 늘면 세금이 줄어든다', () => {
+      assert.ok(at(2).annualIncomeTax < at(1).annualIncomeTax);
+      assert.ok(at(1).annualIncomeTax < at(0).annualIncomeTax);
+    });
+
+    test('세액공제가 산출세액보다 커도 세금이 음수가 되지 않는다', () => {
+      const r = salary.compute({
+        annualSalary: 26_000_000, nonTaxableMonthly: 200_000, dependents: 6, children: 4,
+      });
+      assert.ok(r.annualIncomeTax >= 0);
+      assert.ok(r.annualLocalTax >= 0);
+    });
+
+    test('자녀를 넣어도 실수령액 단조성이 유지된다', () => {
+      let prev = -1;
+      for (let annual = 20_000_000; annual <= 120_000_000; annual += 100_000) {
+        const net = salary.compute({
+          annualSalary: annual, nonTaxableMonthly: 200_000, dependents: 4, children: 2,
+        }).monthlyNet;
+        assert.ok(net > prev, `연봉 ${annual}에서 역전: ${prev} -> ${net}`);
+        prev = net;
+      }
+    });
+  });
 });
 
 describe('퇴직금 계산기 (근로자퇴직급여 보장법 제8조)', () => {
