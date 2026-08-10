@@ -434,6 +434,35 @@ export const CHILD_TAX_CREDIT = {
   asOf: '2026년 귀속 (9세 이상 20세 이하)',
 };
 
+/**
+ * 퇴직소득세 (소득세법 제48조·제55조)
+ *
+ * 핵심은 "연분연승" 구조다. 근속연수로 나눠 1년치로 환산해 세율을 적용한 뒤
+ * 다시 근속연수를 곱한다. 그래서 같은 퇴직금이라도 근속이 짧으면 세금이 급등한다.
+ */
+export const RETIREMENT_TAX = {
+  /** 근속연수공제 — 근속연수는 1년 미만 단수를 1년으로 절상한다 */
+  serviceYearBrackets: [
+    { upTo: 5, base: 0, perYear: 1_000_000, from: 0 },
+    { upTo: 10, base: 5_000_000, perYear: 2_000_000, from: 5 },
+    { upTo: 20, base: 15_000_000, perYear: 2_500_000, from: 10 },
+    { upTo: Infinity, base: 40_000_000, perYear: 3_000_000, from: 20 },
+  ],
+
+  /** 환산급여공제 */
+  convertedBrackets: [
+    { upTo: 8_000_000, base: 0, rate: 1.0, from: 0 },
+    { upTo: 70_000_000, base: 8_000_000, rate: 0.6, from: 8_000_000 },
+    { upTo: 100_000_000, base: 45_200_000, rate: 0.55, from: 70_000_000 },
+    { upTo: 300_000_000, base: 61_700_000, rate: 0.45, from: 100_000_000 },
+    { upTo: Infinity, base: 151_700_000, rate: 0.35, from: 300_000_000 },
+  ],
+
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=6444&cntntsId=7880',
+  sourceLabel: '국세청 퇴직소득세 계산 흐름',
+  asOf: '2026년 기준',
+};
+
 /** 기본공제 대상 요건 — 소득세법 제50조 */
 export const BASIC_DEDUCTION_RULE = {
   perPerson: 1_500_000,

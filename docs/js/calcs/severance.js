@@ -147,7 +147,7 @@ export default {
       ],
       notes: [
         '평균임금이 <strong>통상임금보다 적으면 통상임금을 기준</strong>으로 계산해야 합니다 (근로기준법 제2조 제2항). 상여금 없이 기본급만 받는 달에 퇴직하면 이 경우에 해당할 수 있습니다.',
-        '퇴직소득세는 별도로 부과됩니다. 근속연수공제와 환산급여공제가 적용돼 일반 소득세보다 부담이 낮습니다.',
+        '여기 나온 금액은 <strong>세전</strong>입니다. 퇴직소득세는 근속연수공제와 환산급여공제가 적용돼 일반 소득세보다 훨씬 가볍습니다 — 실제로 얼마가 빠지는지는 <a href="../retirement-tax/">퇴직소득세 계산기</a>에서 확인하세요.',
         '주 소정근로시간이 15시간 미만인 주가 많으면 그 기간은 계속근로기간에서 빠질 수 있습니다.',
       ],
     };
@@ -168,5 +168,5 @@ export default {
     },
   ],
 
-  related: ['salary', 'annual-leave', 'unemployment'],
+  related: ['retirement-tax', 'salary', 'annual-leave', 'unemployment'],
 };

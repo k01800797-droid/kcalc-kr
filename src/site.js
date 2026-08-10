@@ -5,6 +5,7 @@ import unemployment from './calcs/unemployment.js';
 import minimumWage from './calcs/minimum-wage.js';
 import annualLeave from './calcs/annual-leave.js';
 import overtime from './calcs/overtime.js';
+import retirementTax from './calcs/retirement-tax.js';
 import reverseSalary from './calcs/reverse-salary.js';
 import loan from './calcs/loan.js';
 import deposit from './calcs/deposit.js';
@@ -43,6 +44,7 @@ export const CALCULATORS = [
   overtime,
   fourInsurance,
   severance,
+  retirementTax,
   unemployment,
   annualLeave,
   loan,
