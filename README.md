@@ -4,7 +4,7 @@
 
 **https://calc.log8.kr/**
 
-연봉 실수령액·퇴직금·대출이자·취득세·상속세 등 한국 생활 계산기 17종.
+연봉 실수령액·퇴직금·대출이자·취득세·상속세 등 한국 생활 계산기 22종.
 다른 계산기와 다른 점은 하나입니다 — **결과 숫자만 뱉지 않고, 중간 계산 과정을 한 줄씩 펼쳐 보여주고 각 숫자에 법령·고시 링크를 붙입니다.**
 
 ## 계산기 목록
@@ -55,10 +55,10 @@ src/
   data/rates.js      모든 요율의 단일 진실원 (출처 URL 포함)
   lib/tax.js         누진세율·근로소득공제·세액공제 공통 산식
   lib/render.js      결과 렌더링 (빌드와 브라우저가 같은 코드를 씀)
-  calcs/*.js         계산기 17종 — 산식 + 메타데이터 + FAQ 가 한 파일에
+  calcs/*.js         계산기 22종 — 산식 + 메타데이터 + FAQ 가 한 파일에
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/                220개 자동 테스트 (Node + 실제 Chrome)
+test/                287개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -72,7 +72,7 @@ docs/                생성 결과물 = 배포물
 ## 개발
 
 ```bash
-node --test        # 테스트 220개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 287개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```
