@@ -115,6 +115,10 @@ a:hover { text-decoration: underline; }
 .card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow); }
 .card h3 { margin: 0 0 6px; font-size: 16.5px; letter-spacing: -0.01em; }
 .card p { margin: 0; font-size: 13.5px; color: var(--fg-muted); line-height: 1.55; }
+/* 설명 길이가 달라도 카드 높이가 들쭉날쭉하지 않게 */
+.grid { grid-auto-rows: 1fr; }
+.card { display: flex; flex-direction: column; }
+.card p { flex: 1; }
 
 /* ---------- calculator page ---------- */
 .calc-head { padding: 34px 0 22px; border-bottom: 1px solid var(--line); }
@@ -153,7 +157,12 @@ a:hover { text-decoration: underline; }
 .field.check { display: flex; align-items: flex-start; gap: 9px; }
 .field.check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
 .field.check label { margin: 0; font-weight: 500; }
-.readout { font-size: 12.5px; color: var(--fg-faint); margin-top: 5px; min-height: 1.2em; }
+/* 입력창은 콤마를 못 넣으므로(type=number) 바로 아래에 한국식으로 다시 읽어준다.
+   "50000000" 만 보이면 자릿수를 세게 된다. */
+.readout {
+  font-size: 13px; color: var(--accent); font-weight: 600;
+  margin-top: 5px; min-height: 1.25em;
+}
 
 /* ---------- results ---------- */
 .headline { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); margin-bottom: 24px; }
@@ -239,3 +248,118 @@ details.sched tbody tr:nth-child(even) { background: var(--bg-soft); }
 .js-only { display: none; }
 .has-js .js-only { display: block; }
 .has-js .no-js { display: none; }
+
+/* ---------- 구성 분해 바 ----------
+   색은 dataviz 검증기 통과값(라이트 표면 #ffffff / 다크 #171d26).
+   라이트에서 3번 계열이 3:1 미만이라 직접 라벨이 필수 — legend 가 그 역할을 한다. */
+:root {
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --s1: #3987e5; --s2: #d95926; --s3: #199e70; }
+}
+
+.breakdown { margin: 0 0 26px; }
+.breakdown figcaption { font-size: 13px; color: var(--fg-muted); margin-bottom: 9px; font-weight: 600; }
+.breakdown .bar {
+  display: flex; gap: 2px; height: 40px;
+  border-radius: 5px; overflow: hidden; background: var(--bg-soft);
+}
+.breakdown .seg { display: block; min-width: 3px; transition: filter 0.15s; }
+.breakdown .bar:hover .seg { filter: saturate(1.15); }
+.breakdown .seg.s1 { background: var(--s1); }
+.breakdown .seg.s2 { background: var(--s2); }
+.breakdown .seg.s3 { background: var(--s3); }
+
+.breakdown .legend {
+  list-style: none; margin: 12px 0 0; padding: 0;
+  display: grid; gap: 2px;
+}
+.breakdown .legend li {
+  display: grid; grid-template-columns: 12px 1fr auto auto; gap: 10px;
+  align-items: baseline; padding: 6px 2px; font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.breakdown .legend li:last-child { border-bottom: none; }
+.breakdown .dot { width: 10px; height: 10px; border-radius: 3px; align-self: center; }
+.breakdown .dot.s1 { background: var(--s1); }
+.breakdown .dot.s2 { background: var(--s2); }
+.breakdown .dot.s3 { background: var(--s3); }
+.breakdown .lg-label { color: var(--fg); }
+.breakdown .lg-val { font-variant-numeric: tabular-nums; font-weight: 700; }
+.breakdown .lg-pct { font-variant-numeric: tabular-nums; color: var(--fg-faint); font-size: 13px; min-width: 3.4em; text-align: right; }
+
+/* ---------- 홈 인터랙티브 히어로 ---------- */
+.try {
+  margin: 26px 0 6px; padding: 20px 22px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: var(--bg-raise); box-shadow: var(--shadow);
+}
+.try h2 { font-size: 15px; margin: 0 0 14px; color: var(--fg-muted); font-weight: 600; }
+.try .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+.try .in { flex: 1 1 220px; min-width: 0; }
+.try label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.try .input-row input {
+  width: 100%; padding: 12px 13px; font-size: 20px; font-weight: 700;
+  text-align: right; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line-strong); border-radius: 9px 0 0 9px;
+  background: var(--bg); color: var(--fg); font-family: inherit;
+}
+.try .input-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.try .input-row .unit { font-size: 15px; border-radius: 0 9px 9px 0; }
+.try .out { flex: 1 1 220px; text-align: right; }
+.try .out .k { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+.try .out .v {
+  font-size: clamp(30px, 6vw, 42px); font-weight: 800; letter-spacing: -0.03em;
+  color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.try .out .sub { font-size: 13px; color: var(--fg-muted); margin-top: 4px; }
+.try .more { margin-top: 14px; font-size: 13.5px; }
+
+/* ---------- 신뢰 배지 ---------- */
+.proof { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.proof span, .proof a {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 13px; border-radius: 999px; font-size: 13px;
+  border: 1px solid var(--line); background: var(--bg-raise); color: var(--fg-muted);
+}
+.proof a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.proof b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* ---------- 계산기 검색 ---------- */
+.finder { margin: 30px 0 6px; }
+.finder input {
+  width: 100%; padding: 13px 16px; font-size: 16px;
+  border: 1px solid var(--line-strong); border-radius: 11px;
+  background: var(--bg-raise); color: var(--fg); font-family: inherit;
+}
+.finder input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.finder .count { margin-top: 8px; font-size: 13px; color: var(--fg-faint); min-height: 1.2em; }
+.cat.is-empty { display: none; }
+.card.is-hidden { display: none; }
+
+/* 대표 계산기 강조 */
+.card.feat { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.card .tag {
+  display: inline-block; margin-bottom: 7px; padding: 2px 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent);
+}
+.card .tag.season { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); }
+/* 이번 달이 납부·신고 시기인 카드는 눈에 띄게 (JS 가 붙인다) */
+.card.is-now { border-color: var(--warn-line); background: color-mix(in srgb, var(--warn-bg) 45%, var(--bg-raise)); }
+.card.is-now .tag.season::before { content: '지금 '; }
+
+/* 히어로 미니 분해 바 */
+.try .mini { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 12px; background: var(--bg-soft); }
+.try .mini span { display: block; }
+.try .mini .s1 { background: var(--s1); }
+.try .mini .s2 { background: var(--s2); }
+.try .mini .s3 { background: var(--s3); }
+.try .mini-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 9px; font-size: 12.5px; color: var(--fg-muted); }
+.try .mini-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.try .mini-legend .s1 { background: var(--s1); }
+.try .mini-legend .s2 { background: var(--s2); }
+.try .mini-legend .s3 { background: var(--s3); }

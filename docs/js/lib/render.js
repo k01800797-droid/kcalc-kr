@@ -91,6 +91,47 @@ export function renderSteps(steps = []) {
     .join('\n');
 }
 
+/**
+ * 구성 분해 바 — "내 돈이 어디로 가는가"를 한 줄로 보여준다.
+ *
+ * 색은 dataviz 검증기를 통과한 3계열만 쓴다(라이트/다크 각각 검증).
+ * 라이트 모드에서 3번 계열이 표면 대비 3:1 미만이라 **직접 라벨이 필수**다.
+ * 그래서 막대 아래에 항상 라벨+금액+비율을 함께 낸다 — 색만으로 의미를 나르지 않는다.
+ *
+ * @param {{title?:string, total:number, segments:{label:string,value:number}[]}} breakdown
+ */
+export function renderBreakdown(breakdown) {
+  if (!breakdown) return '';
+  const segments = breakdown.segments.filter((s) => s.value > 0);
+  const total = segments.reduce((a, s) => a + s.value, 0);
+  if (!(total > 0) || segments.length < 2) return '';
+
+  const bars = segments
+    .map((s, i) => {
+      const pct = (s.value / total) * 100;
+      // 아주 작은 조각도 보이도록 최소 폭을 준다
+      return `<span class="seg s${i + 1}" style="flex:${Math.max(pct, 0.8)} 1 0" title="${esc(s.label)} ${displayValue(s.value)}"></span>`;
+    })
+    .join('');
+
+  const legend = segments
+    .map(
+      (s, i) => `<li>
+  <span class="dot s${i + 1}" aria-hidden="true"></span>
+  <span class="lg-label">${esc(s.label)}</span>
+  <span class="lg-val">${displayValue(s.value)}</span>
+  <span class="lg-pct">${((s.value / total) * 100).toFixed(1)}%</span>
+</li>`,
+    )
+    .join('');
+
+  return `<figure class="breakdown">
+  ${breakdown.title ? `<figcaption>${esc(breakdown.title)}</figcaption>` : ''}
+  <div class="bar" role="img" aria-label="${esc(segments.map((s) => `${s.label} ${displayValue(s.value)}`).join(', '))}">${bars}</div>
+  <ul class="legend">${legend}</ul>
+</figure>`;
+}
+
 export function renderNotes(notes = []) {
   if (!notes.length) return '';
   return `<ul class="notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
@@ -119,6 +160,7 @@ export function renderTable(table) {
 export function renderResult(result) {
   return `
 <div class="headline">${renderHeadline(result.headline)}</div>
+${renderBreakdown(result.breakdown)}
 <h2 class="sec">계산 과정</h2>
 <p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
 ${renderSteps(result.steps)}

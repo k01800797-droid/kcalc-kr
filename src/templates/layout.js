@@ -1,4 +1,4 @@
-import { SITE, byCategory } from '../site.js';
+import { SITE, NAV, bySlug } from '../site.js';
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -20,11 +20,11 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
   const ogImage = `${SITE.baseUrl}/og/${ogSlug ?? calcSlug ?? (path || 'default')}.png`;
 
   const nav = [
-    ...byCategory
-      .map((g) => g.items[0])
+    ...NAV.map((slug) => bySlug[slug])
+      .filter(Boolean)
       .map((c) => `<a href="${rel}${c.slug}/">${esc(c.h1.replace(' 계산기', ''))}</a>`),
-    `<a href="${rel}salary-table/">연봉별 실수령액표</a>`,
     `<a href="${rel}rates/">2026 요율표</a>`,
+    `<a href="${rel}about/">근거와 한계</a>`,
   ].join('');
 
   const ld = jsonLd.length

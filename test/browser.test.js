@@ -145,7 +145,7 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
       check();
     })`);
 
-    return { evaluate, errors, close: () => ws.close() };
+    return { evaluate, send, errors, close: () => ws.close() };
   }
 
   test('연봉을 바꾸면 실수령액이 다시 계산된다', async () => {
@@ -223,6 +223,40 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
     const toNum = (s) => Number(s.replace(/[^0-9]/g, ''));
     assert.ok(toNum(after) < toNum(before), `혼인공제 1억을 켰는데 세금이 안 줄었다: ${before} -> ${after}`);
     page.close();
+  });
+
+  test('모바일 390px 에서 가로 스크롤이 생기지 않는다', async () => {
+    // CSS 로 폭만 줄이면 데스크톱 배치를 좁은 자로 재는 셈이라 거짓 실패가 난다.
+    // 반드시 실제 뷰포트를 에뮬레이션해야 미디어쿼리가 적용된 배치를 잰다.
+    for (const path of ['/', '/salary/', '/loan/', '/rates/', '/salary-table/']) {
+      const page = await open(path);
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: 390, height: 844, deviceScaleFactor: 2, mobile: true,
+      });
+      // 리플로우가 끝난 뒤에 잰다
+      await new Promise((r) => setTimeout(r, 300));
+
+      const report = await page.evaluate(`(() => {
+        const doc = document.documentElement;
+        const over = [...document.querySelectorAll('body *')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            // 자체적으로 가로 스크롤을 갖는 요소(표·스케줄)는 넘쳐도 정상이다
+            const scrolls = getComputedStyle(el).overflowX;
+            return r.right > doc.clientWidth + 1 && scrolls !== 'auto' && scrolls !== 'scroll';
+          })
+          .slice(0, 4)
+          .map((el) => el.tagName + '.' + (el.className || '-'));
+        return JSON.stringify({ scroll: doc.scrollWidth, client: doc.clientWidth, over });
+      })()`);
+
+      const { scroll, client, over } = JSON.parse(report);
+      assert.ok(
+        scroll <= client + 1,
+        `[${path}] 가로 스크롤 ${scroll}px > 뷰포트 ${client}px. 넘치는 요소: ${over.join(' | ')}`,
+      );
+      page.close();
+    }
   });
 
   test('[메타] 오류 감지기가 실제로 오류를 잡는다', async () => {

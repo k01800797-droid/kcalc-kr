@@ -141,6 +141,14 @@ export default {
         { label: '납입 원금', value: r.principal, unit: '원' },
         { label: '이자소득세', value: r.tax, unit: '원' },
       ],
+      breakdown: {
+        title: '만기에 받는 돈의 구성',
+        segments: [
+          { label: '납입 원금', value: r.principal },
+          { label: '세후 이자', value: r.netInterest },
+          { label: '이자소득세', value: r.tax },
+        ],
+      },
       steps: [
         {
           label: '납입 원금',

@@ -85,6 +85,13 @@ export default {
         { label: '주휴수당 (주)', value: r.weeklyHolidayPay, unit: '원' },
         { label: '연봉 환산', value: r.annualPay, unit: '원' },
       ],
+      breakdown: {
+        title: '주급에서 주휴수당이 차지하는 몫',
+        segments: [
+          { label: '근로시간분', value: Math.round(v.weeklyHours * v.hourlyWage) },
+          { label: '주휴수당', value: r.weeklyHolidayPay },
+        ],
+      },
       steps: [
         {
           label: '최저임금 충족 여부',

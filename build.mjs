@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SITE, CALCULATORS, byCategory, bySlug } from './src/site.js';
+import { SITE, CALCULATORS, byCategory, bySlug, SEASONS, MOST_SEARCHED } from './src/site.js';
 import { layout } from './src/templates/layout.js';
 import { renderResult } from './src/lib/render.js';
 import { comma } from './src/lib/money.js';
@@ -42,6 +42,17 @@ function defaultValues(calc) {
     else v[def.name] = (def.default ?? 0) * (def.scale ?? 1);
   }
   return v;
+}
+
+/**
+ * 카드 배지. 시즌이 있으면 시즌을 우선한다 — "지금 낼 때"가 "많이 찾는"보다 유용하다.
+ * 배지를 전부에 달면 아무것도 강조되지 않으므로 둘 다 소수로 제한한다.
+ */
+function cardTag(c) {
+  const season = SEASONS[c.slug];
+  if (season?.label) return `<span class="tag season">${esc(season.label)}</span>`;
+  if (MOST_SEARCHED.includes(c.slug)) return '<span class="tag">많이 찾는</span>';
+  return '';
 }
 
 function renderField(def) {
@@ -212,7 +223,7 @@ function calcPage(calc) {
 function homePage() {
   const groups = byCategory
     .map(
-      (g) => `<section class="cat">
+      (g) => `<section class="cat" data-cat>
   <h2>${esc(g.name)}</h2>
   <div class="grid">
     ${g.items
@@ -220,7 +231,7 @@ function homePage() {
         (c) =>
           // 첫 문장만 자른다. 그냥 '.' 로 자르면 "이자소득세 15.4%" 의 소수점에 걸리므로
           // 한국어 종결어미 '다' 뒤의 마침표에서만 자른다.
-          `<a class="card" href="${c.slug}/"><h3>${esc(c.h1)}</h3><p>${esc(c.summary.split(/(?<=다)\.\s/)[0].replace(/\.$/, ''))}.</p></a>`,
+          `<a class="card${MOST_SEARCHED.includes(c.slug) ? ' feat' : ''}" href="${c.slug}/" data-search="${esc([c.h1, c.slug, ...(c.keywords ?? [])].join(' '))}"${SEASONS[c.slug]?.months?.length ? ` data-season="${SEASONS[c.slug].months.join(',')}"` : ''}>${cardTag(c)}<h3>${esc(c.h1)}</h3><p>${esc(c.summary.split(/(?<=다)\.\s/)[0].replace(/\.$/, ''))}.</p></a>`,
       )
       .join('\n    ')}
   </div>
@@ -228,14 +239,66 @@ function homePage() {
     )
     .join('\n');
 
+  // 홈 히어로에 미리 박아둘 기본 계산 (연봉 5,000만 · 비과세 20만 · 본인 1명)
+  const demo = computeSalary({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1 });
+
+  // 사이트 전체가 인용하는 법령·고시 출처의 실제 개수 (하드코딩하면 늘 어긋난다)
+  const sourceCount = new Set(
+    CALCULATORS.flatMap((c) =>
+      (c.compute(defaultValues(c)).steps ?? []).map((s) => s.source?.source).filter(Boolean),
+    ),
+  ).size;
+
   const body = `
 <div class="wrap">
   <div class="hero">
     <div class="stamp">${SITE.year}년 기준 · ${SITE.updated} 확인</div>
     <h1>답만 주는 계산기는<br>믿을 근거가 없습니다.</h1>
-    <p>연봉 실수령액부터 취득세까지, 숫자가 <strong>어떤 식으로</strong> 나왔고 <strong>어느 법령</strong>에 근거했는지 한 줄씩 펼쳐 보여줍니다.</p>
-    <p>계산 로직은 전부 <a href="${SITE.repo}" target="_blank" rel="noopener">공개돼 있고 테스트로 검증</a>합니다.</p>
+    <p>연봉 실수령액부터 상속세까지 <strong>${CALCULATORS.length}종</strong>. 숫자가 <strong>어떤 식으로</strong> 나왔고 <strong>어느 법령</strong>에 근거했는지 한 줄씩 펼쳐 보여줍니다.</p>
+
+    <section class="try">
+      <h2>지금 바로 — 내 연봉의 실수령액은?</h2>
+      <div class="row">
+        <div class="in">
+          <label for="try-salary">연봉 (세전)</label>
+          <div class="input-row">
+            <input type="number" id="try-salary" value="50000000" min="0" step="1000000" inputmode="numeric">
+            <span class="unit">원</span>
+          </div>
+          <div class="readout" data-try-readout>5,000만원</div>
+        </div>
+        <div class="out">
+          <div class="k">월 실수령액</div>
+          <div class="v" data-try-net>${comma(demo.monthlyNet)}원</div>
+          <div class="sub" data-try-sub>4대보험·소득세로 월 ${comma(demo.monthlyDeductionTotal)}원이 빠집니다</div>
+        </div>
+      </div>
+      <div class="mini" data-try-mini role="img" aria-label="세전 월급의 구성: 실수령액, 4대보험, 세금">
+        <span class="s1" style="flex:${demo.monthlyNet} 1 0"></span>
+        <span class="s2" style="flex:${demo.insurance.total} 1 0"></span>
+        <span class="s3" style="flex:${demo.monthlyIncomeTax + demo.monthlyLocalTax} 1 0"></span>
+      </div>
+      <div class="mini-legend">
+        <span><i class="s1"></i>실수령액</span>
+        <span><i class="s2"></i>4대보험</span>
+        <span><i class="s3"></i>소득세·지방소득세</span>
+      </div>
+      <div class="more"><a href="salary/">공제 과정을 한 줄씩 펼쳐보기 →</a></div>
+    </section>
+
+    <div class="proof">
+      <span>📄 법령·고시 근거 <b>${sourceCount}</b>곳 링크</span>
+      <span>✅ 자동 테스트 <b>${SITE.testCount}</b>개</span>
+      <a href="${SITE.repo}" target="_blank" rel="noopener">⌨️ 계산 로직 전체 공개</a>
+      <a href="about/">🔍 무엇을 반영하지 않았는지</a>
+    </div>
   </div>
+
+  <div class="finder">
+    <input type="search" id="finder" placeholder="계산기 검색 — 예: 연봉, 취득세, 퇴직" autocomplete="off" aria-label="계산기 검색">
+    <div class="count" data-finder-count></div>
+  </div>
+
   ${groups}
 
   <section class="cat">

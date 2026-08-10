@@ -100,6 +100,14 @@ export default {
         { label: '지방소득세', value: r.localTax, unit: '원' },
         { label: '실효세율', value: r.effectiveRate, unit: '%', kind: 'percent' },
       ],
+      breakdown: {
+        title: '퇴직금에서 세금이 차지하는 몫',
+        segments: [
+          { label: '실수령 퇴직금', value: r.netReceived },
+          { label: '퇴직소득세', value: r.incomeTax },
+          { label: '지방소득세', value: r.localTax },
+        ],
+      },
       steps: [
         { label: '퇴직소득금액', value: v.severancePay, formula: '퇴직급여액 − 비과세소득' },
         {

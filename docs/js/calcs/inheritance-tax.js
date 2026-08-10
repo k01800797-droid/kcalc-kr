@@ -162,6 +162,13 @@ export default {
         { label: '과세표준', value: r.taxBase, unit: '원' },
         { label: '실효세율', value: r.effectiveRate, unit: '%', kind: 'percent' },
       ],
+      breakdown: {
+        title: '상속재산 중 실제로 남는 몫',
+        segments: [
+          { label: '실제 남는 금액', value: r.netReceived },
+          { label: '상속세', value: r.finalTax },
+        ],
+      },
       steps: [
         { label: '상속재산 총액', value: v.estate },
         { label: '− 채무·장례비', value: -(v.debts ?? 0) },

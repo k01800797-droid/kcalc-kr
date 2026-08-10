@@ -128,6 +128,13 @@ export default {
         { label: '과세표준', value: r.taxBase, unit: '원' },
         { label: '실효세율', value: r.effectiveRate, unit: '%', kind: 'percent' },
       ],
+      breakdown: {
+        title: '증여받은 돈 중 실제로 남는 몫',
+        segments: [
+          { label: '실제 남는 금액', value: r.netReceived },
+          { label: '증여세', value: r.finalTax },
+        ],
+      },
       steps: [
         { label: '증여 금액', value: v.amount },
         {

@@ -116,6 +116,14 @@ export default {
         { label: '적용 세율', value: r.rate, unit: '%', kind: 'percent' },
         { label: '취득가 대비 총부담률', value: r.effectiveTotalRate, unit: '%', kind: 'percent' },
       ],
+      breakdown: {
+        title: '납부할 세금의 구성',
+        segments: [
+          { label: '취득세', value: r.acquisitionTax },
+          { label: '지방교육세', value: r.localEducationTax },
+          { label: '농어촌특별세', value: r.ruralTax },
+        ],
+      },
       steps: [
         {
           label: '적용 세율',

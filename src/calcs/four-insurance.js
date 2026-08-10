@@ -69,6 +69,14 @@ export default {
         { label: '근로자 부담 합계 (월)', value: p.total, unit: '원', primary: true },
         { label: '연간 부담액', value: p.total * 12, unit: '원' },
       ],
+      breakdown: {
+        title: '근로자 부담 4대보험료 구성',
+        segments: [
+          { label: '국민연금', value: p.pension },
+          { label: '건강보험 + 장기요양', value: p.health + p.longTermCare },
+          { label: '고용보험', value: p.employment },
+        ],
+      },
       steps: [
         {
           label: '국민연금',

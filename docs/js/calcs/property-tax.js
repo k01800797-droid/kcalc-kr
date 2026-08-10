@@ -92,6 +92,14 @@ export default {
         { label: '과세표준', value: r.taxBase, unit: '원' },
         { label: '7월·9월 각 납부액', value: r.firstHalf, unit: '원' },
       ],
+      breakdown: {
+        title: '고지서에 찍히는 금액의 구성',
+        segments: [
+          { label: '재산세 본세', value: r.baseTax },
+          { label: '도시지역분', value: r.urbanTax },
+          { label: '지방교육세', value: r.localEducationTax },
+        ],
+      },
       steps: [
         {
           label: '공정시장가액비율',

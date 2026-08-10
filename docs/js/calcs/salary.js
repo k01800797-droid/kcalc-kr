@@ -178,6 +178,15 @@ export default {
         { label: '실효세율', value: r.effectiveTaxRate, unit: '%', kind: 'percent' },
       ],
 
+      breakdown: {
+        title: `세전 월급 ${comma(r.monthlyGross)}원은 이렇게 나뉩니다`,
+        segments: [
+          { label: '실수령액', value: r.monthlyNet },
+          { label: '4대보험', value: ins.total },
+          { label: '소득세 + 지방소득세', value: r.monthlyIncomeTax + r.monthlyLocalTax },
+        ],
+      },
+
       steps: [
         {
           section: '월 단위',

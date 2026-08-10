@@ -140,6 +140,13 @@ export default {
         { label: '총 상환액', value: r.totalPayment, unit: '원' },
         { label: '마지막 달 납입액', value: r.lastPayment, unit: '원' },
       ],
+      breakdown: {
+        title: `총 ${comma(r.totalPayment)}원을 갚습니다. 그중 이자가 이만큼입니다`,
+        segments: [
+          { label: '원금', value: v.principal },
+          { label: '이자', value: r.totalInterest },
+        ],
+      },
       steps: [
         {
           label: '상환 방식',

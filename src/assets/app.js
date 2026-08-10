@@ -3,9 +3,85 @@
  * 계산과 렌더링은 빌드 때 쓴 것과 **같은 모듈**을 그대로 불러 쓴다.
  */
 import { renderResult } from './lib/render.js';
-import { formatKorean } from './lib/money.js';
+import { formatKorean, comma } from './lib/money.js';
 
 document.documentElement.classList.add('has-js');
+
+/* ---------- 홈: 인터랙티브 히어로 ---------- */
+const trySalary = document.getElementById('try-salary');
+if (trySalary) {
+  // 히어로에서만 쓰는 모듈이라 필요할 때만 불러온다
+  import('./calcs/salary.js')
+    .then(({ computeSalary }) => {
+      const net = document.querySelector('[data-try-net]');
+      const sub = document.querySelector('[data-try-sub]');
+      const readout = document.querySelector('[data-try-readout]');
+
+      const mini = document.querySelector('[data-try-mini]');
+
+      const run = () => {
+        const annual = Math.max(0, parseFloat(trySalary.value) || 0);
+        const r = computeSalary({ annualSalary: annual, nonTaxableMonthly: 200_000, dependents: 1 });
+        net.textContent = `${comma(r.monthlyNet)}원`;
+        sub.textContent = `4대보험·소득세로 월 ${comma(r.monthlyDeductionTotal)}원이 빠집니다`;
+        readout.textContent = annual >= 10_000 ? formatKorean(annual) : '';
+
+        if (mini && r.monthlyGross > 0) {
+          const parts = [
+            r.monthlyNet,
+            r.insurance.total,
+            r.monthlyIncomeTax + r.monthlyLocalTax,
+          ];
+          const total = parts.reduce((a, b) => a + b, 0) || 1;
+          [...mini.children].forEach((el, i) => {
+            el.style.flex = `${Math.max((parts[i] / total) * 100, 0.5)} 1 0`;
+          });
+        }
+      };
+
+      trySalary.addEventListener('input', run);
+      run();
+    })
+    .catch((err) => console.error('[kcalc] 히어로 계산 모듈 로드 실패:', err));
+}
+
+/* ---------- 홈: 이번 달이 납부·신고 시기인 카드 강조 ----------
+   정적 사이트라 빌드 시점에는 "지금"을 알 수 없다. 브라우저에서 현재 월을 보고 켠다. */
+{
+  const month = new Date().getMonth() + 1;
+  for (const card of document.querySelectorAll('[data-season]')) {
+    const months = card.dataset.season.split(',').map(Number);
+    card.classList.toggle('is-now', months.includes(month));
+  }
+}
+
+/* ---------- 홈: 계산기 검색 ---------- */
+const finder = document.getElementById('finder');
+if (finder) {
+  const cards = [...document.querySelectorAll('.card[data-search]')];
+  const cats = [...document.querySelectorAll('[data-cat]')];
+  const count = document.querySelector('[data-finder-count]');
+
+  const filter = () => {
+    const q = finder.value.trim().toLowerCase();
+    let shown = 0;
+
+    for (const card of cards) {
+      const hit = !q || card.dataset.search.toLowerCase().includes(q);
+      card.classList.toggle('is-hidden', !hit);
+      if (hit) shown += 1;
+    }
+    // 남은 카드가 없는 분류는 제목까지 숨긴다
+    for (const cat of cats) {
+      cat.classList.toggle('is-empty', !cat.querySelector('.card:not(.is-hidden)'));
+    }
+
+    count.textContent = q ? (shown ? `${shown}개 계산기` : '검색 결과가 없습니다') : '';
+  };
+
+  finder.addEventListener('input', filter);
+  finder.addEventListener('search', filter);
+}
 
 const root = document.querySelector('[data-calc]');
 if (root) {
