@@ -215,7 +215,9 @@ function homePage() {
     ${g.items
       .map(
         (c) =>
-          `<a class="card" href="${c.slug}/"><h3>${esc(c.h1)}</h3><p>${esc(c.summary.split('.')[0])}.</p></a>`,
+          // 첫 문장만 자른다. 그냥 '.' 로 자르면 "이자소득세 15.4%" 의 소수점에 걸리므로
+          // 한국어 종결어미 '다' 뒤의 마침표에서만 자른다.
+          `<a class="card" href="${c.slug}/"><h3>${esc(c.h1)}</h3><p>${esc(c.summary.split(/(?<=다)\.\s/)[0].replace(/\.$/, ''))}.</p></a>`,
       )
       .join('\n    ')}
   </div>
