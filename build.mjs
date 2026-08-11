@@ -26,6 +26,8 @@ import { comma } from './src/lib/money.js';
 import { computeSalary } from './src/calcs/salary.js';
 import { employeePremiums } from './src/calcs/four-insurance.js';
 import * as RATES from './src/data/rates.js';
+import { BONUS_COMPANIES } from './src/data/companies.js';
+import bonusCalc from './src/calcs/bonus.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const OUT = join(ROOT, 'docs');
@@ -53,6 +55,16 @@ function cardTag(c) {
   if (season?.label) return `<span class="tag season">${esc(season.label)}</span>`;
   if (MOST_SEARCHED.includes(c.slug)) return '<span class="tag">많이 찾는</span>';
   return '';
+}
+
+/**
+ * 입력 방식을 고르는 계산기에서, 지금 고른 방식과 무관한 필드는 숨긴다.
+ * 안 그러면 "지급률 30%"와 "금액 3,000만원"이 동시에 보여 어느 쪽이 쓰이는지 헷갈린다.
+ */
+function showWhenAttr(def) {
+  if (!def.showWhen) return '';
+  const { field, values } = def.showWhen;
+  return ` data-show-when="${esc(field)}" data-show-values="${esc(values.join(','))}"`;
 }
 
 function renderField(def) {
@@ -91,7 +103,7 @@ function renderField(def) {
     .filter(Boolean)
     .join(' ');
 
-  return `<div class="field">
+  return `<div class="field"${showWhenAttr(def)}>
   <label for="f-${def.name}">${esc(def.label)}</label>
   <div class="input-row"><input ${attrs}>${def.unit ? `<span class="unit">${esc(def.unit)}</span>` : ''}</div>
   ${def.unit === '원' ? `<div class="readout" data-readout="${def.name}"></div>` : ''}
@@ -220,6 +232,132 @@ function calcPage(calc) {
   });
 }
 
+/**
+ * 회사별 성과급 페이지.
+ *
+ * 계산 엔진은 일반 성과급 계산기와 **완전히 같다**. 회사마다 다른 것은 산정 기준
+ * (연봉 대비냐 월 기본급 대비냐)뿐이고, 그것만 입력 기본값으로 바꿔 끼운다.
+ * 지급률은 매년 발표되는 값이라 절대 계산에 박지 않는다.
+ */
+function companyBonusPage(company) {
+  const primary = company.schemes[0];
+  const overrides = {
+    mode: primary.basis,
+    bonusRate: Math.min(primary.cap, primary.basis === 'monthlyBase' ? 100 : 30),
+  };
+
+  // 입력 정의를 복제해 기본값만 갈아끼운다 (원본은 건드리지 않는다)
+  const inputs = bonusCalc.inputs.map((def) =>
+    overrides[def.name] !== undefined ? { ...def, default: overrides[def.name] } : def,
+  );
+  const values = { ...defaultValues({ inputs }), ...overrides };
+  const result = bonusCalc.compute(values);
+  const sources = collectSources(result);
+
+  const schemeCards = company.schemes
+    .map(
+      (sc) => `<div class="scheme">
+  <h3>${esc(sc.name)}${sc.formerly ? ` <span class="former">${esc(sc.formerly)}</span>` : ''}</h3>
+  <dl>
+    <div><dt>산정 기준</dt><dd>${sc.basis === 'monthlyBase' ? '월 기본급 대비 %' : '연봉 대비 %'}</dd></div>
+    <div><dt>알려진 상한</dt><dd>${sc.cap}%</dd></div>
+    <div><dt>지급 주기</dt><dd>${esc(sc.when)}</dd></div>
+  </dl>
+  <p>${sc.desc}</p>
+</div>`,
+    )
+    .join('\n');
+
+  const others = BONUS_COMPANIES.filter((c) => c.slug !== company.slug)
+    .map((c) => `<a href="../${c.slug}/">${esc(c.name)} 성과급</a>`)
+    .join('');
+
+  const body = `
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">성과급 계산기</a> › ${esc(company.name)}</nav>
+    <h1>${esc(company.name)} 성과급 실수령액 계산기</h1>
+    <p class="summary">${esc(company.name)} 성과급에서 세금과 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. 지급률은 매년 발표되므로 직접 넣으시면 됩니다.</p>
+  </div>
+
+  <div class="notice">
+    <strong>지급률은 넣어드리지 않습니다.</strong> 실제 지급률은 매년 실적·사업부·협상에 따라 달라지고 회사가 공식 발표합니다.
+    확정되지 않은 수치를 넣으면 계산 전체가 틀어지므로, 이 페이지는 <strong>산정 기준만</strong> 맞춰두고 지급률은 직접 받습니다.
+    아래 제도 설명은 언론·채용 자료에 알려진 구조를 정리한 것이며 ${esc(company.name)} 공식 자료가 아닙니다.
+  </div>
+
+  <h2 class="sec">${esc(company.name)}의 성과급 제도</h2>
+  <p class="sec-note">${company.intro}</p>
+  <div class="schemes">${schemeCards}</div>
+
+  <h2 class="sec">실수령액 계산</h2>
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      ${inputs.map(renderField).join('\n')}
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다.</div></noscript>
+    </form>
+    <div>
+      <div id="result">${renderResult(result)}</div>
+
+      ${
+        sources.length
+          ? `<div class="sources-box"><h2>이 계산에 쓴 근거</h2><ul>${sources
+              .map(
+                (sc) =>
+                  `<li><a href="${esc(sc.source)}" target="_blank" rel="noopener nofollow">${esc(sc.sourceLabel)}</a></li>`,
+              )
+              .join('')}</ul></div>`
+          : ''
+      }
+
+      <h2 class="sec">자주 묻는 질문</h2>
+      <div class="faq">
+        <details><summary>${esc(company.name)} 성과급은 얼마나 나오나요?</summary><div class="a">지급률은 매년 달라지고 회사가 공식 발표합니다. 이 사이트는 확인되지 않은 지급률을 추정하지 않습니다. 발표된 지급률을 위 계산기에 넣으면 <b>세금을 뗀 실수령액</b>을 정확히 계산해 드립니다.</div></details>
+        <details><summary>왜 성과급에서 이렇게 많이 떼나요?</summary><div class="a">성과급은 따로 과세되는 게 아니라 그해 근로소득에 합산됩니다. 이미 쌓인 연봉 <b>위에</b> 얹히므로 평소 실효세율이 아니라 가장 높은 세율 구간(한계세율)부터 맞습니다. 그래서 체감보다 훨씬 많이 빠집니다.</div></details>
+        <details><summary>연봉 대비 %와 기본급 대비 %는 뭐가 다른가요?</summary><div class="a">금액이 크게 차이 납니다. 연봉 6,000만원에 월 기본급 350만원인 사람이라면 "연봉의 50%"는 3,000만원이지만 "기본급의 100%"는 350만원입니다. 발표된 기준을 반드시 확인하고 그에 맞는 입력 방식을 고르세요.</div></details>
+        <details><summary>회사가 준 금액과 계산 결과가 다릅니다</summary><div class="a">지급 시점에는 국세청 간이세액표(상여금 특례)로 임시 원천징수하고, 최종 세액은 연말정산에서 정해집니다. 이 계산기는 <b>연말정산까지 끝난 최종 기준</b>이라 지급 명세서와 다를 수 있고, 그 차이는 연말정산 때 정산됩니다.</div></details>
+      </div>
+
+      <h2 class="sec">다른 회사</h2>
+      <div class="related">${others}<a href="../">일반 성과급 계산기</a></div>
+
+      <p class="disclaimer">이 페이지는 ${esc(company.name)}와 아무 관련이 없는 독립 계산기입니다. 제도 설명은 공개된 정보를 정리한 것이므로 정확한 내용은 회사 공식 발표를 확인하세요. 세금 계산 로직은 <a href="${SITE.repo}" target="_blank" rel="noopener">공개돼 있습니다</a>.</p>
+    </div>
+  </div>
+</div>`;
+
+  return layout({
+    title: `${company.name} 성과급 실수령액 계산기 — 세금 떼고 얼마?`,
+    description: `${company.name} 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. ${company.schemes.map((sc) => sc.name).join(', ')} 산정 기준을 반영했습니다.`,
+    path: `bonus/${company.slug}`,
+    body,
+    calcSlug: 'bonus',
+    ogSlug: 'bonus',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: `${company.name} 성과급 실수령액 계산기`,
+        url: `${SITE.baseUrl}/bonus/${company.slug}/`,
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'All',
+        inLanguage: 'ko-KR',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: `${SITE.baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '성과급 계산기', item: `${SITE.baseUrl}/bonus/` },
+          { '@type': 'ListItem', position: 3, name: company.name, item: `${SITE.baseUrl}/bonus/${company.slug}/` },
+        ],
+      },
+    ],
+  });
+}
+
 function homePage() {
   const groups = byCategory
     .map(
@@ -334,6 +472,15 @@ function homePage() {
         url: `${SITE.baseUrl}/`,
         description: SITE.description,
         inLanguage: 'ko-KR',
+        publisher: { '@type': 'Organization', name: SITE.name, url: `${SITE.baseUrl}/` },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: SITE.name,
+        url: `${SITE.baseUrl}/`,
+        description: SITE.tagline,
+        sameAs: [SITE.repo],
       },
       {
         '@context': 'https://schema.org',
@@ -633,7 +780,14 @@ function ratesPage() {
 }
 
 function sitemap() {
-  const urls = ['', ...CALCULATORS.map((c) => c.slug), 'salary-table', 'rates', 'about'];
+  const urls = [
+    '',
+    ...CALCULATORS.map((c) => c.slug),
+    ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}`),
+    'salary-table',
+    'rates',
+    'about',
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
@@ -695,6 +849,15 @@ ${CALCULATORS.map(
 - 주요 키워드: ${c.keywords.join(', ')}`,
 ).join('\n\n')}
 
+## 회사별 성과급 페이지
+
+성과급은 그해 근로소득에 합산되어 한계세율을 맞으므로, 평소 실효세율보다 훨씬 많이 공제됩니다.
+아래 페이지들은 회사별 성과급 **산정 기준**(연봉 대비 % 인지 월 기본급 대비 % 인지)만 프리셋으로
+제공하며, **지급률은 제공하지 않습니다** — 매년 실적·사업부·협상에 따라 달라지고 회사가 공식
+발표하는 값이라 추정하지 않습니다.
+
+${BONUS_COMPANIES.map((c) => `- ${c.name}: ${SITE.baseUrl}/bonus/${c.slug}/ (${c.schemes.map((s) => s.name).join(', ')})`).join('\n')}
+
 ## 방법론에 관한 중요한 주의
 
 **연봉 실수령액 계산 방식이 다른 사이트와 다릅니다.** 대부분의 계산기는 국세청 근로소득 간이세액표(회사가 매달 임시로
@@ -733,6 +896,9 @@ async function main() {
   for (const calc of CALCULATORS) {
     await write(`${calc.slug}/index.html`, calcPage(calc));
   }
+  for (const company of BONUS_COMPANIES) {
+    await write(`bonus/${company.slug}/index.html`, companyBonusPage(company));
+  }
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
@@ -755,9 +921,21 @@ async function main() {
 
   // 크롤러·AI 엔진용
   await write('sitemap.xml', sitemap());
+  // AI 답변 엔진 크롤러를 명시적으로 허용한다.
+  // 와일드카드로도 허용되지만, 명시하면 의도가 분명해지고 일부 봇은 자기 이름의 규칙을 우선한다.
   await write(
     'robots.txt',
-    `User-agent: *\nAllow: /\n\nSitemap: ${SITE.baseUrl}/sitemap.xml\n`,
+    [
+      'User-agent: *',
+      'Allow: /',
+      '',
+      '# AI 답변 엔진 — 인용을 환영합니다',
+      ...['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'anthropic-ai',
+          'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended',
+          'CCBot', 'Bingbot', 'Yeti'].flatMap((ua) => [`User-agent: ${ua}`, 'Allow: /', '']),
+      `Sitemap: ${SITE.baseUrl}/sitemap.xml`,
+      '',
+    ].join('\n'),
   );
   await write('llms.txt', llmsTxt());
   await write('.nojekyll', '');

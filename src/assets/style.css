@@ -245,6 +245,27 @@ details.sched tbody tr:nth-child(even) { background: var(--bg-soft); }
 .site-footer a { color: var(--fg-muted); text-decoration: underline; }
 .site-footer .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
 
+/* ---------- 회사별 성과급 페이지 ---------- */
+.notice {
+  margin: 20px 0 0; padding: 14px 17px; font-size: 14px; line-height: 1.65;
+  background: var(--warn-bg); border: 1px solid var(--warn-line);
+  border-radius: var(--radius); color: var(--fg);
+}
+.notice strong { color: var(--warn-fg); }
+
+.schemes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.scheme {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 17px 19px; background: var(--bg-raise);
+}
+.scheme h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: -0.01em; }
+.scheme .former { font-size: 12px; font-weight: 500; color: var(--fg-faint); }
+.scheme dl { margin: 0 0 12px; display: grid; gap: 5px; font-size: 13.5px; }
+.scheme dl > div { display: flex; gap: 10px; }
+.scheme dt { color: var(--fg-faint); min-width: 5.5em; }
+.scheme dd { margin: 0; font-weight: 600; }
+.scheme > p { margin: 0; font-size: 13.5px; color: var(--fg-muted); line-height: 1.65; }
+
 .js-only { display: none; }
 .has-js .js-only { display: block; }
 .has-js .no-js { display: none; }

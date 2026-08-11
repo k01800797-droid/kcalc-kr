@@ -52,7 +52,7 @@ export default {
       ],
     },
     { name: 'original', label: '정가', type: 'number', unit: '원', default: 50_000, min: 0, step: 1_000 },
-    { name: 'rate', label: '할인율', type: 'number', unit: '%', default: 30, min: 0, max: 100, step: 1 },
+    { name: 'rate', label: '할인율', type: 'number', unit: '%', default: 30, min: 0, max: 100, step: 1, showWhen: { field: 'mode', values: ['rate'] } },
     {
       name: 'extraRate',
       label: '추가 할인율 (중복)',
@@ -63,6 +63,7 @@ export default {
       max: 100,
       step: 1,
       hint: '이미 할인된 가격에 다시 적용됩니다.',
+      showWhen: { field: 'mode', values: ['rate'] },
     },
     {
       name: 'coupon',
@@ -73,10 +74,12 @@ export default {
       min: 0,
       step: 1_000,
       hint: '비율 할인을 적용한 뒤에 뺍니다.',
+      showWhen: { field: 'mode', values: ['rate'] },
     },
     {
       name: 'sale',
-      label: '판매가 (역산할 때만)',
+      label: '판매가',
+      showWhen: { field: 'mode', values: ['price'] },
       type: 'number',
       unit: '원',
       default: 35_000,

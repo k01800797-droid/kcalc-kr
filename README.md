@@ -17,6 +17,8 @@
 | 세금 | 증여세 · 상속세 · 자동차세 · **부가세** |
 | 생활 | **할인율** |
 
+회사별 성과급: [삼성전자](https://calc.log8.kr/bonus/samsung/) · [SK하이닉스](https://calc.log8.kr/bonus/sk-hynix/) · [현대자동차](https://calc.log8.kr/bonus/hyundai/) · [LG전자](https://calc.log8.kr/bonus/lg/)
+
 자료 페이지: [연봉별 실수령액표](https://calc.log8.kr/salary-table/) · [2026년 요율 총정리](https://calc.log8.kr/rates/)
 
 ## 2026년 요율 — 놓치기 쉬운 것들
@@ -59,7 +61,7 @@ src/
   calcs/*.js         계산기 23종 — 산식 + 메타데이터 + FAQ 가 한 파일에
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/                303개 자동 테스트 (Node + 실제 Chrome)
+test/                310개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -73,7 +75,7 @@ docs/                생성 결과물 = 배포물
 ## 개발
 
 ```bash
-node --test        # 테스트 303개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 310개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```

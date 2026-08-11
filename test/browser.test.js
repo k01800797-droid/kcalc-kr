@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { CALCULATORS } from '../src/site.js';
+import { BONUS_COMPANIES } from '../src/data/companies.js';
 
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -225,6 +226,44 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
     page.close();
   });
 
+  test('입력 방식을 바꾸면 무관한 필드가 숨는다', async () => {
+    const page = await open('/bonus/');
+
+    // 기본은 '금액으로 입력' → 지급률 필드는 숨어 있어야 한다
+    const initial = await page.evaluate(`(() => {
+      const amt = document.querySelector('[data-show-when][data-show-values="amount"]');
+      const rate = document.querySelector('[data-show-when][data-show-values="rate,monthlyBase"]');
+      return JSON.stringify({ amt: !amt.classList.contains('is-hidden'), rate: !rate.classList.contains('is-hidden') });
+    })()`);
+    assert.deepEqual(JSON.parse(initial), { amt: true, rate: false }, '기본(금액 입력)에서 표시가 틀렸다');
+
+    // 연봉 대비 %로 바꾸면 반대가 된다
+    await page.evaluate(`(() => {
+      const el = document.querySelector('[name="mode"]');
+      el.value = 'rate';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    const after = await page.evaluate(`(() => {
+      const amt = document.querySelector('[data-show-when][data-show-values="amount"]');
+      const rate = document.querySelector('[data-show-when][data-show-values="rate,monthlyBase"]');
+      return JSON.stringify({ amt: !amt.classList.contains('is-hidden'), rate: !rate.classList.contains('is-hidden') });
+    })()`);
+    assert.deepEqual(JSON.parse(after), { amt: false, rate: true }, '방식을 바꿨는데 필드가 안 바뀐다');
+    page.close();
+  });
+
+  test('회사별 페이지는 산정 기준이 프리셋으로 맞춰져 있다', async () => {
+    // 삼성 OPI 는 연봉 대비, 현대차는 월 기본급 대비가 기본값이어야 한다
+    const samsung = await open('/bonus/samsung/');
+    assert.equal(await samsung.evaluate(`document.querySelector('[name="mode"]').value`), 'rate');
+    samsung.close();
+
+    const hyundai = await open('/bonus/hyundai/');
+    assert.equal(await hyundai.evaluate(`document.querySelector('[name="mode"]').value`), 'monthlyBase');
+    hyundai.close();
+  });
+
   test('모바일 390px 에서 가로 스크롤이 생기지 않는다', async () => {
     // CSS 로 폭만 줄이면 데스크톱 배치를 좁은 자로 재는 셈이라 거짓 실패가 난다.
     // 반드시 실제 뷰포트를 에뮬레이션해야 미디어쿼리가 적용된 배치를 잰다.
@@ -274,7 +313,7 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
 
   test('모든 계산기 페이지가 오류 없이 로드되고 결과를 그린다', async () => {
     // 목록을 하드코딩하면 계산기를 추가했을 때 조용히 빠진다. 레지스트리에서 가져온다.
-    const slugs = CALCULATORS.map((c) => c.slug);
+    const slugs = [...CALCULATORS.map((c) => c.slug), ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}`)];
     assert.ok(slugs.length >= 12, `계산기가 ${slugs.length}개뿐이다 — 레지스트리를 못 읽었다`);
 
     for (const slug of slugs) {

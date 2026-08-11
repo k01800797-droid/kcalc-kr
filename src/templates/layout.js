@@ -3,6 +3,26 @@ import { SITE, NAV, bySlug } from '../site.js';
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** 사이트 소유권 검증 태그. 값이 없으면 빈 태그를 만들지 않는다. */
+function verificationTags() {
+  const v = SITE.verification ?? {};
+  return [
+    v.google && `<meta name="google-site-verification" content="${esc(v.google)}">`,
+    v.naver && `<meta name="naver-site-verification" content="${esc(v.naver)}">`,
+    v.bing && `<meta name="msvalidate.01" content="${esc(v.bing)}">`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** GA4. 측정 ID 를 비워두면 추적 스크립트가 아예 나가지 않는다. */
+function analyticsTag() {
+  if (!SITE.ga4) return '';
+  const id = esc(SITE.ga4);
+  return `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${id}');</script>`;
+}
+
 /**
  * @param {object} o
  * @param {string} o.title      <title> 및 og:title
@@ -58,7 +78,9 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231f4fd8"/><text y="72" x="50" text-anchor="middle" font-size="58" font-family="system-ui" fill="white">₩</text></svg>',
   )}">
 <link rel="stylesheet" href="${rel}style.css">
+${verificationTags()}
 ${ld}
+${analyticsTag()}
 </head>
 <body${calcSlug ? ` data-calc="${esc(calcSlug)}"` : ''}>
 <header class="site-header">

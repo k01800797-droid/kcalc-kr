@@ -16,15 +16,20 @@ export function computeBonus({
   baseSalary,
   bonusAmount = 0,
   bonusRate = 0,
+  monthlyBase = 0,
   mode = 'amount',
   nonTaxableMonthly = 200_000,
   dependents = 1,
 }) {
   const salary = Math.max(0, baseSalary || 0);
-  const amount =
-    mode === 'rate'
-      ? Math.round((salary * Math.max(0, bonusRate || 0)) / 100)
-      : Math.max(0, bonusAmount || 0);
+  const rate = Math.max(0, bonusRate || 0);
+
+  // 산정 기준이 회사마다 다르다. 삼성 OPI·하이닉스 PS 는 연봉 대비,
+  // 삼성 TAI·하이닉스 PI 는 월 기본급 대비다. 기준이 다르면 금액이 완전히 달라진다.
+  let amount;
+  if (mode === 'rate') amount = Math.round((salary * rate) / 100);
+  else if (mode === 'monthlyBase') amount = Math.round((Math.max(0, monthlyBase || 0) * rate) / 100);
+  else amount = Math.max(0, bonusAmount || 0);
 
   const opts = { nonTaxableMonthly, dependents };
   const without = computeSalary({ annualSalary: salary, ...opts });
@@ -88,8 +93,20 @@ export default {
       default: 'amount',
       options: [
         { value: 'amount', label: '금액으로 입력' },
-        { value: 'rate', label: '연봉 대비 %로 입력' },
+        { value: 'rate', label: '연봉 대비 % (삼성 OPI · 하이닉스 PS 방식)' },
+        { value: 'monthlyBase', label: '월 기본급 대비 % (삼성 TAI · 하이닉스 PI 방식)' },
       ],
+    },
+    {
+      name: 'monthlyBase',
+      label: '월 기본급',
+      type: 'number',
+      unit: '원',
+      default: 3_500_000,
+      min: 0,
+      step: 100_000,
+      hint: '수당을 뺀 기본급입니다.',
+      showWhen: { field: 'mode', values: ['monthlyBase'] },
     },
     {
       name: 'bonusAmount',
@@ -99,6 +116,7 @@ export default {
       default: 30_000_000,
       min: 0,
       step: 1_000_000,
+      showWhen: { field: 'mode', values: ['amount'] },
     },
     {
       name: 'bonusRate',
@@ -109,7 +127,8 @@ export default {
       min: 0,
       max: 200,
       step: 5,
-      hint: '삼성전자 OPI는 연봉의 최대 50%입니다. 비율로 입력할 때만 씁니다.',
+      hint: '삼성전자 OPI는 연봉의 최대 50%로 알려져 있습니다. 발표된 지급률을 넣으세요.',
+      showWhen: { field: 'mode', values: ['rate', 'monthlyBase'] },
     },
     {
       name: 'nonTaxableMonthly',
@@ -227,6 +246,7 @@ export default {
         '성과급은 <strong>퇴직금에도 영향을 줍니다.</strong> 퇴직 전 1년간 받은 상여금은 3/12만큼 평균임금에 산입됩니다. <a href="../severance/">퇴직금 계산기</a>에 넣어보세요.',
         '<strong>회사별 성과급 제도는 이름과 기준이 제각각입니다.</strong> 삼성전자는 OPI(초과이익성과급, 연봉의 최대 50%)와 TAI(목표달성장려금, 기본급 기준 연 2회), SK하이닉스는 PS(초과이익분배금)와 PI(생산성격려금)를 씁니다. 지급률은 매년 사업부별로 달라지므로 <strong>이 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</strong>',
         '스톡옵션 행사이익이나 우리사주는 과세 방식이 달라 이 계산기로는 계산되지 않습니다.',
+        '회사별 제도에 맞춘 페이지도 있습니다 — <a href="../bonus/samsung/">삼성전자</a> · <a href="../bonus/sk-hynix/">SK하이닉스</a> · <a href="../bonus/hyundai/">현대자동차</a> · <a href="../bonus/lg/">LG전자</a>. 산정 기준(연봉 대비 / 기본급 대비)이 미리 맞춰져 있습니다.',
       ],
     };
   },

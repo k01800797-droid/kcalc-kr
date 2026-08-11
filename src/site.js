@@ -35,13 +35,34 @@ export const SITE = {
   year: 2026,
   updated: '2026-08-10',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 303,
+  testCount: 310,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
    * 키를 바꾸면 검증이 깨지므로 고정한다.
    */
   indexNowKey: '45607e0697b9ffdded5d5c15b14e0141',
+
+  /**
+   * 사이트 소유권 검증 메타태그. 각 서비스에서 발급받은 값을 여기에 넣으면
+   * 모든 페이지 <head> 에 자동으로 들어간다. 빈 문자열이면 태그를 만들지 않는다.
+   *
+   *  google — Search Console > 속성 추가 > HTML 태그 방식의 content 값
+   *           (log8.kr 이 이미 '도메인 속성'으로 등록돼 있다면 calc.log8.kr 은 자동 포함이라 불필요)
+   *  naver  — 네이버 서치어드바이저 > 사이트 등록 > HTML 태그 방식의 content 값
+   *  bing   — Bing Webmaster Tools (IndexNow 를 쓰고 있어 선택 사항)
+   */
+  verification: {
+    google: '',
+    naver: '',
+    bing: '',
+  },
+
+  /**
+   * GA4 측정 ID (G-XXXXXXXXXX). 넣으면 gtag 스크립트가 삽입된다.
+   * 비워두면 아무 추적 스크립트도 나가지 않는다 — 기본은 추적 없음이다.
+   */
+  ga4: '',
 };
 
 export const CALCULATORS = [

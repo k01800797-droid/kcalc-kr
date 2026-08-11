@@ -13,6 +13,7 @@ import { join } from 'node:path';
 
 import { SITE, CALCULATORS } from '../src/site.js';
 import * as RATES from '../src/data/rates.js';
+import { BONUS_COMPANIES } from '../src/data/companies.js';
 
 const DOCS = join(process.cwd(), 'docs');
 const read = (p) => readFile(join(DOCS, p), 'utf8');
@@ -104,6 +105,57 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
       const rel = m[1].slice(SITE.baseUrl.length + 1);
       assert.ok(existsSync(join(DOCS, rel)), `${p} 가 없는 이미지를 가리킨다: ${rel}`);
     }
+  });
+
+  test('회사별 성과급 페이지가 전부 생성되고 계산 결과를 담고 있다', async () => {
+    for (const c of BONUS_COMPANIES) {
+      const rel = `bonus/${c.slug}/index.html`;
+      assert.ok(existsSync(join(DOCS, rel)), `${c.slug} 페이지가 없다`);
+      const html = await read(rel);
+      assert.ok(html.includes(c.name), `${c.slug} 에 회사명이 없다`);
+      assert.ok(html.includes('stat primary'), `${c.slug} 에 대표 결과값이 없다`);
+      assert.ok(!/NaN|>undefined</.test(html), `${c.slug} 에 깨진 값이 있다`);
+      assert.ok(html.includes(`${SITE.baseUrl}/bonus/${c.slug}/`), `${c.slug} canonical 이 틀렸다`);
+    }
+  });
+
+  test('회사별 페이지는 지급률을 단정하지 않는다', async () => {
+    // 이 사이트의 원칙. 확인되지 않은 지급률을 사실처럼 적으면 안 된다.
+    for (const c of BONUS_COMPANIES) {
+      const html = await read(`bonus/${c.slug}/index.html`);
+      assert.ok(html.includes('지급률은'), `${c.slug} 에 지급률 관련 고지가 없다`);
+      assert.ok(
+        html.includes('공식 자료가 아닙니다') || html.includes('공식 발표'),
+        `${c.slug} 에 출처 불확실성 고지가 없다`,
+      );
+    }
+  });
+
+  test('sitemap 에 회사별 페이지가 들어 있다', async () => {
+    const xml = await read('sitemap.xml');
+    for (const c of BONUS_COMPANIES) {
+      assert.ok(xml.includes(`${SITE.baseUrl}/bonus/${c.slug}/`), `sitemap 에 ${c.slug} 가 없다`);
+    }
+  });
+
+  test('robots.txt 가 AI 답변 엔진 크롤러를 명시적으로 허용한다', async () => {
+    const txt = await read('robots.txt');
+    for (const ua of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'Yeti']) {
+      assert.ok(txt.includes(`User-agent: ${ua}`), `robots.txt 에 ${ua} 가 없다`);
+    }
+    assert.ok(txt.includes(`Sitemap: ${SITE.baseUrl}/sitemap.xml`), 'sitemap 선언이 없다');
+    assert.ok(!/Disallow: \//.test(txt), '전체 차단 규칙이 들어갔다');
+  });
+
+  test('검증 태그·GA4 는 값이 있을 때만 나간다', async () => {
+    const html = await read('index.html');
+    const v = SITE.verification ?? {};
+    for (const [key, meta] of [['google', 'google-site-verification'], ['naver', 'naver-site-verification'], ['bing', 'msvalidate.01']]) {
+      if (v[key]) assert.ok(html.includes(meta), `${key} 검증 태그가 빠졌다`);
+      else assert.ok(!html.includes(meta), `${key} 값이 비었는데 빈 태그가 나갔다`);
+    }
+    if (SITE.ga4) assert.ok(html.includes('googletagmanager'), 'GA4 스크립트가 빠졌다');
+    else assert.ok(!html.includes('googletagmanager'), 'GA4 ID 가 비었는데 스크립트가 나갔다');
   });
 
   test('IndexNow 키 파일 내용이 키와 정확히 같다', async () => {

@@ -23,7 +23,9 @@
 <meta name="twitter:image" content="https://calc.log8.kr/og/discount.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="../style.css">
+
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"할인율 계산기","description":"정가와 할인율을 넣으면 최종 가격을 계산합니다. 중복 할인은 더하는 게 아니라 곱해진다는 점까지 눈으로 보여줍니다.","url":"https://calc.log8.kr/discount/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"할인율 계산기","item":"https://calc.log8.kr/discount/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"30% 할인에 추가 10% 쿠폰이면 40% 할인인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 37%입니다. 정가 10만원이면 먼저 30%를 깎아 7만원이 되고, 거기에 10%를 깎아 6만 3천원이 됩니다. 정가 대비 3만 7천원 할인이므로 37%입니다. 중복 할인은 더하는 게 아니라 곱합니다."}},{"@type":"Question","name":"쿠폰과 할인율 중 뭐가 먼저 적용되나요?","acceptedAnswer":{"@type":"Answer","text":"대부분의 쇼핑몰은 비율 할인을 먼저 적용하고 정액 쿠폰을 나중에 뺍니다. 이 순서가 소비자에게 유리합니다. 반대로 쿠폰을 먼저 빼고 비율 할인을 적용하면 할인액이 줄어듭니다."}}]}]</script>
+
 </head>
 <body data-calc="discount">
 <header class="site-header">
@@ -54,26 +56,26 @@
   <div class="readout" data-readout="original"></div>
   
 </div>
-<div class="field">
+<div class="field" data-show-when="mode" data-show-values="rate">
   <label for="f-rate">할인율</label>
   <div class="input-row"><input type="number" id="f-rate" name="rate" value="30" min="0" max="100" step="1" inputmode="decimal"><span class="unit">%</span></div>
   
   
 </div>
-<div class="field">
+<div class="field" data-show-when="mode" data-show-values="rate">
   <label for="f-extraRate">추가 할인율 (중복)</label>
   <div class="input-row"><input type="number" id="f-extraRate" name="extraRate" value="0" min="0" max="100" step="1" inputmode="decimal"><span class="unit">%</span></div>
   
   <div class="hint">이미 할인된 가격에 다시 적용됩니다.</div>
 </div>
-<div class="field">
+<div class="field" data-show-when="mode" data-show-values="rate">
   <label for="f-coupon">정액 쿠폰</label>
   <div class="input-row"><input type="number" id="f-coupon" name="coupon" value="0" min="0" step="1000" inputmode="decimal"><span class="unit">원</span></div>
   <div class="readout" data-readout="coupon"></div>
   <div class="hint">비율 할인을 적용한 뒤에 뺍니다.</div>
 </div>
-<div class="field">
-  <label for="f-sale">판매가 (역산할 때만)</label>
+<div class="field" data-show-when="mode" data-show-values="price">
+  <label for="f-sale">판매가</label>
   <div class="input-row"><input type="number" id="f-sale" name="sale" value="35000" min="0" step="1000" inputmode="decimal"><span class="unit">원</span></div>
   <div class="readout" data-readout="sale"></div>
   

@@ -135,11 +135,22 @@ if (root) {
       }
     };
 
+    // 고른 입력 방식과 무관한 필드 숨기기
+    const applyVisibility = () => {
+      for (const field of document.querySelectorAll('[data-show-when]')) {
+        const src = document.querySelector(`[name="${field.dataset.showWhen}"]`);
+        if (!src) continue;
+        const allowed = field.dataset.showValues.split(',');
+        field.classList.toggle('is-hidden', !allowed.includes(String(src.value)));
+      }
+    };
+
     const form = document.getElementById('calc-form');
-    form?.addEventListener('input', run);
-    form?.addEventListener('change', run);
+    form?.addEventListener('input', () => { applyVisibility(); run(); });
+    form?.addEventListener('change', () => { applyVisibility(); run(); });
     form?.addEventListener('submit', (e) => e.preventDefault());
 
+    applyVisibility();
     updateReadouts(calc);
   }
 }
