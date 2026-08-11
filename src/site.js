@@ -7,6 +7,7 @@ import annualLeave from './calcs/annual-leave.js';
 import overtime from './calcs/overtime.js';
 import retirementTax from './calcs/retirement-tax.js';
 import yearEnd from './calcs/year-end.js';
+import bonus from './calcs/bonus.js';
 import reverseSalary from './calcs/reverse-salary.js';
 import loan from './calcs/loan.js';
 import deposit from './calcs/deposit.js';
@@ -25,7 +26,7 @@ export const SITE = {
   name: '근거있는 계산기',
   tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
   description:
-    '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세 등 계산기 22종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
+    '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세 등 계산기 23종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
   // 커스텀 도메인. docs/CNAME 파일과 반드시 같아야 한다(build.mjs 가 이 값으로 생성한다).
   baseUrl: 'https://calc.log8.kr',
   domain: 'calc.log8.kr',
@@ -34,7 +35,7 @@ export const SITE = {
   year: 2026,
   updated: '2026-08-10',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 288,
+  testCount: 303,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -45,6 +46,7 @@ export const SITE = {
 
 export const CALCULATORS = [
   salary,
+  bonus,
   yearEnd,
   reverseSalary,
   minimumWage,
@@ -87,7 +89,7 @@ export const SEASONS = {
  * 네이버 검색광고 API 실측 월간검색수(2026-08-10) 상위 6종.
  * 전부에 배지를 달면 배지가 아무 의미도 갖지 못한다.
  */
-export const MOST_SEARCHED = ['salary', 'loan', 'severance', 'four-insurance', 'stock-average', 'deposit'];
+export const MOST_SEARCHED = ['salary', 'loan', 'severance', 'bonus', 'four-insurance', 'stock-average'];
 
 /** 헤더 네비 — 짧게 유지한다. 전체 목록은 홈의 검색이 담당한다. */
 export const NAV = ['salary', 'year-end', 'property-tax'];

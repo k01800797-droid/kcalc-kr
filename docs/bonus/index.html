@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금</title>
+<meta name="description" content="성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.">
+<link rel="canonical" href="https://calc.log8.kr/bonus/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금">
+<meta property="og:description" content="성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.">
+<meta property="og:url" content="https://calc.log8.kr/bonus/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://calc.log8.kr/og/bonus.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금">
+<meta name="twitter:description" content="성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.">
+<meta name="twitter:image" content="https://calc.log8.kr/og/bonus.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"성과급 실수령액 계산기","description":"성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.","url":"https://calc.log8.kr/bonus/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"성과급 실수령액 계산기","item":"https://calc.log8.kr/bonus/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"성과급 3,000만원을 받으면 실제로 얼마가 들어오나요?","acceptedAnswer":{"@type":"Answer","text":"기본 연봉에 따라 다릅니다. 연봉 6,000만원인 사람이 3,000만원을 받으면 실수령은 2,165만원이고 835만원이 빠집니다. 공제율 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다. 연봉 1억이면 성과급 공제율은 37.7%까지 올라갑니다."}},{"@type":"Question","name":"왜 성과급에서 유독 많이 떼이나요?","acceptedAnswer":{"@type":"Answer","text":"소득세는 누진세라 소득이 쌓일수록 높은 세율 구간에 들어갑니다. 연봉 6,000만원이면 이미 24% 구간에 있고, 성과급은 그 위에 얹히므로 24%(또는 35%) 구간부터 과세됩니다. 평소 월급의 실효세율은 여러 구간의 평균이라 낮게 보이지만, 성과급은 가장 높은 구간만 맞습니다."}},{"@type":"Question","name":"삼성전자 OPI, SK하이닉스 PS 지급률은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"매년 사업부 실적에 따라 달라집니다. OPI는 연봉의 최대 50%, PS는 연봉의 최대 50%가 상한이지만 실제 지급률은 해마다 발표됩니다. 이 계산기는 지급률을 가정하지 않습니다 — 확정되지 않은 수치를 넣으면 계산 전체가 틀리기 때문입니다. 발표된 지급률을 직접 넣으세요."}},{"@type":"Question","name":"고연봉자는 성과급 세금이 더 무거운가요?","acceptedAnswer":{"@type":"Answer","text":"세금은 그렇습니다. 다만 국민연금은 반대입니다. 기준소득월액 상한(월 659만원, 연 7,908만원)을 이미 넘긴 사람은 성과급을 받아도 국민연금이 늘지 않습니다. 건강보험은 상한이 없어 계속 늘어납니다."}},{"@type":"Question","name":"성과급이 퇴직금에 반영되나요?","acceptedAnswer":{"@type":"Answer","text":"네. 퇴직 전 1년간 지급받은 상여금은 3/12(3개월분)만큼 평균임금에 산입됩니다. 성과급을 받은 직후에 퇴직하면 퇴직금이 늘어납니다."}}]}]</script>
+</head>
+<body data-calc="bonus">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 급여·노동</nav>
+    <h1>성과급 실수령액 계산기</h1>
+    <p class="summary">성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-baseSalary">기본 연봉 (성과급 제외)</label>
+  <div class="input-row"><input type="number" id="f-baseSalary" name="baseSalary" value="60000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="baseSalary"></div>
+  <div class="hint">성과급을 뺀 평소 연봉입니다.</div>
+</div>
+<div class="field">
+  <label for="f-mode">성과급 입력 방식</label>
+  <select id="f-mode" name="mode"><option value="amount" selected>금액으로 입력</option><option value="rate">연봉 대비 %로 입력</option></select>
+  
+</div>
+<div class="field">
+  <label for="f-bonusAmount">성과급 금액 (세전)</label>
+  <div class="input-row"><input type="number" id="f-bonusAmount" name="bonusAmount" value="30000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="bonusAmount"></div>
+  
+</div>
+<div class="field">
+  <label for="f-bonusRate">연봉 대비 지급률</label>
+  <div class="input-row"><input type="number" id="f-bonusRate" name="bonusRate" value="50" min="0" max="200" step="5" inputmode="decimal"><span class="unit">%</span></div>
+  
+  <div class="hint">삼성전자 OPI는 연봉의 최대 50%입니다. 비율로 입력할 때만 씁니다.</div>
+</div>
+<div class="field">
+  <label for="f-nonTaxableMonthly">월 비과세액</label>
+  <div class="input-row"><input type="number" id="f-nonTaxableMonthly" name="nonTaxableMonthly" value="200000" min="0" step="10000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="nonTaxableMonthly"></div>
+  
+</div>
+<div class="field">
+  <label for="f-dependents">부양가족 수 (본인 포함)</label>
+  <div class="input-row"><input type="number" id="f-dependents" name="dependents" value="1" min="1" max="10" step="1" inputmode="decimal"><span class="unit">명</span></div>
+  
+  
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">성과급 실수령액</div><div class="v">21,652,860원</div></div><div class="stat"><div class="k">세전 성과급</div><div class="v">30,000,000원</div></div><div class="stat"><div class="k">떼이는 금액</div><div class="v">8,347,140원</div></div><div class="stat"><div class="k">성과급 공제율</div><div class="v">27.82%</div></div></div>
+<figure class="breakdown">
+  <figcaption>세전 성과급 30,000,000원 중 실제로 남는 몫</figcaption>
+  <div class="bar" role="img" aria-label="실수령액 21,652,860원, 4대보험 증가분 2,510,508원, 소득세 + 지방소득세 증가분 5,836,632원"><span class="seg s1" style="flex:72.1762 1 0" title="실수령액 21,652,860원"></span><span class="seg s2" style="flex:8.36836 1 0" title="4대보험 증가분 2,510,508원"></span><span class="seg s3" style="flex:19.45544 1 0" title="소득세 + 지방소득세 증가분 5,836,632원"></span></div>
+  <ul class="legend"><li>
+  <span class="dot s1" aria-hidden="true"></span>
+  <span class="lg-label">실수령액</span>
+  <span class="lg-val">21,652,860원</span>
+  <span class="lg-pct">72.2%</span>
+</li><li>
+  <span class="dot s2" aria-hidden="true"></span>
+  <span class="lg-label">4대보험 증가분</span>
+  <span class="lg-val">2,510,508원</span>
+  <span class="lg-pct">8.4%</span>
+</li><li>
+  <span class="dot s3" aria-hidden="true"></span>
+  <span class="lg-label">소득세 + 지방소득세 증가분</span>
+  <span class="lg-val">5,836,632원</span>
+  <span class="lg-pct">19.5%</span>
+</li></ul>
+</figure>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><caption>성과급이 없다면</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">연봉</span>
+    
+    
+    
+  </td>
+  <td class="val">60,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">연 실수령액</span>
+    <span class="formula">실효세율 16.0%</span>
+    
+    
+  </td>
+  <td class="val">50,408,796원</td>
+</tr>
+</tbody></table>
+<table class="steps"><caption>성과급을 받으면</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">연봉 + 성과급</span>
+    <span class="formula">60,000,000원 + 30,000,000원</span>
+    
+    
+  </td>
+  <td class="val">90,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">연 실수령액</span>
+    
+    
+    
+  </td>
+  <td class="val">72,061,656원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 성과급 실수령액</span>
+    <span class="formula">두 실수령액의 차이</span>
+    <span class="note">성과급만 따로 세금을 매기는 게 아니라, 그해 소득에 합산해 다시 계산한 차액이 실제로 손에 들어오는 돈입니다.</span>
+    
+  </td>
+  <td class="val">21,652,860원</td>
+</tr>
+</tbody></table>
+<table class="steps"><caption>성과급 때문에 늘어난 공제</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">국민연금</span>
+    <span class="formula">보수월액이 늘어난 만큼</span>
+    
+    
+  </td>
+  <td class="val neg">−1,020,300원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">건강보험 + 장기요양</span>
+    
+    
+    
+  </td>
+  <td class="val neg">−1,220,208원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">고용보험</span>
+    
+    
+    
+  </td>
+  <td class="val neg">−270,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">소득세 + 지방소득세</span>
+    
+    <span class="note">성과급은 이미 쌓인 소득 위에 얹히므로 가장 높은 세율 구간부터 맞습니다.</span>
+    
+  </td>
+  <td class="val neg">−5,836,632원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 떼이는 금액 합계</span>
+    
+    
+    
+  </td>
+  <td class="val">8,347,140원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">성과급 공제율 vs 평소 실효세율</span>
+    
+    <span class="note">성과급에서 떼이는 비율이 평소보다 높은 것이 정상입니다. 잘못 계산된 것이 아닙니다.</span>
+    
+  </td>
+  <td class="val"><span class="badge warn">27.8% vs 16.0%</span></td>
+</tr>
+</tbody></table>
+
+<ul class="notes"><li><strong>회사가 성과급을 줄 때 떼는 금액과는 다를 수 있습니다.</strong> 지급 시점에는 국세청 간이세액표(상여금 특례)로 원천징수하고, 최종 금액은 연말정산에서 정해집니다. 이 계산기는 <strong>연말정산까지 끝난 최종 기준</strong>입니다.</li><li>성과급은 <strong>퇴직금에도 영향을 줍니다.</strong> 퇴직 전 1년간 받은 상여금은 3/12만큼 평균임금에 산입됩니다. <a href="../severance/">퇴직금 계산기</a>에 넣어보세요.</li><li><strong>회사별 성과급 제도는 이름과 기준이 제각각입니다.</strong> 삼성전자는 OPI(초과이익성과급, 연봉의 최대 50%)와 TAI(목표달성장려금, 기본급 기준 연 2회), SK하이닉스는 PS(초과이익분배금)와 PI(생산성격려금)를 씁니다. 지급률은 매년 사업부별로 달라지므로 <strong>이 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</strong></li><li>스톡옵션 행사이익이나 우리사주는 과세 방식이 달라 이 계산기로는 계산되지 않습니다.</li></ul></div>
+
+      
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>성과급 3,000만원을 받으면 실제로 얼마가 들어오나요?</summary><div class="a">기본 연봉에 따라 다릅니다. 연봉 6,000만원인 사람이 3,000만원을 받으면 실수령은 <b>2,165만원</b>이고 835만원이 빠집니다. 공제율 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 <b>위에</b> 얹혀 한계세율을 맞기 때문입니다. 연봉 1억이면 성과급 공제율은 37.7%까지 올라갑니다.</div></details>
+<details><summary>왜 성과급에서 유독 많이 떼이나요?</summary><div class="a">소득세는 누진세라 소득이 쌓일수록 높은 세율 구간에 들어갑니다. 연봉 6,000만원이면 이미 24% 구간에 있고, 성과급은 그 위에 얹히므로 24%(또는 35%) 구간부터 과세됩니다. 평소 월급의 실효세율은 여러 구간의 평균이라 낮게 보이지만, 성과급은 가장 높은 구간만 맞습니다.</div></details>
+<details><summary>삼성전자 OPI, SK하이닉스 PS 지급률은 얼마인가요?</summary><div class="a">매년 사업부 실적에 따라 달라집니다. OPI는 연봉의 최대 50%, PS는 연봉의 최대 50%가 상한이지만 실제 지급률은 해마다 발표됩니다. 이 계산기는 <b>지급률을 가정하지 않습니다</b> — 확정되지 않은 수치를 넣으면 계산 전체가 틀리기 때문입니다. 발표된 지급률을 직접 넣으세요.</div></details>
+<details><summary>고연봉자는 성과급 세금이 더 무거운가요?</summary><div class="a">세금은 그렇습니다. 다만 <b>국민연금은 반대</b>입니다. 기준소득월액 상한(월 659만원, 연 7,908만원)을 이미 넘긴 사람은 성과급을 받아도 국민연금이 늘지 않습니다. 건강보험은 상한이 없어 계속 늘어납니다.</div></details>
+<details><summary>성과급이 퇴직금에 반영되나요?</summary><div class="a">네. 퇴직 전 1년간 지급받은 상여금은 3/12(3개월분)만큼 평균임금에 산입됩니다. 성과급을 받은 직후에 퇴직하면 퇴직금이 늘어납니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../salary/">연봉 실수령액 계산기</a><a href="../year-end/">연말정산 환급금 계산기</a><a href="../severance/">퇴직금 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/IISweetHeartII/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

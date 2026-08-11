@@ -1,0 +1,258 @@
+import { computeSalary } from './salary.js';
+import { NATIONAL_PENSION } from '../data/rates.js';
+import { comma } from '../lib/money.js';
+
+/**
+ * 성과급·상여금 실수령액.
+ *
+ * 핵심은 "성과급만 따로 세금을 매기는 게 아니다"라는 것이다.
+ * 성과급은 그해 근로소득에 합산되어 이미 쌓인 소득 **위에** 얹히므로,
+ * 평소 실효세율이 아니라 **한계세율**을 맞는다. 그래서 체감보다 훨씬 많이 떼인다.
+ *
+ * 계산 방법은 단순하고 정확하다 — 성과급이 없을 때와 있을 때의 연간 실수령액 차이를
+ * 그대로 성과급의 실수령액으로 본다. 별도의 상여 세액 특례를 흉내내지 않는다.
+ */
+export function computeBonus({
+  baseSalary,
+  bonusAmount = 0,
+  bonusRate = 0,
+  mode = 'amount',
+  nonTaxableMonthly = 200_000,
+  dependents = 1,
+}) {
+  const salary = Math.max(0, baseSalary || 0);
+  const amount =
+    mode === 'rate'
+      ? Math.round((salary * Math.max(0, bonusRate || 0)) / 100)
+      : Math.max(0, bonusAmount || 0);
+
+  const opts = { nonTaxableMonthly, dependents };
+  const without = computeSalary({ annualSalary: salary, ...opts });
+  const withBonus = computeSalary({ annualSalary: salary + amount, ...opts });
+
+  const bonusNet = withBonus.annualNet - without.annualNet;
+  const bonusDeduction = amount - bonusNet;
+
+  // 항목별 증가분 — 성과급 때문에 늘어난 몫
+  const pensionDelta = (withBonus.insurance.pension - without.insurance.pension) * 12;
+  const healthDelta =
+    (withBonus.insurance.health + withBonus.insurance.longTermCare
+      - without.insurance.health - without.insurance.longTermCare) * 12;
+  const employmentDelta = (withBonus.insurance.employment - without.insurance.employment) * 12;
+  const taxDelta =
+    withBonus.annualIncomeTax + withBonus.annualLocalTax
+    - without.annualIncomeTax - without.annualLocalTax;
+
+  return {
+    bonusAmount: amount,
+    bonusNet,
+    bonusDeduction,
+    bonusEffectiveRate: amount > 0 ? bonusDeduction / amount : 0,
+    baseEffectiveRate: salary > 0 ? (salary - without.annualNet) / salary : 0,
+    pensionDelta,
+    healthDelta,
+    employmentDelta,
+    taxDelta,
+    without,
+    withBonus,
+    /** 국민연금 기준소득월액 상한을 이미 넘겼는지 */
+    pensionCapped: pensionDelta === 0 && amount > 0,
+  };
+}
+
+export default {
+  slug: 'bonus',
+  category: '급여·노동',
+  title: '성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금',
+  h1: '성과급 실수령액 계산기',
+  summary:
+    '성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.',
+  keywords: ['성과급 계산기', '성과급 실수령액', '상여금 세금', '인센티브 실수령', 'OPI 실수령액', 'PS 성과급 세금'],
+  featured: true,
+
+  inputs: [
+    {
+      name: 'baseSalary',
+      label: '기본 연봉 (성과급 제외)',
+      type: 'number',
+      unit: '원',
+      default: 60_000_000,
+      min: 0,
+      step: 1_000_000,
+      hint: '성과급을 뺀 평소 연봉입니다.',
+    },
+    {
+      name: 'mode',
+      label: '성과급 입력 방식',
+      type: 'select',
+      default: 'amount',
+      options: [
+        { value: 'amount', label: '금액으로 입력' },
+        { value: 'rate', label: '연봉 대비 %로 입력' },
+      ],
+    },
+    {
+      name: 'bonusAmount',
+      label: '성과급 금액 (세전)',
+      type: 'number',
+      unit: '원',
+      default: 30_000_000,
+      min: 0,
+      step: 1_000_000,
+    },
+    {
+      name: 'bonusRate',
+      label: '연봉 대비 지급률',
+      type: 'number',
+      unit: '%',
+      default: 50,
+      min: 0,
+      max: 200,
+      step: 5,
+      hint: '삼성전자 OPI는 연봉의 최대 50%입니다. 비율로 입력할 때만 씁니다.',
+    },
+    {
+      name: 'nonTaxableMonthly',
+      label: '월 비과세액',
+      type: 'number',
+      unit: '원',
+      default: 200_000,
+      min: 0,
+      step: 10_000,
+    },
+    {
+      name: 'dependents',
+      label: '부양가족 수 (본인 포함)',
+      type: 'number',
+      unit: '명',
+      default: 1,
+      min: 1,
+      max: 10,
+      step: 1,
+    },
+  ],
+
+  compute(v) {
+    const r = computeBonus(v);
+
+    return {
+      ...r,
+      headline: [
+        { label: '성과급 실수령액', value: r.bonusNet, unit: '원', primary: true },
+        { label: '세전 성과급', value: r.bonusAmount, unit: '원' },
+        { label: '떼이는 금액', value: r.bonusDeduction, unit: '원' },
+        { label: '성과급 공제율', value: r.bonusEffectiveRate, unit: '%', kind: 'percent' },
+      ],
+
+      breakdown: {
+        title: `세전 성과급 ${comma(r.bonusAmount)}원 중 실제로 남는 몫`,
+        segments: [
+          { label: '실수령액', value: r.bonusNet },
+          { label: '4대보험 증가분', value: r.pensionDelta + r.healthDelta + r.employmentDelta },
+          { label: '소득세 + 지방소득세 증가분', value: r.taxDelta },
+        ],
+      },
+
+      steps: [
+        {
+          section: '성과급이 없다면',
+          label: '연봉',
+          value: v.baseSalary,
+        },
+        {
+          section: '성과급이 없다면',
+          label: '연 실수령액',
+          value: r.without.annualNet,
+          formula: `실효세율 ${(r.baseEffectiveRate * 100).toFixed(1)}%`,
+        },
+
+        {
+          section: '성과급을 받으면',
+          label: '연봉 + 성과급',
+          value: v.baseSalary + r.bonusAmount,
+          formula: `${comma(v.baseSalary)}원 + ${comma(r.bonusAmount)}원`,
+        },
+        {
+          section: '성과급을 받으면',
+          label: '연 실수령액',
+          value: r.withBonus.annualNet,
+        },
+        {
+          section: '성과급을 받으면',
+          label: '= 성과급 실수령액',
+          value: r.bonusNet,
+          formula: '두 실수령액의 차이',
+          note: '성과급만 따로 세금을 매기는 게 아니라, 그해 소득에 합산해 다시 계산한 차액이 실제로 손에 들어오는 돈입니다.',
+          highlight: true,
+        },
+
+        {
+          section: '성과급 때문에 늘어난 공제',
+          label: '국민연금',
+          value: -r.pensionDelta,
+          formula: r.pensionCapped
+            ? `기준소득월액 상한 ${comma(NATIONAL_PENSION.ceiling)}원을 이미 넘겨 늘지 않음`
+            : '보수월액이 늘어난 만큼',
+          note: r.pensionCapped
+            ? '국민연금은 상한이 있어 고연봉자는 성과급을 받아도 더 내지 않습니다. 이 구간에서는 성과급 공제가 세금 위주로 구성됩니다.'
+            : undefined,
+          status: r.pensionCapped ? 'ok' : undefined,
+        },
+        { section: '성과급 때문에 늘어난 공제', label: '건강보험 + 장기요양', value: -r.healthDelta },
+        { section: '성과급 때문에 늘어난 공제', label: '고용보험', value: -r.employmentDelta },
+        {
+          section: '성과급 때문에 늘어난 공제',
+          label: '소득세 + 지방소득세',
+          value: -r.taxDelta,
+          note: '성과급은 이미 쌓인 소득 위에 얹히므로 가장 높은 세율 구간부터 맞습니다.',
+        },
+        {
+          section: '성과급 때문에 늘어난 공제',
+          label: '= 떼이는 금액 합계',
+          value: r.bonusDeduction,
+          highlight: true,
+        },
+        {
+          section: '성과급 때문에 늘어난 공제',
+          label: '성과급 공제율 vs 평소 실효세율',
+          value: `${(r.bonusEffectiveRate * 100).toFixed(1)}% vs ${(r.baseEffectiveRate * 100).toFixed(1)}%`,
+          kind: 'text',
+          note: '성과급에서 떼이는 비율이 평소보다 높은 것이 정상입니다. 잘못 계산된 것이 아닙니다.',
+          status: 'warn',
+        },
+      ],
+
+      notes: [
+        '<strong>회사가 성과급을 줄 때 떼는 금액과는 다를 수 있습니다.</strong> 지급 시점에는 국세청 간이세액표(상여금 특례)로 원천징수하고, 최종 금액은 연말정산에서 정해집니다. 이 계산기는 <strong>연말정산까지 끝난 최종 기준</strong>입니다.',
+        '성과급은 <strong>퇴직금에도 영향을 줍니다.</strong> 퇴직 전 1년간 받은 상여금은 3/12만큼 평균임금에 산입됩니다. <a href="../severance/">퇴직금 계산기</a>에 넣어보세요.',
+        '<strong>회사별 성과급 제도는 이름과 기준이 제각각입니다.</strong> 삼성전자는 OPI(초과이익성과급, 연봉의 최대 50%)와 TAI(목표달성장려금, 기본급 기준 연 2회), SK하이닉스는 PS(초과이익분배금)와 PI(생산성격려금)를 씁니다. 지급률은 매년 사업부별로 달라지므로 <strong>이 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</strong>',
+        '스톡옵션 행사이익이나 우리사주는 과세 방식이 달라 이 계산기로는 계산되지 않습니다.',
+      ],
+    };
+  },
+
+  faq: [
+    {
+      q: '성과급 3,000만원을 받으면 실제로 얼마가 들어오나요?',
+      a: '기본 연봉에 따라 다릅니다. 연봉 6,000만원인 사람이 3,000만원을 받으면 실수령은 <b>2,165만원</b>이고 835만원이 빠집니다. 공제율 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 <b>위에</b> 얹혀 한계세율을 맞기 때문입니다. 연봉 1억이면 성과급 공제율은 37.7%까지 올라갑니다.',
+    },
+    {
+      q: '왜 성과급에서 유독 많이 떼이나요?',
+      a: '소득세는 누진세라 소득이 쌓일수록 높은 세율 구간에 들어갑니다. 연봉 6,000만원이면 이미 24% 구간에 있고, 성과급은 그 위에 얹히므로 24%(또는 35%) 구간부터 과세됩니다. 평소 월급의 실효세율은 여러 구간의 평균이라 낮게 보이지만, 성과급은 가장 높은 구간만 맞습니다.',
+    },
+    {
+      q: '삼성전자 OPI, SK하이닉스 PS 지급률은 얼마인가요?',
+      a: '매년 사업부 실적에 따라 달라집니다. OPI는 연봉의 최대 50%, PS는 연봉의 최대 50%가 상한이지만 실제 지급률은 해마다 발표됩니다. 이 계산기는 <b>지급률을 가정하지 않습니다</b> — 확정되지 않은 수치를 넣으면 계산 전체가 틀리기 때문입니다. 발표된 지급률을 직접 넣으세요.',
+    },
+    {
+      q: '고연봉자는 성과급 세금이 더 무거운가요?',
+      a: '세금은 그렇습니다. 다만 <b>국민연금은 반대</b>입니다. 기준소득월액 상한(월 659만원, 연 7,908만원)을 이미 넘긴 사람은 성과급을 받아도 국민연금이 늘지 않습니다. 건강보험은 상한이 없어 계속 늘어납니다.',
+    },
+    {
+      q: '성과급이 퇴직금에 반영되나요?',
+      a: '네. 퇴직 전 1년간 지급받은 상여금은 3/12(3개월분)만큼 평균임금에 산입됩니다. 성과급을 받은 직후에 퇴직하면 퇴직금이 늘어납니다.',
+    },
+  ],
+
+  related: ['salary', 'year-end', 'severance'],
+};
