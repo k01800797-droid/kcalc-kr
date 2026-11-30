@@ -30,7 +30,7 @@ export const SITE = {
   // 커스텀 도메인. docs/CNAME 파일과 반드시 같아야 한다(build.mjs 가 이 값으로 생성한다).
   baseUrl: 'https://calc.log8.kr',
   domain: 'calc.log8.kr',
-  repo: 'https://github.com/IISweetHeartII/kcalc',
+  repo: 'https://github.com/sweetheart-dev/kcalc',
   locale: 'ko_KR',
   year: 2026,
   updated: '2026-08-10',

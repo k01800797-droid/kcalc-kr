@@ -6,7 +6,7 @@
 
 - 기준 연도: 2026년
 - 최종 확인: 2026-08-10
-- 소스코드: https://github.com/IISweetHeartII/kcalc
+- 소스코드: https://github.com/sweetheart-dev/kcalc
 - 계산 근거와 한계: https://calc.log8.kr/about/
 
 ## 이 사이트의 특징
