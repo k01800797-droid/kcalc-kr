@@ -1,0 +1,39 @@
+kcalc — NOTICE
+==============
+
+이 저장소는 다음 오픈소스의 복제물을 바탕으로 수정한 것입니다.
+MIT License 는 저작권 고지와 허가 고지를 모든 복제물 또는 상당 부분에 포함할 것을 요구합니다.
+전문은 LICENSE 파일과 배포물 docs/LICENSE.txt 에 있습니다.
+
+원저작물
+--------
+  kcalc — "근거있는 계산기"
+  https://github.com/sweetheart-dev/kcalc
+  Copyright (c) 2026 IISweetHeartII
+  MIT License
+
+이 저장소에서 바꾼 것 (2026-12-04)
+---------------------------------
+  1. 계산기 추가 — src/calcs/dividend.js
+     「배당금 실수령액 · 금융소득종합과세 시뮬레이터」
+       · 국내 배당 15.4% 원천징수, 해외 배당 현지 원천징수 + 5월 종합과세
+       · 이자·배당 2,000만원 초과 시 금융소득 전액 합산, 소득세법 제62조 비교과세
+       · 국내 배당 배당가산 10% + 배당세액공제
+       · 고배당기업 배당 분리과세(2026~2028 한시)와 종합과세 비교
+       · 월 목표 배당금(세후) 기준 필요 투자원금 역산
+  2. 요율 추가 — src/data/rates.js 의 DIVIDEND_TAX, DIVIDEND_TAX_META,
+     DIVIDEND_GROSS_UP_META (출처 URL·적용 시점 포함)
+  3. 사이트 구성 — src/site.js 에 계산기 등록, 설명·많이 찾는 목록 갱신
+  4. 배포물에 저작권 고지 포함 — docs/LICENSE.txt, /license/ 페이지, 푸터 출처 표기
+     (build.mjs, src/templates/layout.js, src/assets/style.css)
+  5. 배당 계산기 OG 카드 — src/assets/og/dividend.png (scripts/og-dividend.py)
+  6. 테스트 추가 — test/dividend.test.js (23개)
+
+  원저작물의 계산 로직·문구·요율은 검증 목적으로 대조했으며, 오류를 발견한 부분은
+  별도 문서(검증 결과)에 정리했습니다.
+
+라이선스가 다루지 않는 것
+------------------------
+  MIT License 는 소프트웨어의 사용·수정·재배포를 허용합니다.
+  원저작물의 이름·상표·도메인(calc.log8.kr)은 라이선스 대상이 아니므로,
+  이 저장소를 별도 사이트로 배포할 때는 이름·도메인·문구를 자체적으로 마련해야 합니다.

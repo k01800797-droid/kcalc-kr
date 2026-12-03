@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배당금 실수령액 계산기 2026 — 15.4% 원천징수와 금융소득종합과세</title>
+<meta name="description" content="국내·해외 배당금에서 세금을 떼고 실제로 들어오는 금액을 계산합니다. 이자·배당이 연 2,000만원을 넘으면 전액이 종합소득에 합산되는데, 그때 5월에 얼마를 더 내는지와 국내 배당의 배당가산·배당세액공제까지 계산 과정으로 보여줍니다. 월 목표 배당금에서 필요 투자원금도 역산합니다.">
+<link rel="canonical" href="https://calc.log8.kr/dividend/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:title" content="배당금 실수령액 계산기 2026 — 15.4% 원천징수와 금융소득종합과세">
+<meta property="og:description" content="국내·해외 배당금에서 세금을 떼고 실제로 들어오는 금액을 계산합니다. 이자·배당이 연 2,000만원을 넘으면 전액이 종합소득에 합산되는데, 그때 5월에 얼마를 더 내는지와 국내 배당의 배당가산·배당세액공제까지 계산 과정으로 보여줍니다. 월 목표 배당금에서 필요 투자원금도 역산합니다.">
+<meta property="og:url" content="https://calc.log8.kr/dividend/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://calc.log8.kr/og/dividend.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="배당금 실수령액 계산기 2026 — 15.4% 원천징수와 금융소득종합과세">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="배당금 실수령액 계산기 2026 — 15.4% 원천징수와 금융소득종합과세">
+<meta name="twitter:description" content="국내·해외 배당금에서 세금을 떼고 실제로 들어오는 금액을 계산합니다. 이자·배당이 연 2,000만원을 넘으면 전액이 종합소득에 합산되는데, 그때 5월에 얼마를 더 내는지와 국내 배당의 배당가산·배당세액공제까지 계산 과정으로 보여줍니다. 월 목표 배당금에서 필요 투자원금도 역산합니다.">
+<meta name="twitter:image" content="https://calc.log8.kr/og/dividend.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"배당금 실수령액 계산기","description":"국내·해외 배당금에서 세금을 떼고 실제로 들어오는 금액을 계산합니다. 이자·배당이 연 2,000만원을 넘으면 전액이 종합소득에 합산되는데, 그때 5월에 얼마를 더 내는지와 국내 배당의 배당가산·배당세액공제까지 계산 과정으로 보여줍니다. 월 목표 배당금에서 필요 투자원금도 역산합니다.","url":"https://calc.log8.kr/dividend/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"배당금 실수령액 계산기","item":"https://calc.log8.kr/dividend/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"금융소득이 2,000만원을 넘으면 초과분에만 세금이 붙나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 금융소득 전액이 다른 소득과 합산됩니다. 예를 들어 이자·배당이 2,100만원이면 2,100만원 전부가 근로소득 위에 얹혀 기본세율(최대 45%)을 맞습니다. 2,000만원까지는 14%로 끝나므로, 1원 차이로 세금이 크게 달라지는 문턱이 생깁니다."}},{"@type":"Question","name":"해외 배당도 15.4%를 떼나요?","acceptedAnswer":{"@type":"Answer","text":"국내에서는 떼지 않습니다. 미국 배당은 미국에서 통상 15%를 떼고 들어오고, 국내에서는 배당소득으로 5월에 종합소득세 신고를 합니다. 금융소득이 2,000만원 이하라도 해외 배당은 원천징수된 소득이 아니라 신고 대상입니다. 현지에서 낸 세금은 외국납부세액공제로 일부 돌려받습니다."}},{"@type":"Question","name":"배당금 2,000만원 이하면 아무것도 안 해도 되나요?","acceptedAnswer":{"@type":"Answer","text":"국내 배당만 있다면 원천징수 15.4%로 종결되어 따로 신고하지 않아도 됩니다. 다만 해외 배당, 해외 ETF 분배금, 원천징수되지 않은 배당이 있으면 2,000만원 이하라도 5월에 신고해야 합니다."}},{"@type":"Question","name":"ETF나 리츠 배당에도 배당세액공제가 적용되나요?","acceptedAnswer":{"@type":"Answer","text":"적용되지 않습니다. 배당가산 10%와 배당세액공제는 법인세가 과세된 내국법인의 배당, 즉 국내 상장주식의 현금배당에만 붙습니다. 국내 ETF·펀드 분배금, 리츠 배당, 해외 배당은 실제 받은 금액 그대로 합산됩니다."}},{"@type":"Question","name":"월 100만원 배당을 받으려면 얼마가 필요한가요?","acceptedAnswer":{"@type":"Answer","text":"배당수익률에 따라 다릅니다. 수익률 3.5%라면 세전 1,200만원을 넘게 받아야 하므로 투자원금이 약 4억원 안팎 필요합니다. 세금이 15.4%라면 세후 100만원을 위해 월 118만원, 즉 연 1,418만원의 세전 배당이 필요합니다. 위 계산기의 역산 결과가 현재 입력한 소득 조건의 세율을 반영해 정확한 금액을 알려줍니다."}}]}]</script>
+
+</head>
+<body data-calc="dividend">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a><a href="../about/">이 사이트는</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 금융</nav>
+    <h1>배당금 실수령액 계산기</h1>
+    <p class="summary">국내·해외 배당금에서 세금을 떼고 실제로 들어오는 금액을 계산합니다. 이자·배당이 연 2,000만원을 넘으면 전액이 종합소득에 합산되는데, 그때 5월에 얼마를 더 내는지와 국내 배당의 배당가산·배당세액공제까지 계산 과정으로 보여줍니다. 월 목표 배당금에서 필요 투자원금도 역산합니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-domestic">국내 배당금 (연, 세전)</label>
+  <div class="input-row"><input type="number" id="f-domestic" name="domestic" value="20000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="domestic"></div>
+  <div class="hint">국내 상장주식·ETF에서 받은 배당·분배금 합계입니다.</div>
+</div>
+<div class="field">
+  <label for="f-foreign">해외 배당금 (연, 세전)</label>
+  <div class="input-row"><input type="number" id="f-foreign" name="foreign" value="4000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="foreign"></div>
+  <div class="hint">원화로 환산한 금액입니다. 국내에서는 원천징수되지 않습니다.</div>
+</div>
+<div class="field">
+  <label for="f-foreignRate">해외 현지 원천징수율</label>
+  <div class="input-row"><input type="number" id="f-foreignRate" name="foreignRate" value="15" min="0" max="50" step="0.5" inputmode="decimal"><span class="unit">%</span></div>
+  
+  <div class="hint">미국 배당은 통상 15%입니다. 국가별로 다릅니다.</div>
+</div>
+<div class="field">
+  <label for="f-interest">이자소득 (연, 세전)</label>
+  <div class="input-row"><input type="number" id="f-interest" name="interest" value="0" min="0" step="100000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="interest"></div>
+  <div class="hint">예·적금 이자, 채권 이자입니다. 배당과 합쳐 2,000만원을 넘으면 함께 합산됩니다.</div>
+</div>
+<div class="field">
+  <label for="f-otherIncome">다른 종합소득 — 근로소득(연봉)</label>
+  <div class="input-row"><input type="number" id="f-otherIncome" name="otherIncome" value="60000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="otherIncome"></div>
+  <div class="hint">없으면 0. 근로소득 기준으로 공제를 적용해 합산 세율을 계산합니다.</div>
+</div>
+<div class="field">
+  <label for="f-dependents">부양가족 수 (본인 포함)</label>
+  <div class="input-row"><input type="number" id="f-dependents" name="dependents" value="1" min="1" max="10" step="1" inputmode="decimal"><span class="unit">명</span></div>
+  
+  <div class="hint">기본공제 1인당 150만원입니다.</div>
+</div>
+<div class="field">
+  <label for="f-separateAmount">고배당기업 배당 (분리과세 선택분)</label>
+  <div class="input-row"><input type="number" id="f-separateAmount" name="separateAmount" value="0" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="separateAmount"></div>
+  <div class="hint">2026년부터 3년 한시. 요건을 충족한 고배당기업 배당만 해당됩니다. 없으면 0.</div>
+</div>
+<div class="field">
+  <label for="f-targetMonthly">월 목표 배당금 (세후)</label>
+  <div class="input-row"><input type="number" id="f-targetMonthly" name="targetMonthly" value="1000000" min="0" step="100000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="targetMonthly"></div>
+  <div class="hint">매달 통장에 들어오게 하고 싶은 금액입니다.</div>
+</div>
+<div class="field">
+  <label for="f-dividendYield">배당수익률</label>
+  <div class="input-row"><input type="number" id="f-dividendYield" name="dividendYield" value="3.5" min="0.1" max="30" step="0.1" inputmode="decimal"><span class="unit">%</span></div>
+  
+  <div class="hint">매수 가격 대비 연 배당금 비율입니다. 배당률(주당 배당금)과 다릅니다.</div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">세후 배당금 (연)</div><div class="v">20,320,000원</div></div><div class="stat"><div class="k">세후 배당금 (월)</div><div class="v">1,693,333원</div></div><div class="stat"><div class="k">배당 실효세율</div><div class="v">15.33%</div></div><div class="stat"><div class="k">필요 투자원금 (월 목표)</div><div class="v">290,440,000원</div></div></div>
+<figure class="breakdown">
+  <figcaption>세전 배당 24,000,000원은 이렇게 나뉩니다</figcaption>
+  <div class="bar" role="img" aria-label="세후 수령 20,320,000원, 국내 원천징수 3,080,000원, 해외 현지 원천징수 600,000원"><span class="seg s1" style="flex:84.66666666666667 1 0" title="세후 수령 20,320,000원"></span><span class="seg s2" style="flex:12.833333333333332 1 0" title="국내 원천징수 3,080,000원"></span><span class="seg s3" style="flex:2.5 1 0" title="해외 현지 원천징수 600,000원"></span></div>
+  <ul class="legend"><li>
+  <span class="dot s1" aria-hidden="true"></span>
+  <span class="lg-label">세후 수령</span>
+  <span class="lg-val">20,320,000원</span>
+  <span class="lg-pct">84.7%</span>
+</li><li>
+  <span class="dot s2" aria-hidden="true"></span>
+  <span class="lg-label">국내 원천징수</span>
+  <span class="lg-val">3,080,000원</span>
+  <span class="lg-pct">12.8%</span>
+</li><li>
+  <span class="dot s3" aria-hidden="true"></span>
+  <span class="lg-label">해외 현지 원천징수</span>
+  <span class="lg-val">600,000원</span>
+  <span class="lg-pct">2.5%</span>
+</li></ul>
+</figure>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<table class="steps"><caption>1. 배당금과 원천징수</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">국내 배당금 (세전)</span>
+    
+    
+    
+  </td>
+  <td class="val">20,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 국내 원천징수 (소득세 14% + 지방소득세 1.4%)</span>
+    <span class="formula">20,000,000원 × 15.4%</span>
+    <span class="note">지급할 때 이미 떼고 들어옵니다. 5월 정산에서는 기납부세액으로 공제됩니다.</span>
+    <a class="src" href="https://www.law.go.kr/법령/소득세법/제129조" target="_blank" rel="noopener nofollow">📄 소득세법 제129조(원천징수세율) — 그 밖의 배당소득 14% · 2026년</a>
+  </td>
+  <td class="val neg">−3,080,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">해외 배당금 (세전)</span>
+    
+    
+    
+  </td>
+  <td class="val">4,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 해외 현지 원천징수 (15%)</span>
+    <span class="formula">4,000,000원 × 15%</span>
+    <span class="note">국내 증권사는 해외 배당에서 세금을 떼지 않습니다. 국내 과세는 5월에 따로 합니다.</span>
+    
+  </td>
+  <td class="val neg">−600,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 원천징수 후 손에 들어온 금액</span>
+    <span class="formula">세전 배당 − 원천징수 세액</span>
+    
+    
+  </td>
+  <td class="val">20,320,000원</td>
+</tr>
+</tbody></table>
+<table class="steps"><caption>2. 금융소득종합과세 판정</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">금융소득 합계 (이자 + 국내 배당 + 해외 배당)</span>
+    <span class="formula">0원 + 20,000,000원 + 4,000,000원</span>
+    
+    
+  </td>
+  <td class="val">24,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">종합과세 기준금액 2,000만원</span>
+    <span class="formula">초과분 4,000,000원</span>
+    <span class="note">넘으면 초과분만이 아니라 금융소득 전액이 다른 소득과 합산됩니다.</span>
+    
+  </td>
+  <td class="val"><span class="badge warn">초과</span></td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">국내 배당 중 종합과세로 넘어가는 금액</span>
+    <span class="formula">이자 → 해외 배당 → 국내 배당 순서로 2,000만원을 채우고 남은 국내 배당</span>
+    <span class="note">국내 배당만 배당가산 10% 대상입니다.</span>
+    <a class="src" href="https://www.law.go.kr/법령/소득세법/제17조" target="_blank" rel="noopener nofollow">📄 소득세법 제17조 제3항(배당소득금액의 배당가산) · 2026년 지급분 (10%)</a>
+  </td>
+  <td class="val">4,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">배당가산 (Gross-up)</span>
+    <span class="formula">4,000,000원 × 10%</span>
+    <span class="note">법인세와 소득세의 이중과세를 조정하는 장치입니다. 2027년 지급분부터 11%가 됩니다.</span>
+    
+  </td>
+  <td class="val">400,000원</td>
+</tr>
+</tbody></table>
+<table class="steps"><caption>3. 5월 종합소득세 정산</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">다른 소득의 과세표준</span>
+    <span class="formula">근로소득공제 · 인적공제 · 연금보험료공제 · 보험료 특별소득공제 적용 후</span>
+    <span class="note">연봉을 넣으면 연봉 실수령액 계산기와 같은 방식으로 구합니다.</span>
+    
+  </td>
+  <td class="val">37,872,792원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">합산 과세표준</span>
+    <span class="formula">37,872,792원 + 금융소득 24,000,000원 + 배당가산 400,000원</span>
+    
+    
+  </td>
+  <td class="val">62,272,792원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">계산 A — 2,000만원은 14%, 초과분은 기본세율</span>
+    <span class="formula">2,000만원 × 14% + 42,272,792원에 기본세율</span>
+    
+    
+  </td>
+  <td class="val">7,880,919원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">계산 B — 금융소득 전액 14%로 계산</span>
+    <span class="formula">24,000,000원 × 14% + 다른 소득 세액 4,420,919원</span>
+    <span class="note">두 계산 중 큰 쪽이 산출세액입니다(소득세법 제62조 비교과세).</span>
+    <a class="src" href="https://www.law.go.kr/법령/소득세법/제62조" target="_blank" rel="noopener nofollow">📄 소득세법 제62조(이자소득등의 종합과세 시 산출세액) · 2026년 귀속</a>
+  </td>
+  <td class="val">7,780,919원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">산출세액 (A · B 중 큰 금액)</span>
+    
+    
+    <a class="src" href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2227&amp;cntntsId=7667" target="_blank" rel="noopener nofollow">📄 국세청 종합소득세 세율 · 2026년 귀속</a>
+  </td>
+  <td class="val">7,880,919원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 배당세액공제</span>
+    <span class="formula">min(배당가산, 계산 A − 계산 B)</span>
+    <span class="note">배당가산을 소득에 넣어 늘어난 세금만큼 돌려받는 구조입니다.</span>
+    
+  </td>
+  <td class="val neg">−100,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 외국납부세액공제</span>
+    <span class="formula">현지에서 낸 세금과 해외 배당 몫 국내 세액 중 작은 금액</span>
+    <span class="note">한도는 해외 배당 몫으로 안분해 단순 계산했습니다.</span>
+    
+  </td>
+  <td class="val neg">−560,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 결정 국세</span>
+    
+    
+    
+  </td>
+  <td class="val">7,220,919원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">+ 지방소득세 (국세의 10%)</span>
+    
+    
+    
+  </td>
+  <td class="val">722,091원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">− 이미 낸 원천징수 (국내 배당)</span>
+    <span class="formula">3,080,000원</span>
+    
+    
+  </td>
+  <td class="val neg">−3,080,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 5월에 추가로 낼 세금</span>
+    <span class="formula">결정세액 − 기납부세액</span>
+    <span class="note">다른 소득의 한계세율이 15%라 종합과세해도 15.4% 원천징수와 같습니다. 과세표준이 5,000만원(24% 구간)을 넘으면 차이가 생깁니다.</span>
+    
+  </td>
+  <td class="val">0원</td>
+</tr>
+</tbody></table>
+<table class="steps"><caption>4. 월 목표 배당금 역산</caption><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">월 목표 배당금 (세후)</span>
+    <span class="formula">연 12,000,000원</span>
+    
+    
+  </td>
+  <td class="val">1,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">배당수익률</span>
+    <span class="formula">연 배당금 ÷ 투자원금</span>
+    
+    
+  </td>
+  <td class="val">3.5%</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">필요한 세전 연 배당</span>
+    
+    <span class="note">세금을 떼기 전 금액입니다.</span>
+    
+  </td>
+  <td class="val">10,165,400원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">= 추가로 필요한 투자원금</span>
+    <span class="formula">10,165,400원 ÷ 3.5%</span>
+    <span class="note">지금 받는 해외 배당은 그대로 이어지고, 늘어난 투자금은 국내 배당으로 받는다고 가정했습니다. 세율이 금액에 따라 달라져 이분탐색으로 풀었습니다.</span>
+    
+  </td>
+  <td class="val">290,440,000원</td>
+</tr>
+</tbody></table>
+<details class="sched" open><summary>국내 배당만 있을 때 — 배당 규모별 세후 수령액</summary><div class="scroll"><table><thead><tr><th>국내 배당(세전)</th><th>원천징수</th><th>5월 추가납부</th><th>세후 수령</th><th>실효세율</th></tr></thead><tbody><tr><td>10,000,000원</td><td>1,540,000원</td><td>0원</td><td>8,460,000원</td><td>15.4%</td></tr><tr><td>20,000,000원</td><td>3,080,000원</td><td>0원</td><td>16,920,000원</td><td>15.4%</td></tr><tr><td>21,000,000원</td><td>3,234,000원</td><td>0원</td><td>17,766,000원</td><td>15.4%</td></tr><tr><td>30,000,000원</td><td>4,620,000원</td><td>0원</td><td>25,380,000원</td><td>15.4%</td></tr><tr><td>50,000,000원</td><td>7,700,000원</td><td>0원</td><td>42,300,000원</td><td>15.4%</td></tr><tr><td>100,000,000원</td><td>15,400,000원</td><td>5,494,014원</td><td>79,105,986원</td><td>20.89%</td></tr></tbody></table></div></details>
+<ul class="notes"><li><strong>2,000만원을 넘으면 초과분만 합산되는 게 아닙니다.</strong> 이자·배당 합계가 기준금액을 넘으면 금융소득 전액이 종합소득에 합산됩니다. 2,000만원 바로 아래와 바로 위의 세금 차이가 큰 이유입니다.</li><li>해외 배당은 국내에서 원천징수되지 않아 <strong>2,000만원 이하라도 5월 종합소득세 신고 대상</strong>입니다. 반대로 국내 배당만 있고 2,000만원 이하면 원천징수로 끝나 신고하지 않아도 됩니다.</li><li>2,000만원을 넘어도 바로 세금이 뛰지는 않습니다. 다른 소득의 한계세율이 15%라면 종합과세 결과가 원천징수 15.4%와 거의 같습니다. 과세표준이 5,000만원(24% 구간)을 넘어서야 추가 부담이 눈에 보입니다.</li><li>배당가산 10%는 <strong>국내 상장주식 배당</strong>에만 붙습니다. 해외 배당, 국내 ETF·펀드 분배금, 리츠 배당에는 붙지 않습니다.</li><li>고배당기업 배당 분리과세는 배당성향 40% 이상(또는 25% 이상이면서 배당금 10% 이상 증가) 요건을 충족한 기업의 2026~2028년 지급분에 한시 적용됩니다. 요건을 확인하지 않고 선택하면 가산세 문제가 생길 수 있습니다.</li><li>금융소득이 연 2,000만원을 넘으면 직장가입자의 <strong>피부양자 자격이 상실</strong>되거나 보수외소득 건강보험료가 따로 부과될 수 있습니다. 이 계산기는 세금만 계산합니다.</li><li>ISA·연금저축에서 받은 배당은 과세이연·분리과세 구조라 이 계산과 다릅니다. 세액공제·감면은 반영하지 않았습니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://www.law.go.kr/법령/소득세법/제129조" target="_blank" rel="noopener nofollow">소득세법 제129조(원천징수세율) — 그 밖의 배당소득 14%</a> <span class="asof">(2026년)</span></li>
+    <li><a href="https://www.law.go.kr/법령/소득세법/제17조" target="_blank" rel="noopener nofollow">소득세법 제17조 제3항(배당소득금액의 배당가산)</a> <span class="asof">(2026년 지급분 (10%))</span></li>
+    <li><a href="https://www.law.go.kr/법령/소득세법/제62조" target="_blank" rel="noopener nofollow">소득세법 제62조(이자소득등의 종합과세 시 산출세액)</a> <span class="asof">(2026년 귀속)</span></li>
+    <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2227&amp;cntntsId=7667" target="_blank" rel="noopener nofollow">국세청 종합소득세 세율</a> <span class="asof">(2026년 귀속)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>금융소득이 2,000만원을 넘으면 초과분에만 세금이 붙나요?</summary><div class="a">아닙니다. <b>금융소득 전액</b>이 다른 소득과 합산됩니다. 예를 들어 이자·배당이 2,100만원이면 2,100만원 전부가 근로소득 위에 얹혀 기본세율(최대 45%)을 맞습니다. 2,000만원까지는 14%로 끝나므로, 1원 차이로 세금이 크게 달라지는 문턱이 생깁니다.</div></details>
+<details><summary>해외 배당도 15.4%를 떼나요?</summary><div class="a">국내에서는 떼지 않습니다. 미국 배당은 미국에서 통상 15%를 떼고 들어오고, 국내에서는 배당소득으로 <b>5월에 종합소득세 신고</b>를 합니다. 금융소득이 2,000만원 이하라도 해외 배당은 원천징수된 소득이 아니라 신고 대상입니다. 현지에서 낸 세금은 외국납부세액공제로 일부 돌려받습니다.</div></details>
+<details><summary>배당금 2,000만원 이하면 아무것도 안 해도 되나요?</summary><div class="a">국내 배당만 있다면 원천징수 15.4%로 종결되어 따로 신고하지 않아도 됩니다. 다만 해외 배당, 해외 ETF 분배금, 원천징수되지 않은 배당이 있으면 2,000만원 이하라도 5월에 신고해야 합니다.</div></details>
+<details><summary>ETF나 리츠 배당에도 배당세액공제가 적용되나요?</summary><div class="a">적용되지 않습니다. 배당가산 10%와 배당세액공제는 법인세가 과세된 내국법인의 배당, 즉 국내 상장주식의 현금배당에만 붙습니다. 국내 ETF·펀드 분배금, 리츠 배당, 해외 배당은 실제 받은 금액 그대로 합산됩니다.</div></details>
+<details><summary>월 100만원 배당을 받으려면 얼마가 필요한가요?</summary><div class="a">배당수익률에 따라 다릅니다. 수익률 3.5%라면 세전 1,200만원을 넘게 받아야 하므로 투자원금이 약 4억원 안팎 필요합니다. 세금이 15.4%라면 세후 100만원을 위해 월 118만원, 즉 연 1,418만원의 세전 배당이 필요합니다. 위 계산기의 역산 결과가 현재 입력한 소득 조건의 세율을 반영해 정확한 금액을 알려줍니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../stock-average/">주식 평단가·물타기 계산기</a><a href="../deposit/">예금·적금 이자 계산기</a><a href="../salary/">연봉 실수령액 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

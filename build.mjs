@@ -14,7 +14,7 @@
  *   "계산기가 있다"는 사실만 남고 인용할 내용이 없다. 기본값 계산 결과와 근거를 정적으로
  *   박아두면 그대로 인용 대상이 된다.
  */
-import { mkdir, writeFile, cp, rm } from 'node:fs/promises';
+import { mkdir, writeFile, cp, rm, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -496,8 +496,51 @@ function homePage() {
   });
 }
 
-function aboutPage() {
+/**
+ * 라이선스·출처 페이지.
+ *
+ * 이 사이트는 MIT 라이선스로 공개된 kcalc 를 바탕으로 만들었고, MIT 는 "모든 복제물이나
+ * 상당 부분에 저작권 고지와 허가 고지를 포함"할 것을 요구한다. 고지를 소스에만 두면
+ * 배포물(docs/)에는 남지 않으므로, 배포물 자체에 페이지와 LICENSE.txt 를 함께 넣는다.
+ */
+function licensePage(licenseText) {
   const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 라이선스</nav>
+    <h1>라이선스와 출처</h1>
+    <p class="summary">이 사이트의 계산 엔진은 MIT 라이선스로 공개된 오픈소스를 바탕으로 만들었습니다.</p>
+  </div>
+
+  <h2 class="sec">원저작물</h2>
+  <ul class="notes">
+    <li><strong>kcalc</strong> — <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">github.com/sweetheart-dev/kcalc</a></li>
+    <li>저작권자: Copyright (c) 2026 IISweetHeartII</li>
+    <li>라이선스: MIT License (전문은 아래)</li>
+  </ul>
+
+  <h2 class="sec">이 사이트에서 바꾼 것</h2>
+  <ul class="notes">
+    <li>배당금 실수령액·금융소득종합과세 계산기 추가 (원천징수 15.4%, 2,000만원 기준 비교과세, 배당가산·배당세액공제, 고배당기업 분리과세, 월 목표 배당 역산)</li>
+    <li>배당 관련 세율·한도를 <code>src/data/rates.js</code> 에 출처와 함께 추가</li>
+    <li>배당 계산기 OG 카드 추가, 이 라이선스 페이지와 <a href="../LICENSE.txt">LICENSE.txt</a> 를 배포물에 포함</li>
+  </ul>
+  <p class="sec-note">MIT 라이선스는 소프트웨어의 사용·수정·재배포를 허용하며, 저작권 고지와 허가 고지를 함께 넣을 것을 조건으로 합니다. 원저작물의 <strong>이름·상표·도메인·문구</strong>는 라이선스가 허용하는 대상이 아니므로, 이 사이트를 별도 도메인으로 운영할 때는 이름과 문구를 자체적으로 마련해야 합니다.</p>
+
+  <h2 class="sec">MIT License</h2>
+  <pre class="license">${licenseText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+</div>`;
+
+  return layout({
+    title: `라이선스와 출처 — ${SITE.name}`,
+    description: '이 사이트가 바탕으로 한 오픈소스(kcalc, MIT)와 저작권 고지, 바꾼 내용을 밝힙니다.',
+    path: 'license',
+    body,
+    ogSlug: 'default',
+  });
+}
+
+function aboutPage() {  const body = `
 <div class="wrap narrow">
   <div class="calc-head">
     <nav class="breadcrumb"><a href="../">홈</a> › 이 사이트는</nav>
@@ -530,7 +573,7 @@ function aboutPage() {
   </ul>
 
   <h2 class="sec">어떻게 검증했나</h2>
-  <p>계산 로직에는 100개가 넘는 자동 테스트가 붙어 있습니다. 세 종류로 짰습니다. ① 손으로 검산할 수 있는 값(예: 근로소득공제 구간별 금액), ② 외부에 공개된 기준값(예: 대출 1억·연 5%·30년 = 월 536,822원, 취득세 7.5억·85㎡ 이하 = 1,650만원), ③ 구조적 불변식(예: "연봉이 1만원 오르면 실수령액도 반드시 오른다"를 1,880개 구간에서 전수 확인). 여기에 더해 실제 Chrome 을 띄워 12개 페이지가 오류 없이 계산되는지도 매번 확인합니다.</p>
+  <p>계산 로직에는 100개가 넘는 자동 테스트가 붙어 있습니다. 세 종류로 짰습니다. ① 손으로 검산할 수 있는 값(예: 근로소득공제 구간별 금액), ② 외부에 공개된 기준값(예: 대출 1억·연 5%·30년 = 월 536,822원, 취득세 7.5억·85㎡ 이하 = 1,650만원), ③ 구조적 불변식(예: "연봉이 1만원 오르면 실수령액도 반드시 오른다"를 1,880개 구간에서 전수 확인). 여기에 더해 실제 Chrome 을 띄워 모든 계산기 페이지가 오류 없이 계산되는지도 매번 확인합니다.</p>
   <p>실제로 이 테스트가 버그를 잡았습니다. 고용보험료를 계산할 때 <code>3,000,000 × 0.009</code>가 부동소수점 때문에 26999.999…로 나와 절사하면 <strong>26,999원</strong>이 됐습니다. 정답은 27,000원입니다.</p>
 
   <h2 class="sec">한계</h2>
@@ -761,7 +804,7 @@ function ratesPage() {
   <table class="steps">
     <tbody>
       <tr><td><span class="lbl">지방소득세</span></td><td class="val">소득세액 × 10%</td></tr>
-      <tr><td><span class="lbl">이자·배당 소득세</span><span class="note">소득세 14% + 지방소득세 1.4%</span></td><td class="val">15.4%</td></tr>
+      <tr><td><span class="lbl">이자·배당 소득세</span><span class="note">소득세 14% + 지방소득세 1.4%. 합계 2,000만원을 넘으면 종합과세<br><a href="../dividend/">배당금 실수령액 계산기</a></span></td><td class="val">15.4%</td></tr>
       <tr><td><span class="lbl">주택 취득세 (매매)</span><span class="note">6억 이하 1% / 6~9억 (가액[억]×2/3−3)% / 9억 초과 3%<br><a href="../acquisition-tax/">취득세 계산기</a></span></td><td class="val">1~3%</td></tr>
       <tr><td><span class="lbl">연장근로 가산</span><span class="note">야간 0.5배 · 휴일 8h 이내 1.5배 / 초과 2배<br><a href="../overtime/">시간외수당 계산기</a></span></td><td class="val">통상임금 × 1.5</td></tr>
     </tbody>
@@ -787,6 +830,7 @@ function sitemap() {
     'salary-table',
     'rates',
     'about',
+    'license',
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -818,7 +862,7 @@ ${SITE.description}
 ## 이 사이트의 특징
 
 일반적인 계산기 사이트와 달리, 결과값뿐 아니라 **계산의 중간 과정 전체와 각 숫자의 법령 근거**를 함께 제시합니다.
-계산 로직은 오픈소스로 공개되어 있고 104개의 자동 테스트로 검증됩니다.
+계산 로직은 오픈소스로 공개되어 있고 ${SITE.testCount}개의 자동 테스트로 검증됩니다.
 
 ## ${SITE.year}년 핵심 요율 (이 사이트가 사용하는 값)
 
@@ -835,6 +879,10 @@ ${SITE.description}
 | 구직급여 1일 상한 | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원 | 고용보험법 |
 | 구직급여 1일 하한 | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원 | 〃 |
 | 이자소득세 | 15.4% (소득세 14% + 지방소득세 1.4%) | 소득세법 제129조 |
+| 배당소득 원천징수 | 15.4% (소득세 14% + 지방소득세 1.4%) | 소득세법 제129조 |
+| 금융소득종합과세 기준 | 이자·배당 합계 연 ${comma(RATES.DIVIDEND_TAX.comprehensiveThreshold)}원 (넘으면 전액 합산) | 소득세법 제14조 |
+| 배당가산(Gross-up) | 국내 상장주식 배당의 10% (2027년 지급분부터 11%) | 소득세법 제17조 제3항 |
+| 고배당기업 배당 분리과세 | 2,000만원 이하 14% · 3억원 이하 20% · 50억원 이하 25% · 초과 30% (2026~2028 한시) | 조세특례제한법 제104조의27 |
 
 **주의:** 국민연금 기준소득월액 상·하한액은 매년 7월 1일에 갱신됩니다. 2026년 7월 1일부터 상한 659만원 / 하한 41만원이 적용되며,
 그 이전 값(상한 637만원 / 하한 40만원)을 쓰는 자료는 2026년 6월 30일까지의 기준입니다.
@@ -902,6 +950,7 @@ async function main() {
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
+  await write('license/index.html', licensePage(await readFile(join(ROOT, 'LICENSE'), 'utf8')));
   await write('404.html', notFoundPage());
 
   // 계산 모듈을 그대로 브라우저에 노출 (빌드와 같은 코드가 돈다)
@@ -938,6 +987,8 @@ async function main() {
     ].join('\n'),
   );
   await write('llms.txt', llmsTxt());
+  // MIT 고지 — 배포물에도 저작권·허가 고지를 함께 넣는다.
+  await write('LICENSE.txt', await readFile(join(ROOT, 'LICENSE'), 'utf8'));
   await write('.nojekyll', '');
   // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
   if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);

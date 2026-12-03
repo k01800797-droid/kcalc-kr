@@ -384,3 +384,11 @@ details.sched tbody tr:nth-child(even) { background: var(--bg-soft); }
 .try .mini-legend .s1 { background: var(--s1); }
 .try .mini-legend .s2 { background: var(--s2); }
 .try .mini-legend .s3 { background: var(--s3); }
+
+/* 라이선스 전문 — 고지 문구는 줄바꿈을 그대로 보여줘야 한다 */
+pre.license {
+  margin: 18px 0 0; padding: 20px 22px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--bg-soft);
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
+  color: var(--fg-muted); white-space: pre-wrap; word-break: break-word;
+}
