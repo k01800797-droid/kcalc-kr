@@ -167,6 +167,10 @@ a:hover { text-decoration: underline; }
 .field.check { display: flex; align-items: flex-start; gap: 9px; }
 .field.check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
 .field.check label { margin: 0; font-weight: 500; }
+/* 입력 방식(예: 금액/지급률)에 따라 무관한 필드는 app.js 가 is-hidden 을 붙인다.
+   규칙이 없어서 붙여도 그대로 보이던 것을 바로잡는다 — 성과급·할인 계산기에서
+   쓰지도 않는 칸이 같이 보여 어느 쪽이 계산되는지 헷갈렸다. */
+.field.is-hidden { display: none; }
 /* 입력창은 콤마를 못 넣으므로(type=number) 바로 아래에 한국식으로 다시 읽어준다.
    "50000000" 만 보이면 자릿수를 세게 된다. */
 .readout {
