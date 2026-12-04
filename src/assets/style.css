@@ -454,6 +454,12 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
   h2.sec { font-size: 17.5px; margin: 26px 0 10px; }
   .sources-box { padding: 13px 14px; }
   .breakdown .legend li { font-size: 13.5px; gap: 8px; }
+
+  /* 배당 규모별 비교표처럼 5열짜리 표는 좁은 화면에 다 들어가지 않는다.
+     표 안에서만 옆으로 밀리게 두고, 여백·글자를 줄여 한 눈에 더 보이게 한다. */
+  details.sched summary { padding: 11px 12px; font-size: 13.5px; }
+  details.sched table { font-size: 12.5px; }
+  details.sched th, details.sched td { padding: 7px 9px; }
 }
 
 /* 라이선스 전문 — 고지 문구는 줄바꿈을 그대로 보여줘야 한다 */
