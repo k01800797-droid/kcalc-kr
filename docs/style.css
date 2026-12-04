@@ -432,6 +432,9 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
   .site-header .wrap { height: 54px; gap: 12px; }
   .brand { font-size: 16px; }
   .nav { gap: 13px; font-size: 13.5px; }
+  /* 오른쪽에 남은 메뉴가 있다는 것을 알리고, 경계에서 글자가 뚝 잘려
+     낙서처럼 보이는 것을 막는다. */
+  .nav { mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
 
   .calc-head { padding: 24px 0 16px; }
   .calc-head .summary { font-size: 14.5px; }
