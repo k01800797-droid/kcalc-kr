@@ -267,7 +267,7 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
   test('모바일 390px 에서 가로 스크롤이 생기지 않는다', async () => {
     // CSS 로 폭만 줄이면 데스크톱 배치를 좁은 자로 재는 셈이라 거짓 실패가 난다.
     // 반드시 실제 뷰포트를 에뮬레이션해야 미디어쿼리가 적용된 배치를 잰다.
-    for (const path of ['/', '/salary/', '/loan/', '/rates/', '/salary-table/']) {
+    for (const path of ['/', '/salary/', '/loan/', '/rates/', '/salary-table/', '/dividend/']) {
       const page = await open(path);
       await page.send('Emulation.setDeviceMetricsOverride', {
         width: 390, height: 844, deviceScaleFactor: 2, mobile: true,
@@ -294,6 +294,19 @@ describe('브라우저 상호작용', { skip: CHROME ? false : 'Chrome 이 없�
         scroll <= client + 1,
         `[${path}] 가로 스크롤 ${scroll}px > 뷰포트 ${client}px. 넘치는 요소: ${over.join(' | ')}`,
       );
+
+      // 입력이 많은 페이지는 결과가 첫 화면 근처에 와야 한다(배당 계산기는 입력 9개였다).
+      if (path === '/dividend/') {
+        const pos = JSON.parse(
+          await page.evaluate(`(() => {
+            const r = document.querySelector('.stat.primary').getBoundingClientRect();
+            const adv = document.querySelector('details.adv');
+            return JSON.stringify({ top: Math.round(r.top + scrollY), open: adv ? adv.open : null });
+          })()`),
+        );
+        assert.equal(pos.open, false, '모바일에서 세부 옵션이 접혀 있지 않다');
+        assert.ok(pos.top < 900, `대표 결과가 ${pos.top}px 아래에 있다 — 첫 화면에서 거의 보이지 않는다`);
+      }
       page.close();
     }
   });

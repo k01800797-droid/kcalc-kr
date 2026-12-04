@@ -31,7 +31,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="../../">근거있는<span class="dot">.</span>계산기</a>
-    <nav class="nav"><a href="../../salary/">연봉 실수령액</a><a href="../../year-end/">연말정산 환급금</a><a href="../../property-tax/">재산세</a><a href="../../rates/">2026 요율표</a><a href="../../about/">근거와 한계</a><a href="../../about/">이 사이트는</a></nav>
+    <nav class="nav" aria-label="주요 계산기"><a href="../../salary/">연봉 실수령액</a><a href="../../year-end/">연말정산 환급금</a><a href="../../property-tax/">재산세</a><a href="../../rates/">2026 요율표</a><a href="../../about/">근거와 한계</a></nav>
   </div>
 </header>
 <main>
@@ -140,7 +140,7 @@
 </figure>
 <h2 class="sec">계산 과정</h2>
 <p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
-<table class="steps"><caption>성과급이 없다면</caption><tbody>
+<div class="steps-wrap"><table class="steps"><caption>성과급이 없다면</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">연봉</span>
@@ -159,8 +159,8 @@
   </td>
   <td class="val">50,408,796원</td>
 </tr>
-</tbody></table>
-<table class="steps"><caption>성과급을 받으면</caption><tbody>
+</tbody></table></div>
+<div class="steps-wrap"><table class="steps"><caption>성과급을 받으면</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">연봉 + 성과급</span>
@@ -188,8 +188,8 @@
   </td>
   <td class="val">13,222,824원</td>
 </tr>
-</tbody></table>
-<table class="steps"><caption>성과급 때문에 늘어난 공제</caption><tbody>
+</tbody></table></div>
+<div class="steps-wrap"><table class="steps"><caption>성과급 때문에 늘어난 공제</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">국민연금</span>
@@ -244,7 +244,7 @@
   </td>
   <td class="val"><span class="badge warn">26.5% vs 16.0%</span></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 
 <ul class="notes"><li><strong>회사가 성과급을 줄 때 떼는 금액과는 다를 수 있습니다.</strong> 지급 시점에는 국세청 간이세액표(상여금 특례)로 원천징수하고, 최종 금액은 연말정산에서 정해집니다. 이 계산기는 <strong>연말정산까지 끝난 최종 기준</strong>입니다.</li><li>성과급은 <strong>퇴직금에도 영향을 줍니다.</strong> 퇴직 전 1년간 받은 상여금은 3/12만큼 평균임금에 산입됩니다. <a href="../severance/">퇴직금 계산기</a>에 넣어보세요.</li><li><strong>회사별 성과급 제도는 이름과 기준이 제각각입니다.</strong> 삼성전자는 OPI(초과이익성과급, 연봉의 최대 50%)와 TAI(목표달성장려금, 기본급 기준 연 2회), SK하이닉스는 PS(초과이익분배금)와 PI(생산성격려금)를 씁니다. 지급률은 매년 사업부별로 달라지므로 <strong>이 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</strong></li><li>스톡옵션 행사이익이나 우리사주는 과세 방식이 달라 이 계산기로는 계산되지 않습니다.</li><li>회사별 제도에 맞춘 페이지도 있습니다 — <a href="../bonus/samsung/">삼성전자</a> · <a href="../bonus/sk-hynix/">SK하이닉스</a> · <a href="../bonus/hyundai/">현대자동차</a> · <a href="../bonus/lg/">LG전자</a>. 산정 기준(연봉 대비 / 기본급 대비)이 미리 맞춰져 있습니다.</li></ul></div>
 

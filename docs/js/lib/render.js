@@ -86,7 +86,9 @@ export function renderSteps(steps = []) {
         .join('\n');
 
       const caption = group.key ? `<caption>${esc(group.key)}</caption>` : '';
-      return `<table class="steps">${caption}<tbody>\n${rows}\n</tbody></table>`;
+      // 표를 감싸는 이유: 좁은 화면에서 표가 페이지를 밀어내지 않고
+      // 표 안에서만 가로로 밀리게 한다(계산 과정이 가장 넓다).
+      return `<div class="steps-wrap"><table class="steps">${caption}<tbody>\n${rows}\n</tbody></table></div>`;
     })
     .join('\n');
 }

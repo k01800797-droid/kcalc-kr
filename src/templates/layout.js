@@ -86,7 +86,7 @@ ${analyticsTag()}
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="${rel || './'}">근거있는<span class="dot">.</span>계산기</a>
-    <nav class="nav">${nav}<a href="${rel}about/">이 사이트는</a></nav>
+    <nav class="nav" aria-label="주요 계산기">${nav}</nav>
   </div>
 </header>
 <main>

@@ -111,6 +111,28 @@ function renderField(def) {
 </div>`;
 }
 
+/**
+ * 입력 묶음 렌더링.
+ *
+ * 입력이 많은 계산기(예: 배당 9개)는 모바일에서 입력만으로 첫 화면이 다 차서 결과가
+ * 스크롤 밖으로 밀린다. 입력 정의에 `advanced: true` 를 단만 세부 옵션으로 묶어
+ * 모바일에서 접을 수 있게 한다(접는 것은 app.js 가 한다 — JS 가 없으면 그냥 펼쳐진다).
+ */
+function renderForm(calc) {
+  const core = calc.inputs.filter((d) => !d.advanced);
+  const advanced = calc.inputs.filter((d) => d.advanced);
+  const html = core.map(renderField).join('\n');
+  if (!advanced.length) return html;
+
+  return `${html}
+<details class="adv" open>
+  <summary>세부 옵션 <span class="adv-count">${advanced.length}개</span></summary>
+  <div class="adv-body">
+${advanced.map(renderField).join('\n')}
+  </div>
+</details>`;
+}
+
 /** steps 안에 달린 근거들을 모아 중복 없이 돌려준다. */
 function collectSources(result) {
   const seen = new Map();
@@ -190,7 +212,7 @@ function calcPage(calc) {
 
   <div class="layout">
     <form class="panel sticky" id="calc-form" autocomplete="off">
-      ${calc.inputs.map(renderField).join('\n')}
+      ${renderForm(calc)}
       <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
     </form>
 

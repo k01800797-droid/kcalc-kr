@@ -281,6 +281,7 @@ export default {
     },
     {
       name: 'foreignRate',
+      advanced: true,
       label: '해외 현지 원천징수율',
       type: 'number',
       unit: '%',
@@ -293,6 +294,7 @@ export default {
     },
     {
       name: 'interest',
+      advanced: true,
       label: '이자소득 (연, 세전)',
       type: 'number',
       unit: '원',
@@ -313,6 +315,7 @@ export default {
     },
     {
       name: 'dependents',
+      advanced: true,
       label: '부양가족 수 (본인 포함)',
       type: 'number',
       unit: '명',
@@ -324,6 +327,7 @@ export default {
     },
     {
       name: 'separateAmount',
+      advanced: true,
       label: '고배당기업 배당 (분리과세 선택분)',
       type: 'number',
       unit: '원',
@@ -334,6 +338,7 @@ export default {
     },
     {
       name: 'targetMonthly',
+      advanced: true,
       label: '월 목표 배당금 (세후)',
       type: 'number',
       unit: '원',
@@ -344,6 +349,7 @@ export default {
     },
     {
       name: 'dividendYield',
+      advanced: true,
       label: '배당수익률',
       type: 'number',
       unit: '%',

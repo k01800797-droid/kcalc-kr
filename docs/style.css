@@ -88,7 +88,14 @@ a:hover { text-decoration: underline; }
 .brand { font-weight: 700; font-size: 17px; color: var(--fg); letter-spacing: -0.01em; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
 .brand .dot { color: var(--accent); }
-.nav { display: flex; gap: 16px; margin-left: auto; font-size: 14px; overflow-x: auto; }
+/* 헤더 메뉴는 좁은 화면에서 가로로 밀린다. 스크롤은 되지만 회색 막대는
+   보이지 않게 한다 — 3px 짜리 바가 헤더 아래에 붙어 있으면 고장처럼 보인다. */
+.nav {
+  display: flex; gap: 16px; margin-left: auto; font-size: 14px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.nav::-webkit-scrollbar { display: none; }
 .nav a { color: var(--fg-muted); white-space: nowrap; }
 .nav a:hover, .nav a[aria-current='page'] { color: var(--fg); }
 
@@ -128,6 +135,9 @@ a:hover { text-decoration: underline; }
 .calc-head .summary { color: var(--fg-muted); margin: 0; max-width: 68ch; font-size: 15.5px; }
 
 .layout { display: grid; gap: 26px; grid-template-columns: 340px 1fr; align-items: start; padding: 26px 0 60px; }
+/* grid 자식의 기본 min-width:auto 는 표의 최소 폭만큼 칸을 밀어낸다.
+   그러면 표 하나 때문에 페이지 전체가 가로로 스크롤된다(모바일에서 실제로 그랬다). */
+.layout > * { min-width: 0; }
 @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
 
 .panel {
@@ -180,6 +190,10 @@ a:hover { text-decoration: underline; }
 h2.sec { font-size: 19px; margin: 34px 0 12px; letter-spacing: -0.01em; }
 h2.sec:first-child { margin-top: 0; }
 .sec-note { color: var(--fg-muted); font-size: 14px; margin: -6px 0 14px; }
+
+/* 계산 과정 표 — 아주 좁은 화면에서도 표 안에서만 가로로 밀리게 한다.
+   페이지 자체가 옆으로 넘치면 상단 메뉴까지 같이 밀려 화면이 깨져 보인다. */
+.steps-wrap { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 
 .steps { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .steps caption { text-align: left; font-size: 13px; color: var(--fg-faint); padding: 12px 0 7px; font-weight: 600; }
@@ -384,6 +398,63 @@ details.sched tbody tr:nth-child(even) { background: var(--bg-soft); }
 .try .mini-legend .s1 { background: var(--s1); }
 .try .mini-legend .s2 { background: var(--s2); }
 .try .mini-legend .s3 { background: var(--s3); }
+
+/* ---------- 세부 옵션 접기 (모바일) ----------
+   배당 계산기처럼 입력이 9개인 페이지는 입력만으로 첫 화면이 다 차서 결과가
+   스크롤 밖으로 밀린다. 핵심 입력만 남기고 나머지를 여기에 담는다.
+   데스크톱에서는 지금까지처럼 전부 펼쳐 보인다(요약줄 자체를 숨긴다). */
+details.adv { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.adv > summary {
+  display: flex; align-items: center; gap: 7px;
+  cursor: pointer; list-style: none;
+  font-size: 13px; font-weight: 600; color: var(--accent);
+}
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary::before {
+  content: '＋'; font-weight: 700; font-size: 12px;
+  width: 16px; height: 16px; line-height: 16px; text-align: center;
+  border: 1px solid currentColor; border-radius: 4px; flex: none;
+}
+details.adv[open] > summary::before { content: '−'; }
+details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
+@media (min-width: 861px) {
+  details.adv { margin-top: 0; border-top: none; padding-top: 0; }
+  details.adv > summary { display: none; }
+  details.adv > .adv-body > .field:first-child { margin-top: 15px; }
+}
+
+/* ---------- 모바일: 입력은 촘촘하게, 결과는 위로 ---------- */
+@media (max-width: 640px) {
+  .site-header .wrap { height: 54px; gap: 12px; }
+  .brand { font-size: 16px; }
+  .nav { gap: 13px; font-size: 13.5px; }
+
+  .calc-head { padding: 24px 0 16px; }
+  .calc-head .summary { font-size: 14.5px; }
+
+  .layout { gap: 18px; padding: 18px 0 44px; }
+  .panel { padding: 14px; }
+  .field { margin-bottom: 11px; }
+  .field label { font-size: 13px; margin-bottom: 4px; }
+  .field .hint { font-size: 11.5px; line-height: 1.45; margin-top: 3px; }
+  .readout { font-size: 12px; margin-top: 3px; }
+  /* 15px 이하는 iOS 가 포커스할 때 화면을 확대한다 */
+  .field input[type='number'], .field select { padding: 8px 10px; font-size: 16px; }
+  .field.check label { font-size: 13px; }
+
+  .headline { gap: 8px; grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
+  .stat { padding: 11px 12px; }
+  .stat .k { font-size: 12px; }
+
+  .steps th, .steps td { padding: 9px 8px; }
+  .steps { font-size: 13.5px; }
+  .steps .formula, .steps .note { font-size: 11.5px; line-height: 1.5; }
+  .src { font-size: 10.5px; padding: 2px 7px; max-width: 100%; }
+
+  h2.sec { font-size: 17.5px; margin: 26px 0 10px; }
+  .sources-box { padding: 13px 14px; }
+  .breakdown .legend li { font-size: 13.5px; gap: 8px; }
+}
 
 /* 라이선스 전문 — 고지 문구는 줄바꿈을 그대로 보여줘야 한다 */
 pre.license {

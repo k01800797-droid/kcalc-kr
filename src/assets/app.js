@@ -84,6 +84,14 @@ if (finder) {
 }
 
 const root = document.querySelector('[data-calc]');
+
+/* 모바일에서는 세부 옵션을 접어 둔다 — 입력 9개가 첫 화면을 다 채우면
+   정작 결과가 스크롤 밖으로 밀리기 때문이다. 데스크톱은 그대로 펼쳐 둔다.
+   JS 가 없으면 details 의 open 속성 그대로 펼쳐지므로 정보가 사라지지 않는다. */
+if (window.matchMedia('(max-width: 860px)').matches) {
+  for (const d of document.querySelectorAll('details.adv')) d.open = false;
+}
+
 if (root) {
   const slug = root.dataset.calc;
 

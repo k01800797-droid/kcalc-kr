@@ -31,7 +31,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
-    <nav class="nav"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a><a href="../about/">이 사이트는</a></nav>
+    <nav class="nav" aria-label="주요 계산기"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a></nav>
   </div>
 </header>
 <main>
@@ -143,7 +143,7 @@
 
 <h2 class="sec">계산 과정</h2>
 <p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
-<table class="steps"><caption>① 과세표준 구하기</caption><tbody>
+<div class="steps-wrap"><table class="steps"><caption>① 과세표준 구하기</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">총급여액</span>
@@ -207,8 +207,8 @@
   </td>
   <td class="val">29,516,344원</td>
 </tr>
-</tbody></table>
-<table class="steps"><caption>② 세액 구하기</caption><tbody>
+</tbody></table></div>
+<div class="steps-wrap"><table class="steps"><caption>② 세액 구하기</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">산출세액</span>
@@ -308,8 +308,8 @@
   </td>
   <td class="val">2,377,452원</td>
 </tr>
-</tbody></table>
-<table class="steps"><caption>③ 정산</caption><tbody>
+</tbody></table></div>
+<div class="steps-wrap"><table class="steps"><caption>③ 정산</caption><tbody>
 <tr class="">
   <td>
     <span class="lbl">기납부세액</span>
@@ -337,7 +337,7 @@
   </td>
   <td class="val"><span class="badge warn">377452</span></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 
 <ul class="notes"><li>지방소득세는 결정세액의 10%로 별도 정산됩니다. 위 환급액은 <strong>소득세 기준</strong>이며, 실제로는 지방소득세까지 합쳐 약 10% 더 움직입니다.</li><li>반영하지 않은 것: 주택자금공제(주택청약·전세자금대출·장기주택저당차입금 이자), 소기업·소상공인 공제부금, 투자조합출자, 우리사주, 신용카드 소비증가분 추가공제.</li><li><strong>소득공제 종합한도 2,500만원</strong>(신용카드·주택자금·청약저축 등 합산)은 반영하지 않았습니다. 공제액이 매우 큰 경우 실제 환급은 이보다 적을 수 있습니다.</li><li>특별세액공제(의료비·교육비·보험료·기부금·월세)를 하나라도 쓰면 표준세액공제 13만원은 받지 못합니다. 이 계산기는 자동으로 처리합니다.</li></ul></div>
 
