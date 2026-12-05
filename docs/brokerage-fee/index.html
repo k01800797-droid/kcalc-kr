@@ -50,11 +50,11 @@
   <select id="f-dealType" name="dealType"><option value="sale" selected>매매·교환</option><option value="jeonse">전세(임대차)</option><option value="monthly">월세(보증금 + 월세)</option></select>
   
 </div>
-<div class="field">
+<div class="field" data-show-when="dealType" data-show-values="sale,jeonse">
   <label for="f-price">거래금액 (매매가·전세보증금)</label>
   <div class="input-row"><input type="number" id="f-price" name="price" value="500000000" min="0" step="10000000" inputmode="decimal"><span class="unit">원</span></div>
   <div class="readout" data-readout="price"></div>
-  <div class="hint">월세 거래라면 아래 보증금과 월세를 넣으세요. 이 칸은 쓰지 않습니다.</div>
+  <div class="hint">교환은 둘 중 가격이 큰 중개대상물의 가격으로 계산합니다.</div>
 </div>
 <div class="field" data-show-when="dealType" data-show-values="monthly">
   <label for="f-deposit">월세 보증금</label>

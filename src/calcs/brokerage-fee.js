@@ -119,7 +119,8 @@ export default {
       default: 500_000_000,
       min: 0,
       step: 10_000_000,
-      hint: '월세 거래라면 아래 보증금과 월세를 넣으세요. 이 칸은 쓰지 않습니다.',
+      showWhen: { field: 'dealType', values: ['sale', 'jeonse'] },
+      hint: '교환은 둘 중 가격이 큰 중개대상물의 가격으로 계산합니다.',
     },
     {
       name: 'deposit',
