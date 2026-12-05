@@ -210,4 +210,21 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
       assert.ok(existsSync(join(DOCS, f)), `${f} 가 없다`);
     }
   });
+
+  // 헤더 메뉴를 가로 스크롤로 밀면 마지막 글자가 잘리거나 흐려 보인다(2026-12-05 보고).
+  // 모바일 구간이 다시 페이드나 가로 스크롤로 돌아가지 않게 고정한다.
+  test('모바일 상단 메뉴는 페이드 없이 두 줄 안에 다 보인다', async () => {
+    const css = await read('style.css');
+    assert.ok(!/mask-image:\s*linear-gradient/.test(css), '.nav 에 오른쪽 페이드가 다시 들어갔다 — 마지막 글자가 흐려진다');
+
+    const start = css.indexOf('@media (max-width: 640px)');
+    assert.ok(start >= 0, '모바일(@media max-width: 640px) 구간이 없다');
+    const mobile = css.slice(start);
+    assert.ok(/flex-direction:\s*column/.test(mobile), '모바일 헤더가 로고/메뉴 2단으로 나뉘지 않는다');
+    assert.ok(
+      /flex-wrap:\s*wrap/.test(mobile) || /grid-template-columns/.test(mobile),
+      '모바일 메뉴가 줄바꿈되지 않아 5개가 한 줄에 다 들어가지 않는다',
+    );
+    assert.ok(!/overflow-x:\s*(auto|scroll)/.test(mobile), '모바일 메뉴가 다시 가로 스크롤로 숨는다');
+  });
 });
