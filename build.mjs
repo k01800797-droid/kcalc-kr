@@ -543,6 +543,10 @@ function licensePage(licenseText) {
 
   <h2 class="sec">이 사이트에서 바꾼 것</h2>
   <ul class="notes">
+    <li>연금저축·IRP 세액공제 계산기 추가 (연금저축 600만원·합산 900만원 한도, 15%/12% + 지방소득세 10%, 남은 한도와 추가 환급액)</li>
+    <li>부동산 중개수수료(복비) 계산기 추가 (공인중개사법 시행규칙 별표 1 상한요율·한도액, 월세 거래금액 환산, 중개사 과세유형별 부가세)</li>
+    <li>프리랜서 3.3% 실수령·환급 계산기 추가 (사업소득 원천징수 3%+0.3%, 실수령액 역산, 5월 종합소득세 참고 계산)</li>
+    <li>주휴수당 포함 알바 급여 계산기 추가 (주 15시간 기준, 2026년 최저임금 대조, 3.3%·4대보험 공제 비교)</li>
     <li>배당금 실수령액·금융소득종합과세 계산기 추가 (원천징수 15.4%, 2,000만원 기준 비교과세, 배당가산·배당세액공제, 고배당기업 분리과세, 월 목표 배당 역산)</li>
     <li>배당 관련 세율·한도를 <code>src/data/rates.js</code> 에 출처와 함께 추가</li>
     <li>배당 계산기 OG 카드 추가, 이 라이선스 페이지와 <a href="../LICENSE.txt">LICENSE.txt</a> 를 배포물에 포함</li>
@@ -829,6 +833,10 @@ function ratesPage() {
       <tr><td><span class="lbl">지방소득세</span></td><td class="val">소득세액 × 10%</td></tr>
       <tr><td><span class="lbl">이자·배당 소득세</span><span class="note">소득세 14% + 지방소득세 1.4%. 합계 2,000만원을 넘으면 종합과세<br><a href="../dividend/">배당금 실수령액 계산기</a></span></td><td class="val">15.4%</td></tr>
       <tr><td><span class="lbl">주택 취득세 (매매)</span><span class="note">6억 이하 1% / 6~9억 (가액[억]×2/3−3)% / 9억 초과 3%<br><a href="../acquisition-tax/">취득세 계산기</a></span></td><td class="val">1~3%</td></tr>
+      <tr><td><span class="lbl">연금계좌 세액공제</span><span class="note">연금저축 600만원 · IRP 합산 900만원 한도. 총급여 5,500만원 이하 15%(지방세 포함 16.5%) / 초과 12%(13.2%)<br><a href="../pension-tax/">연금저축·IRP 세액공제 계산기</a></span></td><td class="val">16.5% / 13.2%</td></tr>
+      <tr><td><span class="lbl">사업소득 원천징수</span><span class="note">소득세 3% + 개인지방소득세(소득세의 10%) 0.3%. 인적용역 프리랜서 계약<br><a href="../freelancer-tax/">프리랜서 3.3% 계산기</a></span></td><td class="val">3.3%</td></tr>
+      <tr><td><span class="lbl">주택 중개보수 상한</span><span class="note">매매 0.4~0.7% · 임대차 0.3~0.6% (구간별). 앞 구간은 한도액 적용<br><a href="../brokerage-fee/">중개수수료 계산기</a></span></td><td class="val">0.3~0.7%</td></tr>
+      <tr><td><span class="lbl">주휴수당</span><span class="note">주 15시간 이상이면 min(주 소정근로, 40) ÷ 40 × 8시간분<br><a href="../part-time-pay/">알바 급여 계산기</a></span></td><td class="val">시급 × 8시간</td></tr>
       <tr><td><span class="lbl">연장근로 가산</span><span class="note">야간 0.5배 · 휴일 8h 이내 1.5배 / 초과 2배<br><a href="../overtime/">시간외수당 계산기</a></span></td><td class="val">통상임금 × 1.5</td></tr>
     </tbody>
   </table>

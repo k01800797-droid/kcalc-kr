@@ -22,12 +22,16 @@ import stockAverage from './calcs/stock-average.js';
 import dividend from './calcs/dividend.js';
 import inheritanceTax from './calcs/inheritance-tax.js';
 import propertyTax from './calcs/property-tax.js';
+import pensionTax from './calcs/pension-tax.js';
+import brokerageFee from './calcs/brokerage-fee.js';
+import freelancerTax from './calcs/freelancer-tax.js';
+import partTimePay from './calcs/part-time-pay.js';
 
 export const SITE = {
   name: '실속계산기',
   tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
   description:
-    '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세, 배당금 실수령액·금융소득종합과세까지 계산기 24종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
+    '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세, 배당금 실수령액·금융소득종합과세, 연금저축·IRP 세액공제, 부동산 중개수수료, 프리랜서 3.3%, 알바 주휴수당까지 계산기 28종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
   /**
    * 주소. 지금은 Cloudflare Pages 기본 주소를 쓴다.
    * silsoocalc.com 결제·연결이 끝나면 아래 두 줄만 바꾸면 된다.
@@ -44,7 +48,7 @@ export const SITE = {
   year: 2026,
   updated: '2026-08-10',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 339,
+  testCount: 385,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -79,6 +83,7 @@ export const CALCULATORS = [
   yearEnd,
   reverseSalary,
   minimumWage,
+  partTimePay,
   overtime,
   fourInsurance,
   severance,
@@ -92,12 +97,15 @@ export const CALCULATORS = [
   acquisitionTax,
   propertyTax,
   jeonse,
+  brokerageFee,
   pyeong,
   giftTax,
   inheritanceTax,
   carTax,
   vat,
   discount,
+  pensionTax,
+  freelancerTax,
 ];
 
 export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금', '생활'];
@@ -110,6 +118,7 @@ export const SEASONS = {
   'property-tax': { months: [7, 9], label: '7·9월 납부' },
   'car-tax': { months: [1, 6, 12], label: '1월 연납 할인' },
   'year-end': { months: [1, 2], label: '1~2월 연말정산' },
+  'pension-tax': { months: [11, 12], label: '12월 31일까지 납입' },
   vat: { months: [1, 4, 7, 10], label: '1·7월 신고' },
   severance: { months: [], label: '' },
 };

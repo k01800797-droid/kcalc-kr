@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알바 급여 계산기 2026 — 주휴수당 포함 주급·월급과 3.3%·4대보험 공제</title>
+<meta name="description" content="시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간을 구해 주휴수당을 자동으로 더하고, 주급과 월급을 계산합니다. 2026년 최저임금(시급 10,320원) 미달 여부와 공제 방식별 실수령액도 함께 비교합니다.">
+<link rel="canonical" href="https://kcalc-kr.pages.dev/part-time-pay/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="실속계산기">
+<meta property="og:title" content="알바 급여 계산기 2026 — 주휴수당 포함 주급·월급과 3.3%·4대보험 공제">
+<meta property="og:description" content="시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간을 구해 주휴수당을 자동으로 더하고, 주급과 월급을 계산합니다. 2026년 최저임금(시급 10,320원) 미달 여부와 공제 방식별 실수령액도 함께 비교합니다.">
+<meta property="og:url" content="https://kcalc-kr.pages.dev/part-time-pay/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://kcalc-kr.pages.dev/og/part-time-pay.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="알바 급여 계산기 2026 — 주휴수당 포함 주급·월급과 3.3%·4대보험 공제">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="알바 급여 계산기 2026 — 주휴수당 포함 주급·월급과 3.3%·4대보험 공제">
+<meta name="twitter:description" content="시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간을 구해 주휴수당을 자동으로 더하고, 주급과 월급을 계산합니다. 2026년 최저임금(시급 10,320원) 미달 여부와 공제 방식별 실수령액도 함께 비교합니다.">
+<meta name="twitter:image" content="https://kcalc-kr.pages.dev/og/part-time-pay.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"주휴수당 포함 알바 급여 계산기","description":"시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간을 구해 주휴수당을 자동으로 더하고, 주급과 월급을 계산합니다. 2026년 최저임금(시급 10,320원) 미달 여부와 공제 방식별 실수령액도 함께 비교합니다.","url":"https://kcalc-kr.pages.dev/part-time-pay/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://kcalc-kr.pages.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://kcalc-kr.pages.dev/"},{"@type":"ListItem","position":2,"name":"주휴수당 포함 알바 급여 계산기","item":"https://kcalc-kr.pages.dev/part-time-pay/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"주 15시간 미만이면 주휴수당을 못 받나요?","acceptedAnswer":{"@type":"Answer","text":"못 받습니다. 근로기준법상 1주 소정근로시간이 15시간 미만인 근로자는 주휴수당 대상이 아닙니다. 주 3일 × 4시간(12시간)이면 발생하지 않고, 주 4일 × 4시간(16시간)이면 발생합니다."}},{"@type":"Question","name":"주휴수당은 어떻게 계산하나요?","acceptedAnswer":{"@type":"Answer","text":"주 소정근로시간 ÷ 40 × 8시간이 주휴시간입니다. 주 20시간 근무자는 4시간분, 주 40시간 이상은 8시간분(상한)입니다. 여기에 시급을 곱하면 주휴수당이 됩니다. 주 20시간·시급 10,320원이면 41,280원입니다."}},{"@type":"Question","name":"알바도 4대보험이 적용되나요?","acceptedAnswer":{"@type":"Answer","text":"1개월 이상 계속 근무하고 월 60시간(주 15시간) 이상이면 적용됩니다. 주 15시간 이상이면 주휴수당 대상과 거의 겹칩니다. 다만 3개월 미만 단기 근무 등 예외가 있으니 사업장에 확인하세요."}},{"@type":"Question","name":"월급은 주급 × 4주로 계산하면 안 되나요?","acceptedAnswer":{"@type":"Answer","text":"4주로 곱하면 한 달을 28일로 보는 셈이라 실제보다 적습니다. 한 달은 평균 4.345주(365÷12÷7)이므로, 주급 × 4.345로 계산해야 1년치와 맞습니다. 이 계산기는 월 소정근로시간을 구해 시급을 곱하는 방식(주 40시간이면 209시간)을 씁니다."}}]}]</script>
+
+</head>
+<body data-calc="part-time-pay">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">실속<span class="dot">.</span>계산기</a>
+    <nav class="nav" aria-label="주요 계산기"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 급여·노동</nav>
+    <h1>주휴수당 포함 알바 급여 계산기</h1>
+    <p class="summary">시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간을 구해 주휴수당을 자동으로 더하고, 주급과 월급을 계산합니다. 2026년 최저임금(시급 10,320원) 미달 여부와 공제 방식별 실수령액도 함께 비교합니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-hourlyWage">시급</label>
+  <div class="input-row"><input type="number" id="f-hourlyWage" name="hourlyWage" value="10320" min="0" step="10" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="hourlyWage"></div>
+  <div class="hint">2026년 최저임금은 10,320원입니다.</div>
+</div>
+<div class="field">
+  <label for="f-dailyHours">하루 근무시간</label>
+  <div class="input-row"><input type="number" id="f-dailyHours" name="dailyHours" value="4" min="0" max="24" step="0.5" inputmode="decimal"><span class="unit">시간</span></div>
+  
+  
+</div>
+<div class="field">
+  <label for="f-weeklyDays">주 근무일수</label>
+  <div class="input-row"><input type="number" id="f-weeklyDays" name="weeklyDays" value="5" min="0" max="7" step="1" inputmode="decimal"><span class="unit">일</span></div>
+  
+  
+</div>
+<div class="field">
+  <label for="f-deductionType">공제 방식</label>
+  <select id="f-deductionType" name="deductionType"><option value="none" selected>공제 없음 (세전)</option><option value="freelance">3.3% 사업소득 원천징수</option><option value="insurance">4대보험 약식 (근로자 부담)</option></select>
+  <div class="hint">사업소득(프리랜서)으로 계약했는지, 근로계약(4대보험)인지에 따라 고르세요.</div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">월급 (주휴수당 포함, 세전)</div><div class="v">1,073,280원</div></div><div class="stat"><div class="k">월 실수령 (선택한 공제)</div><div class="v">1,073,280원</div></div><div class="stat"><div class="k">주급</div><div class="v">247,680원</div></div><div class="stat"><div class="k">주휴수당 (주)</div><div class="v">41,280원</div></div></div>
+<figure class="breakdown">
+  <figcaption>주급에서 주휴수당이 차지하는 몫</figcaption>
+  <div class="bar" role="img" aria-label="근로시간분 206,400원, 주휴수당 41,280원"><span class="seg s1" style="flex:83.33333333333334 1 0" title="근로시간분 206,400원"></span><span class="seg s2" style="flex:16.666666666666664 1 0" title="주휴수당 41,280원"></span></div>
+  <ul class="legend"><li>
+  <span class="dot s1" aria-hidden="true"></span>
+  <span class="lg-label">근로시간분</span>
+  <span class="lg-val">206,400원</span>
+  <span class="lg-pct">83.3%</span>
+</li><li>
+  <span class="dot s2" aria-hidden="true"></span>
+  <span class="lg-label">주휴수당</span>
+  <span class="lg-val">41,280원</span>
+  <span class="lg-pct">16.7%</span>
+</li></ul>
+</figure>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<div class="steps-wrap"><table class="steps"><tbody>
+<tr class="hl">
+  <td>
+    <span class="lbl">최저임금 충족 여부</span>
+    <span class="formula">시급 10,320원 vs 최저임금 10,320원</span>
+    <span class="note">2026년 최저임금 기준을 충족합니다.</span>
+    <a class="src" href="https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18144" target="_blank" rel="noopener nofollow">📄 고용노동부 2026년 적용 최저임금 고시 · 2026-01-01 ~ 2026-12-31</a>
+  </td>
+  <td class="val"><span class="badge ok">충족</span></td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">주 소정근로시간</span>
+    <span class="formula">4시간 × 5일</span>
+    <span class="note">쉬는 시간과 무관하게, 근로하기로 정한 시간(소정근로시간)으로 계산합니다.</span>
+    
+  </td>
+  <td class="val">20시간</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">주휴수당 시간</span>
+    <span class="formula">min(20, 40) ÷ 40 × 8시간</span>
+    <span class="note">주 15시간 이상이고 그 주에 개근하면 발생합니다. 주 40시간을 넘는 부분은 주휴시간 계산에서 잘립니다.</span>
+    
+  </td>
+  <td class="val">4시간</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">주휴수당 (주)</span>
+    <span class="formula">4시간 × 10,320원</span>
+    
+    
+  </td>
+  <td class="val">41,280원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">주급</span>
+    <span class="formula">(20시간 × 10,320원) + 주휴수당 41,280원</span>
+    
+    
+  </td>
+  <td class="val">247,680원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">월 소정근로시간</span>
+    <span class="formula">(20 + 4)시간 × 365 ÷ 12 ÷ 7</span>
+    <span class="note">월 평균 4.345주입니다. 주 40시간 근무자의 209시간이 여기서 나옵니다.</span>
+    
+  </td>
+  <td class="val">104시간</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">월급 (세전)</span>
+    <span class="formula">104시간 × 10,320원</span>
+    
+    
+  </td>
+  <td class="val">1,073,280원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">공제 — 공제 없음</span>
+    <span class="formula">공제 없음</span>
+    <span class="note">세전 금액입니다. 실제 입금액은 공제 방식에 따라 달라집니다.</span>
+    
+  </td>
+  <td class="val">0원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">월 실수령액</span>
+    <span class="formula">1,073,280원 − 0원</span>
+    
+    
+  </td>
+  <td class="val">1,073,280원</td>
+</tr>
+</tbody></table></div>
+<details class="sched" open><summary>공제 방식별 비교 (월)</summary><div class="scroll"><table><thead><tr><th>공제 방식</th><th>공제액</th><th>실수령액</th></tr></thead><tbody><tr><td>공제 없음</td><td>0원</td><td>1,073,280원</td></tr><tr><td>3.3% 사업소득 원천징수</td><td>35,417원</td><td>1,037,863원</td></tr><tr><td>4대보험 약식 (근로자 부담)</td><td>104,292원</td><td>968,988원</td></tr></tbody></table></div></details>
+<ul class="notes"><li>주휴수당은 <strong>주 15시간 이상 + 그 주 개근</strong>이 조건입니다. 지각·조퇴·결근이 있으면 그 주 주휴수당이 깎일 수 있습니다.</li><li>주 40시간을 넘는 근로는 연장근로가 되어 통상임금의 1.5배를 지급해야 합니다. 이 계산기는 연장·야간·휴일 가산을 반영하지 않습니다.</li><li>5인 미만 사업장은 가산수당 의무가 없지만, <strong>최저임금과 주휴수당은 똑같이 적용됩니다.</strong></li><li>4대보험 약식은 2026년 요율(국민연금 4.75%, 건강보험 3.595%, 장기요양 건강보험료의 13.14%, 고용보험 0.9%)로 계산했습니다. 산재보험은 사업주 전액 부담이라 빠져 있습니다.</li><li>3.3%는 사업소득 원천징수입니다. 근로계약을 맺은 아르바이트에는 적용되지 않고, 대신 근로소득 간이세액표로 소득세를 뗍니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18144" target="_blank" rel="noopener nofollow">고용노동부 2026년 적용 최저임금 고시</a> <span class="asof">(2026-01-01 ~ 2026-12-31)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>주 15시간 미만이면 주휴수당을 못 받나요?</summary><div class="a">못 받습니다. 근로기준법상 1주 소정근로시간이 15시간 미만인 근로자는 주휴수당 대상이 아닙니다. 주 3일 × 4시간(12시간)이면 발생하지 않고, 주 4일 × 4시간(16시간)이면 발생합니다.</div></details>
+<details><summary>주휴수당은 어떻게 계산하나요?</summary><div class="a">주 소정근로시간 ÷ 40 × 8시간이 주휴시간입니다. 주 20시간 근무자는 4시간분, 주 40시간 이상은 8시간분(상한)입니다. 여기에 시급을 곱하면 주휴수당이 됩니다. 주 20시간·시급 10,320원이면 41,280원입니다.</div></details>
+<details><summary>알바도 4대보험이 적용되나요?</summary><div class="a">1개월 이상 계속 근무하고 월 60시간(주 15시간) 이상이면 적용됩니다. 주 15시간 이상이면 주휴수당 대상과 거의 겹칩니다. 다만 3개월 미만 단기 근무 등 예외가 있으니 사업장에 확인하세요.</div></details>
+<details><summary>월급은 주급 × 4주로 계산하면 안 되나요?</summary><div class="a">4주로 곱하면 한 달을 28일로 보는 셈이라 실제보다 적습니다. 한 달은 평균 4.345주(365÷12÷7)이므로, 주급 × 4.345로 계산해야 1년치와 맞습니다. 이 계산기는 월 소정근로시간을 구해 시급을 곱하는 방식(주 40시간이면 209시간)을 씁니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../minimum-wage/">최저임금·주휴수당 계산기</a><a href="../salary/">연봉 실수령액 계산기</a><a href="../freelancer-tax/">프리랜서 3.3% 실수령·환급 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 실속계산기는 개인이 운영하는 독립 서비스이며, 계산 결과는 세무·법률 자문이 아닙니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-08-10</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="../privacy/">개인정보처리방침</a>
+      <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>실속계산기는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

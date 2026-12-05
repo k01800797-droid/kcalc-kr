@@ -623,11 +623,122 @@ export const MONTHLY_RENT_CREDIT = {
  * 체감치이므로, 소득세 산출세액에서 차감할 때 쓰면 이중 계상된다.
  */
 export const PENSION_ACCOUNT_CREDIT = {
+  /** 연금저축계좌 단독 공제 대상 한도 */
   pensionOnlyCap: 6_000_000,
+  /** 연금저축 + IRP·퇴직연금 합산 공제 대상 한도 */
   totalCap: 9_000_000,
-  highRateLimit: 55_000_000, // 총급여 기준
+  /** 공제율 갈림 기준 — 근로소득만 있으면 총급여 */
+  highRateLimit: 55_000_000,
+  /** 공제율 갈림 기준 — 근로 외 소득이 있으면 종합소득금액 */
+  comprehensiveLimit: 45_000_000,
   highRate: 0.15,
   lowRate: 0.12,
+  /** ISA 만기 자금을 60일 안에 옮길 때 추가되는 한도 — 전환금액의 10%, 최대 300만원 */
+  isaConvertExtraRate: 0.1,
+  isaConvertExtraCap: 3_000_000,
+  /** 연금계좌 연간 납입한도(공제 한도와 다르다) */
+  annualPayInCap: 18_000_000,
+  source: 'https://www.law.go.kr/법령/소득세법/제59조의3',
+  sourceLabel: '소득세법 제59조의3(연금계좌세액공제)',
+  asOf: '2026년 귀속 (연금저축 600만·합산 900만원, 15%/12%)',
+};
+
+/**
+ * 연금계좌 세액공제의 지방소득세 몫 — 소득세 공제액의 10%.
+ * 15%·12% 에 이 10% 를 얹은 16.5%·13.2% 가 광고에 흔히 보이는 "체감 공제율"이다.
+ */
+export const PENSION_CREDIT_META = {
+  localRate: 0.1,
+  source: 'https://www.law.go.kr/법령/지방세법/제103조의13',
+  sourceLabel: '지방세법 제103조의13(개인지방소득세 원천징수)',
+  asOf: '2026년',
+};
+
+/**
+ * 주택 중개보수 상한요율 (공인중개사법 시행규칙 제20조·별표 1, 2021.10.19 신설)
+ *
+ * 중개보수는 "거래금액 × 상한요율"을 넘을 수 없고, 앞 두 구간에는 한도액이 따로 있다.
+ * 상한요율은 최대치일 뿐이라 실제로는 이보다 낮게 협의해 정한다.
+ */
+export const BROKERAGE_FEE = {
+  /** 매매·교환 */
+  sale: [
+    { upTo: 50_000_000, rate: 0.006, cap: 250_000 },
+    { upTo: 200_000_000, rate: 0.005, cap: 800_000 },
+    { upTo: 900_000_000, rate: 0.004, cap: null },
+    { upTo: 1_200_000_000, rate: 0.005, cap: null },
+    { upTo: 1_500_000_000, rate: 0.006, cap: null },
+    { upTo: Infinity, rate: 0.007, cap: null },
+  ],
+  /** 임대차(전세·월세) */
+  lease: [
+    { upTo: 50_000_000, rate: 0.005, cap: 200_000 },
+    { upTo: 100_000_000, rate: 0.004, cap: 300_000 },
+    { upTo: 600_000_000, rate: 0.003, cap: null },
+    { upTo: 1_200_000_000, rate: 0.004, cap: null },
+    { upTo: 1_500_000_000, rate: 0.005, cap: null },
+    { upTo: Infinity, rate: 0.006, cap: null },
+  ],
+  /** 월세 거래금액 = 보증금 + 월세 × 100 (제20조 제5항) */
+  monthlyRentMultiplier: 100,
+  /** 위 합산액이 5천만원 미만이면 보증금 + 월세 × 70 으로 다시 계산한다 */
+  monthlyRentSmallMultiplier: 70,
+  smallDealLimit: 50_000_000,
+  /** 중개보수에 붙는 부가가치세 — 일반과세자 10%, 간이과세자 4%, 미적용 0% */
+  vat: {
+    general: 0.1,
+    simplified: 0.04,
+    none: 0,
+  },
+  source: 'https://www.law.go.kr/법령/공인중개사법시행규칙/제20조',
+  sourceLabel: '공인중개사법 시행규칙 제20조·별표 1(주택 중개보수 상한요율)',
+  asOf: '2021.10.19 이후 현행',
+};
+
+/**
+ * 사업소득 원천징수 3.3% — 소득세 3% + 개인지방소득세(소득세의 10% = 0.3%).
+ * 인적용역 프리랜서가 세금계산서·용역대금을 받을 때 떼는 값이다.
+ */
+export const FREELANCE_WITHHOLDING = {
+  incomeTaxRate: 0.03,
+  /** 개인지방소득세는 소득세액의 10% */
+  localRateOfIncomeTax: 0.1,
+  /** 광고에 쓰는 합산 요율 */
+  totalRate: 0.033,
+  source: 'https://www.law.go.kr/법령/소득세법/제129조',
+  sourceLabel: '소득세법 제129조(사업소득 원천징수세율 3%)',
+  asOf: '2026년',
+};
+
+/**
+ * 인적용역 단순경비율 — 5월 종합소득세 참고 계산용.
+ * 국세청은 해마다 업종별 경비율을 고시한다. 2026년 귀속 고시는 2027년 3월에 나오므로,
+ * 여기에는 가장 최근 고시(2025년 귀속)의 인적용역 예시값을 둔다.
+ * 인적용역(업종코드 940xxx)은 수입 4천만원까지 기본율, 넘는 부분은 초과율을 쓴다.
+ */
+export const SIMPLE_EXPENSE_RATE = {
+  /** 인적용역 초과율 적용 기준 수입금액 */
+  excessThreshold: 40_000_000,
+  example: {
+    code: '940909',
+    label: '컴퓨터프로그래머 등 인적용역',
+    baseRate: 0.641,
+    excessRate: 0.497,
+  },
+  source: 'https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=135770&nttSn=1350751',
+  sourceLabel: '국세청 2025년 귀속 기준경비율·단순경비율 고시',
+  asOf: '2025년 귀속 (2026년 5월 신고분)',
+};
+
+/**
+ * 사업소득자의 표준세액공제 7만원 (소득세법 제59조의4 제1항 제3호).
+ * 성실신고확인서를 내지 않은 사업소득자는 7만원, 내면 12만원이다.
+ */
+export const BUSINESS_STANDARD_TAX_CREDIT = {
+  amount: 70_000,
+  source: 'https://www.law.go.kr/법령/소득세법/제59조의4',
+  sourceLabel: '소득세법 제59조의4(표준세액공제)',
+  asOf: '2026년 귀속',
 };
 
 /** 기본공제 대상 요건 — 소득세법 제50조 */
