@@ -9,6 +9,9 @@
  * 결과 PNG 를 저장소에 커밋한다. 제목이 바뀌었을 때만 다시 돌리면 된다.
  *
  * 사용: node scripts/og.mjs
+ *
+ * Chrome 이 없는 환경에서는 scripts/og.py 가 같은 디자인의 카드를 Pillow 로 굽는다.
+ * 결과물 경로(src/assets/og/*.png)가 같으므로 둘 중 아무거나 돌려도 된다.
  */
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -81,7 +84,7 @@ function card({ title, subtitle, badge }) {
 <body>
   <div class="glow"></div>
   <div class="top">
-    <div class="brand">근거있는<span class="dot">.</span>계산기</div>
+    <div class="brand">실속<span class="dot">.</span>계산기</div>
     <div class="badge">${esc(badge)}</div>
   </div>
   <div>
@@ -89,7 +92,7 @@ function card({ title, subtitle, badge }) {
     <h1>${esc(title)}</h1>
     <div class="sub">${esc(subtitle)}</div>
   </div>
-  <div class="foot"><span class="url">${esc(SITE.domain)}</span><span>·</span><span>계산 과정과 법령 근거를 함께 보여줍니다</span></div>
+  <div class="foot"><span class="url">${esc(SITE.domain || new URL(SITE.baseUrl).host)}</span><span>·</span><span>계산 과정과 법령 근거를 함께 보여줍니다</span></div>
 </body></html>`;
 }
 

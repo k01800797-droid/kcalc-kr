@@ -1,4 +1,4 @@
-/* 근거있는 계산기 — 신뢰가 읽히는 것이 목표. 장식보다 판독성. */
+/* 실속계산기 — 신뢰가 읽히는 것이 목표. 장식보다 판독성. */
 
 :root {
   --bg: #ffffff;
@@ -224,6 +224,9 @@ h2.sec:first-child { margin-top: 0; }
   color: var(--fg-muted);
 }
 .notes li strong { color: var(--fg); }
+/* .notes 안에 다시 목록을 넣을 때(개인정보처리방침의 거부 방법 등) 카드가 겹쳐 보이지 않게 */
+.notes li ul { margin: 8px 0 0; padding-left: 18px; list-style: disc; }
+.notes li ul li { padding: 0; margin: 4px 0; background: none; border: 0; font-size: 14px; line-height: 1.6; }
 
 .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .badge.ok { background: var(--ok-bg); color: var(--plus); border: 1px solid var(--ok-line); }

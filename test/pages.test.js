@@ -36,14 +36,53 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
-  test('CNAME 이 SITE.domain 과 일치한다', async () => {
-    const cname = (await read('CNAME')).trim();
-    assert.equal(cname, SITE.domain, 'CNAME 과 SITE.domain 이 어긋나면 커스텀 도메인이 깨진다');
+  test('CNAME 은 커스텀 도메인을 붙였을 때만 생긴다', async () => {
+    if (SITE.domain) {
+      const cname = (await read('CNAME')).trim();
+      assert.equal(cname, SITE.domain, 'CNAME 과 SITE.domain 이 어긋나면 커스텀 도메인이 깨진다');
+    } else {
+      // 도메인 연결 전에 CNAME 이 남아 있으면 Pages 가 없는 도메인을 찾다가 사이트가 내려간다
+      assert.ok(!existsSync(join(DOCS, 'CNAME')), 'domain 이 비었는데 CNAME 이 생성됐다');
+    }
   });
 
-  test('canonical 이 커스텀 도메인을 가리킨다', async () => {
+  test('canonical 이 현재 서비스 주소를 가리킨다', async () => {
     const html = await read('salary/index.html');
     assert.ok(html.includes(`rel="canonical" href="${SITE.baseUrl}/salary/"`), 'canonical 이 틀렸다');
+  });
+
+  test('모든 페이지가 자체 브랜드를 쓰고 원본 브랜드·도메인을 남기지 않는다', async () => {
+    const pages = [
+      ...CALCULATORS.map((c) => `${c.slug}/index.html`),
+      ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}/index.html`),
+      'index.html', 'bonus/index.html', 'rates/index.html', 'salary-table/index.html',
+      'about/index.html', 'privacy/index.html', 'license/index.html', '404.html',
+    ];
+    for (const p of pages) {
+      const html = await read(p);
+      assert.ok(html.includes(SITE.name), `${p} 에 사이트 이름(${SITE.name})이 없다`);
+      assert.ok(!html.includes('근거있는 계산기'), `${p} 에 원본 브랜드가 남아 있다`);
+      assert.ok(!html.includes('calc.log8.kr'), `${p} 에 원본 도메인이 남아 있다`);
+    }
+  });
+
+  test('개인정보처리방침에 AdSense 심사에 필요한 항목이 있다', async () => {
+    const html = await read('privacy/index.html');
+    // ① 입력값이 서버로 가지 않는다는 사실
+    assert.ok(html.includes('서버로 전송되지 않습니다'), '입력값 비전송 고지가 없다');
+    // ② 제3자 광고 쿠키와 맞춤형 광고 거부 방법
+    assert.ok(html.includes('AdSense'), 'AdSense 고지가 없다');
+    assert.ok(html.includes('adssettings.google.com'), 'Google 광고 설정 링크가 없다');
+    assert.ok(html.includes('aboutads.info'), '제3자 쿠키 거부 안내 링크가 없다');
+    // ③ 문의 채널
+    assert.ok(html.includes(`${SITE.repo}/issues`), '문의 채널이 없다');
+  });
+
+  test('sitemap 과 푸터가 개인정보처리방침을 가리킨다', async () => {
+    const xml = await read('sitemap.xml');
+    assert.ok(xml.includes(`${SITE.baseUrl}/privacy/`), 'sitemap 에 privacy 가 없다');
+    const html = await read('index.html');
+    assert.ok(html.includes('href="privacy/"'), '푸터에 개인정보처리방침 링크가 없다');
   });
 
   test('연봉별 실수령액표에 80행 이상이 들어 있다', async () => {

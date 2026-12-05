@@ -85,7 +85,7 @@ ${analyticsTag()}
 <body${calcSlug ? ` data-calc="${esc(calcSlug)}"` : ''}>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="${rel || './'}">근거있는<span class="dot">.</span>계산기</a>
+    <a class="brand" href="${rel || './'}">실속<span class="dot">.</span>계산기</a>
     <nav class="nav" aria-label="주요 계산기">${nav}</nav>
   </div>
 </header>
@@ -98,11 +98,12 @@ ${body}
     <div class="row">
       <span>${SITE.year}년 기준 · 최종 확인 ${SITE.updated}</span>
       <a href="${rel}about/">계산 근거와 한계</a>
+      <a href="${rel}privacy/">개인정보처리방침</a>
       <a href="${SITE.repo}" target="_blank" rel="noopener">소스코드 (GitHub)</a>
       <a href="${rel}llms.txt">llms.txt</a>
     </div>
-    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
-    <div class="row"><span>계산 엔진: <a href="${SITE.repo}" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="${rel}license/">라이선스와 출처</a></span></div>
+    <div class="row"><span>${esc(SITE.name)}는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>계산 엔진: <a href="${SITE.upstream}" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="${rel}license/">라이선스와 출처</a></span></div>
   </div>
 </footer>
 <script type="module" src="${rel}js/app.js"></script>

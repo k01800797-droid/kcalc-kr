@@ -41,4 +41,4 @@ Allow: /
 User-agent: Yeti
 Allow: /
 
-Sitemap: https://calc.log8.kr/sitemap.xml
+Sitemap: https://kcalc-kr.pages.dev/sitemap.xml

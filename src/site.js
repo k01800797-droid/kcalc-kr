@@ -24,19 +24,27 @@ import inheritanceTax from './calcs/inheritance-tax.js';
 import propertyTax from './calcs/property-tax.js';
 
 export const SITE = {
-  name: '근거있는 계산기',
+  name: '실속계산기',
   tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
   description:
     '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세, 배당금 실수령액·금융소득종합과세까지 계산기 24종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
-  // 커스텀 도메인. docs/CNAME 파일과 반드시 같아야 한다(build.mjs 가 이 값으로 생성한다).
-  baseUrl: 'https://calc.log8.kr',
-  domain: 'calc.log8.kr',
-  repo: 'https://github.com/sweetheart-dev/kcalc',
+  /**
+   * 주소. 지금은 Cloudflare Pages 기본 주소를 쓴다.
+   * silsoocalc.com 결제·연결이 끝나면 아래 두 줄만 바꾸면 된다.
+   *   baseUrl: 'https://silsoocalc.com'
+   *   domain: 'silsoocalc.com'
+   * domain 이 비어 있으면 docs/CNAME 을 만들지 않는다(기본 주소에는 커스텀 도메인이 없으므로).
+   */
+  baseUrl: 'https://kcalc-kr.pages.dev',
+  domain: '',
+  repo: 'https://github.com/k01800797-droid/kcalc-kr',
+  /** 이 사이트가 바탕으로 한 원저작물. MIT 고지와 출처 표기가 가리키는 곳이며, 바꾸지 않는다. */
+  upstream: 'https://github.com/sweetheart-dev/kcalc',
   locale: 'ko_KR',
   year: 2026,
   updated: '2026-08-10',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 336,
+  testCount: 339,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -49,7 +57,6 @@ export const SITE = {
    * 모든 페이지 <head> 에 자동으로 들어간다. 빈 문자열이면 태그를 만들지 않는다.
    *
    *  google — Search Console > 속성 추가 > HTML 태그 방식의 content 값
-   *           (log8.kr 이 이미 '도메인 속성'으로 등록돼 있다면 calc.log8.kr 은 자동 포함이라 불필요)
    *  naver  — 네이버 서치어드바이저 > 사이트 등록 > HTML 태그 방식의 content 값
    *  bing   — Bing Webmaster Tools (IndexNow 를 쓰고 있어 선택 사항)
    */

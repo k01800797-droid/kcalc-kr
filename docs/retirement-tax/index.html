@@ -5,32 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>퇴직소득세 계산기 — 퇴직금에서 떼는 세금과 실수령액</title>
 <meta name="description" content="퇴직금과 근속연수를 넣으면 근속연수공제·환산급여공제를 적용해 퇴직소득세와 실수령액을 계산합니다. 근속이 짧을수록 세금이 급등하는 이유까지 보여줍니다.">
-<link rel="canonical" href="https://calc.log8.kr/retirement-tax/">
+<link rel="canonical" href="https://kcalc-kr.pages.dev/retirement-tax/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="근거있는 계산기">
+<meta property="og:site_name" content="실속계산기">
 <meta property="og:title" content="퇴직소득세 계산기 — 퇴직금에서 떼는 세금과 실수령액">
 <meta property="og:description" content="퇴직금과 근속연수를 넣으면 근속연수공제·환산급여공제를 적용해 퇴직소득세와 실수령액을 계산합니다. 근속이 짧을수록 세금이 급등하는 이유까지 보여줍니다.">
-<meta property="og:url" content="https://calc.log8.kr/retirement-tax/">
+<meta property="og:url" content="https://kcalc-kr.pages.dev/retirement-tax/">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:image" content="https://calc.log8.kr/og/retirement-tax.png">
+<meta property="og:image" content="https://kcalc-kr.pages.dev/og/retirement-tax.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="퇴직소득세 계산기 — 퇴직금에서 떼는 세금과 실수령액">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="퇴직소득세 계산기 — 퇴직금에서 떼는 세금과 실수령액">
 <meta name="twitter:description" content="퇴직금과 근속연수를 넣으면 근속연수공제·환산급여공제를 적용해 퇴직소득세와 실수령액을 계산합니다. 근속이 짧을수록 세금이 급등하는 이유까지 보여줍니다.">
-<meta name="twitter:image" content="https://calc.log8.kr/og/retirement-tax.png">
+<meta name="twitter:image" content="https://kcalc-kr.pages.dev/og/retirement-tax.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="../style.css">
 
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"퇴직소득세 계산기","description":"퇴직금과 근속연수를 넣으면 근속연수공제·환산급여공제를 적용해 퇴직소득세와 실수령액을 계산합니다. 근속이 짧을수록 세금이 급등하는 이유까지 보여줍니다.","url":"https://calc.log8.kr/retirement-tax/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"근거있는 계산기","url":"https://calc.log8.kr/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://calc.log8.kr/"},{"@type":"ListItem","position":2,"name":"퇴직소득세 계산기","item":"https://calc.log8.kr/retirement-tax/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"퇴직금 세금이 왜 이렇게 적은가요?","acceptedAnswer":{"@type":"Answer","text":"퇴직소득세는 연분연승 구조이기 때문입니다. 퇴직금을 근속연수로 나눠 1년치로 환산한 다음 세율을 적용하고, 그 결과에 다시 근속연수를 곱합니다. 오래 모은 돈을 한 해에 받았다고 높은 누진세율을 맞지 않도록 설계된 것입니다. 5,000만원을 10년 근속으로 받으면 세금은 74만 8천원(실효세율 1.5%)에 불과합니다."}},{"@type":"Question","name":"근속연수가 짧으면 세금이 얼마나 늘어나나요?","acceptedAnswer":{"@type":"Answer","text":"많이 늘어납니다. 같은 5,000만원이라도 근속 10년이면 환산급여가 4,200만원이지만, 근속 3년이면 1억 8,800만원이 되어 훨씬 높은 세율 구간에 걸립니다. 세금은 74만원에서 400만원대로 5배 넘게 뜁니다."}},{"@type":"Question","name":"IRP로 받으면 정말 유리한가요?","acceptedAnswer":{"@type":"Answer","text":"당장은 세금을 내지 않고 이연됩니다. 나중에 만 55세 이후 연금으로 나눠 받으면 원래 퇴직소득세의 70%(수령 10년 초과분은 60%)만 냅니다. 다만 중도에 일시금으로 빼면 이연됐던 퇴직소득세를 그대로 내야 합니다."}},{"@type":"Question","name":"퇴직소득세는 언제 내나요?","acceptedAnswer":{"@type":"Answer","text":"회사가 퇴직금을 지급할 때 원천징수합니다. 따로 신고할 필요가 없고, 연말정산이나 5월 종합소득세 신고에도 포함하지 않습니다."}}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"퇴직소득세 계산기","description":"퇴직금과 근속연수를 넣으면 근속연수공제·환산급여공제를 적용해 퇴직소득세와 실수령액을 계산합니다. 근속이 짧을수록 세금이 급등하는 이유까지 보여줍니다.","url":"https://kcalc-kr.pages.dev/retirement-tax/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://kcalc-kr.pages.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://kcalc-kr.pages.dev/"},{"@type":"ListItem","position":2,"name":"퇴직소득세 계산기","item":"https://kcalc-kr.pages.dev/retirement-tax/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"퇴직금 세금이 왜 이렇게 적은가요?","acceptedAnswer":{"@type":"Answer","text":"퇴직소득세는 연분연승 구조이기 때문입니다. 퇴직금을 근속연수로 나눠 1년치로 환산한 다음 세율을 적용하고, 그 결과에 다시 근속연수를 곱합니다. 오래 모은 돈을 한 해에 받았다고 높은 누진세율을 맞지 않도록 설계된 것입니다. 5,000만원을 10년 근속으로 받으면 세금은 74만 8천원(실효세율 1.5%)에 불과합니다."}},{"@type":"Question","name":"근속연수가 짧으면 세금이 얼마나 늘어나나요?","acceptedAnswer":{"@type":"Answer","text":"많이 늘어납니다. 같은 5,000만원이라도 근속 10년이면 환산급여가 4,200만원이지만, 근속 3년이면 1억 8,800만원이 되어 훨씬 높은 세율 구간에 걸립니다. 세금은 74만원에서 400만원대로 5배 넘게 뜁니다."}},{"@type":"Question","name":"IRP로 받으면 정말 유리한가요?","acceptedAnswer":{"@type":"Answer","text":"당장은 세금을 내지 않고 이연됩니다. 나중에 만 55세 이후 연금으로 나눠 받으면 원래 퇴직소득세의 70%(수령 10년 초과분은 60%)만 냅니다. 다만 중도에 일시금으로 빼면 이연됐던 퇴직소득세를 그대로 내야 합니다."}},{"@type":"Question","name":"퇴직소득세는 언제 내나요?","acceptedAnswer":{"@type":"Answer","text":"회사가 퇴직금을 지급할 때 원천징수합니다. 따로 신고할 필요가 없고, 연말정산이나 5월 종합소득세 신고에도 포함하지 않습니다."}}]}]</script>
 
 </head>
 <body data-calc="retirement-tax">
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="../">근거있는<span class="dot">.</span>계산기</a>
+    <a class="brand" href="../">실속<span class="dot">.</span>계산기</a>
     <nav class="nav" aria-label="주요 계산기"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a></nav>
   </div>
 </header>
@@ -188,21 +188,22 @@
 
       <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../severance/">퇴직금 계산기</a><a href="../salary/">연봉 실수령액 계산기</a><a href="../unemployment/">실업급여 계산기</a></div>
 
-      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 실속계산기는 개인이 운영하는 독립 서비스이며, 계산 결과는 세무·법률 자문이 아닙니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
     </div>
   </div>
 </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <div><strong>근거있는 계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
     <div class="row">
       <span>2026년 기준 · 최종 확인 2026-08-10</span>
       <a href="../about/">계산 근거와 한계</a>
-      <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../privacy/">개인정보처리방침</a>
+      <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">소스코드 (GitHub)</a>
       <a href="../llms.txt">llms.txt</a>
     </div>
-    <div class="row"><span>이 사이트의 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 반드시 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>실속계산기는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</span></div>
     <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
   </div>
 </footer>

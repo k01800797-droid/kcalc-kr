@@ -1,8 +1,9 @@
-# 근거있는 계산기
+# 실속계산기
 
 > 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.
 
-**https://calc.log8.kr/**
+**https://kcalc-kr.pages.dev/** — 커스텀 도메인 `silsoocalc.com` 연결 준비 중입니다.
+도메인을 붙일 때는 `src/site.js` 의 `baseUrl`·`domain` 두 줄만 바꾸면 됩니다(빌드가 `docs/CNAME` 을 만듭니다).
 
 연봉 실수령액·퇴직금·대출이자·취득세·상속세, 배당금 실수령액·금융소득종합과세까지 한국 생활 계산기 24종.
 다른 계산기와 다른 점은 하나입니다 — **결과 숫자만 뱉지 않고, 중간 계산 과정을 한 줄씩 펼쳐 보여주고 각 숫자에 법령·고시 링크를 붙입니다.**
@@ -17,9 +18,9 @@
 | 세금 | 증여세 · 상속세 · 자동차세 · **부가세** |
 | 생활 | **할인율** |
 
-회사별 성과급: [삼성전자](https://calc.log8.kr/bonus/samsung/) · [SK하이닉스](https://calc.log8.kr/bonus/sk-hynix/) · [현대자동차](https://calc.log8.kr/bonus/hyundai/) · [LG전자](https://calc.log8.kr/bonus/lg/)
+회사별 성과급: [삼성전자](https://kcalc-kr.pages.dev/bonus/samsung/) · [SK하이닉스](https://kcalc-kr.pages.dev/bonus/sk-hynix/) · [현대자동차](https://kcalc-kr.pages.dev/bonus/hyundai/) · [LG전자](https://kcalc-kr.pages.dev/bonus/lg/)
 
-자료 페이지: [연봉별 실수령액표](https://calc.log8.kr/salary-table/) · [2026년 요율 총정리](https://calc.log8.kr/rates/)
+자료 페이지: [연봉별 실수령액표](https://kcalc-kr.pages.dev/salary-table/) · [2026년 요율 총정리](https://kcalc-kr.pages.dev/rates/)
 
 ## 2026년 요율 — 놓치기 쉬운 것들
 
@@ -61,7 +62,7 @@ src/
   calcs/*.js         계산기 24종 — 산식 + 메타데이터 + FAQ 가 한 파일에
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/                336개 자동 테스트 (Node + 실제 Chrome)
+test/                339개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -75,7 +76,7 @@ docs/                생성 결과물 = 배포물
 ## 개발
 
 ```bash
-node --test        # 테스트 310개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 339개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```
@@ -105,8 +106,11 @@ npx http-server docs -p 8899
 
 ## 면책
 
-계산 결과는 참고용이며 법적 효력이 없습니다. 실제 신고·납부는 국세청 홈택스,
-4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요.
+**실속계산기는 개인이 운영하는 독립 서비스입니다.** 모든 계산 결과는 참고용으로, 세무·법률 자문이 아니며
+법적 효력이 없습니다. 실제 신고·납부는 국세청 홈택스, 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요.
+
+계산기에 입력한 값은 서버로 전송되지 않고 브라우저 안에서만 계산됩니다. 광고·쿠키 처리 방침은
+[/privacy/](https://kcalc-kr.pages.dev/privacy/)에 적었습니다.
 
 오류를 발견하시면 근거와 함께 [이슈](../../issues)로 알려주세요.
 

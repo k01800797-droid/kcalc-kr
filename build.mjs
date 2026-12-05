@@ -239,7 +239,7 @@ function calcPage(calc) {
 
       ${related ? `<h2 class="sec">함께 보면 좋은 계산기</h2><div class="related">${related}</div>` : ''}
 
-      <p class="disclaimer">이 계산기는 ${SITE.year}년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="${SITE.repo}" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+      <p class="disclaimer">이 계산기는 ${SITE.year}년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. ${esc(SITE.name)}는 개인이 운영하는 독립 서비스이며, 계산 결과는 세무·법률 자문이 아닙니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="${SITE.repo}" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
     </div>
   </div>
 </div>`;
@@ -482,7 +482,7 @@ function homePage() {
 </div>`;
 
   return layout({
-    title: `${SITE.name} — 계산 과정과 법령 근거까지 보여주는 ${SITE.year} 생활 계산기`,
+    title: `${SITE.name} — ${SITE.year} 연봉·세금·배당 실수령액 계산기`,
     description: SITE.description,
     path: '',
     body,
@@ -536,7 +536,7 @@ function licensePage(licenseText) {
 
   <h2 class="sec">원저작물</h2>
   <ul class="notes">
-    <li><strong>kcalc</strong> — <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">github.com/sweetheart-dev/kcalc</a></li>
+    <li><strong>kcalc</strong> — <a href="${SITE.upstream}" target="_blank" rel="noopener">github.com/sweetheart-dev/kcalc</a></li>
     <li>저작권자: Copyright (c) 2026 IISweetHeartII</li>
     <li>라이선스: MIT License (전문은 아래)</li>
   </ul>
@@ -546,6 +546,7 @@ function licensePage(licenseText) {
     <li>배당금 실수령액·금융소득종합과세 계산기 추가 (원천징수 15.4%, 2,000만원 기준 비교과세, 배당가산·배당세액공제, 고배당기업 분리과세, 월 목표 배당 역산)</li>
     <li>배당 관련 세율·한도를 <code>src/data/rates.js</code> 에 출처와 함께 추가</li>
     <li>배당 계산기 OG 카드 추가, 이 라이선스 페이지와 <a href="../LICENSE.txt">LICENSE.txt</a> 를 배포물에 포함</li>
+    <li>사이트 이름·문구를 자체 브랜드(${esc(SITE.name)})로 바꾸고, 개인정보처리방침·면책 문구 추가</li>
   </ul>
   <p class="sec-note">MIT 라이선스는 소프트웨어의 사용·수정·재배포를 허용하며, 저작권 고지와 허가 고지를 함께 넣을 것을 조건으로 합니다. 원저작물의 <strong>이름·상표·도메인·문구</strong>는 라이선스가 허용하는 대상이 아니므로, 이 사이트를 별도 도메인으로 운영할 때는 이름과 문구를 자체적으로 마련해야 합니다.</p>
 
@@ -599,8 +600,8 @@ function aboutPage() {  const body = `
   <p>실제로 이 테스트가 버그를 잡았습니다. 고용보험료를 계산할 때 <code>3,000,000 × 0.009</code>가 부동소수점 때문에 26999.999…로 나와 절사하면 <strong>26,999원</strong>이 됐습니다. 정답은 27,000원입니다.</p>
 
   <h2 class="sec">한계</h2>
-  <p class="disclaimer">이 사이트는 참고용이며 <strong>법적 효력이 없습니다.</strong> 실제 신고·납부는 국세청 홈택스, 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요. 계산 결과로 인한 손해에 대해 책임지지 않습니다.</p>
-  <p>오류를 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요. 근거와 함께 알려주시면 빠르게 고칩니다.</p>
+  <p class="disclaimer"><strong>${esc(SITE.name)}는 개인이 운영하는 독립 서비스입니다.</strong> 어떤 기관·회사와도 제휴하거나 그를 대리하지 않으며, 모든 계산 결과는 <strong>참고용</strong>으로 제공되는 것으로 <strong>세무·법률 자문이 아닙니다.</strong> 이 사이트는 법적 효력이 없으며, 실제 신고·납부는 국세청 홈택스, 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요. 계산 결과로 인한 손해에 대해 책임지지 않습니다.</p>
+  <p>오류를 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요. 근거와 함께 알려주시면 빠르게 고칩니다. 계산기에 입력한 값이 어떻게 다뤄지는지는 <a href="../privacy/">개인정보처리방침</a>에 적었습니다.</p>
 </div>`;
 
   return layout({
@@ -844,6 +845,79 @@ function ratesPage() {
   });
 }
 
+/**
+ * 개인정보처리방침.
+ *
+ * 필요한 이유가 두 가지다. ① 계산기에 넣는 값이 서버로 가지 않는다는 사실을 이용자가 확인할 수 있어야 한다.
+ * ② Google AdSense 는 승인 심사에서 제3자 광고 쿠키와 거부 방법을 적은 방침 페이지를 요구한다.
+ * 광고를 아직 게재하지 않는 지금도 "게재하면 이렇게 한다"를 미리 적어 두어, 광고를 붙이는 순간
+ * 방침이 실제 동작과 어긋난 채로 남지 않게 한다.
+ */
+function privacyPage() {
+  const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 개인정보처리방침</nav>
+    <h1>개인정보처리방침</h1>
+    <p class="summary">${SITE.name}가 어떤 정보를 받고, 받지 않고, 어떻게 다루는지 적었습니다. 계산기에 넣은 값은 서버로 가지 않습니다.</p>
+  </div>
+
+  <h2 class="sec">한눈에 요약</h2>
+  <ul class="notes">
+    <li><strong>계산기에 입력한 값(연봉·배당금·집값 등)은 서버로 전송되지 않습니다.</strong> 전부 이용자의 브라우저 안에서만 계산되고 저장되지 않습니다.</li>
+    <li><strong>회원가입·로그인이 없습니다.</strong> 이름·전화번호·주민등록번호 같은 개인정보를 받지 않습니다.</li>
+    <li>사이트 운영을 위해 호스팅 사업자(Cloudflare)가 접속 기록을 처리할 수 있습니다.</li>
+    <li>Google AdSense 등 제3자 광고를 게재하는 경우, Google 이 쿠키를 사용해 맞춤형 광고를 제공할 수 있습니다. 거부 방법은 아래 <a href="#ads">3. 쿠키와 제3자 광고</a>에 적었습니다.</li>
+  </ul>
+
+  <h2 class="sec">1. 계산기 입력값</h2>
+  <p>연봉, 배당금, 주택 가격, 대출 금액처럼 계산기에 입력하는 값은 <strong>이용자의 브라우저에서 실행되는 JavaScript 로만 계산</strong>됩니다. 서버로 보내지 않고, 어디에도 저장하지 않으며, 운영자는 그 값을 볼 수 없습니다.</p>
+  <ul class="notes">
+    <li>입력값은 페이지 주소(URL)에도 담기지 않습니다. 계산 결과를 링크로 공유해도 입력한 금액은 드러나지 않습니다.</li>
+    <li>페이지를 새로고침하거나 닫으면 입력값은 사라집니다. 운영자가 나중에 꺼내 볼 수 있는 곳에 남지 않습니다.</li>
+    <li>JavaScript 가 꺼져 있으면 계산은 되지 않고, 기본값 기준 결과만 보입니다. 이때도 입력값이 전송되지는 않습니다.</li>
+  </ul>
+
+  <h2 class="sec">2. 자동으로 처리되는 정보 (호스팅·접속 기록)</h2>
+  <p>이 사이트는 정적 파일로 만들어져 Cloudflare Pages 에서 제공됩니다. 페이지를 열 때 IP 주소·브라우저 종류·요청 시각 같은 접속 정보가 <strong>Cloudflare 의 보안·장애 대응 목적</strong>으로 처리될 수 있습니다. 운영자는 이 기록으로 개인을 식별하지 않으며, 별도로 내려받아 보관하지 않습니다.</p>
+  <p>현재 이 사이트는 Google Analytics(GA4) 같은 이용자 추적 도구를 쓰지 않습니다. 추적 스크립트를 넣는다면 이 방침을 먼저 고칩니다.</p>
+
+  <h2 class="sec" id="ads">3. 쿠키와 제3자 광고 (Google AdSense)</h2>
+  <p>이 사이트는 무료로 운영되며, 운영 비용을 광고로 충당할 수 있습니다. Google AdSense 등 제3자 광고를 게재하는 경우 아래 내용이 적용됩니다.</p>
+  <ul class="notes">
+    <li><strong>제3자 판매자(Google 포함)는 쿠키를 사용해</strong> 이용자가 이 사이트 또는 다른 웹사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다.</li>
+    <li><strong>Google 은 광고 쿠키를 사용해</strong> 이 사이트 및 인터넷의 다른 사이트 방문 기록을 바탕으로 맞춤형 광고를 제공할 수 있습니다. Google 이 파트너 사이트의 데이터를 어떻게 쓰는지는 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener nofollow">Google 의 설명</a>에서 확인할 수 있습니다.</li>
+    <li><strong>맞춤형 광고를 거부하는 방법</strong>
+      <ul>
+        <li><a href="https://adssettings.google.com/" target="_blank" rel="noopener nofollow">Google 광고 설정</a>에서 맞춤형 광고를 끕니다.</li>
+        <li><a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener nofollow">aboutads.info</a>에서 제3자 판매자의 맞춤형 광고 쿠키를 한번에 거부할 수 있습니다.</li>
+        <li>브라우저 설정에서 쿠키를 차단하거나 삭제해도 됩니다.</li>
+      </ul>
+    </li>
+    <li>맞춤형 광고를 거부해도 광고는 계속 표시됩니다. 다만 이용자의 관심사와 무관한 광고가 나옵니다.</li>
+    <li>광고 게재를 시작할 때 이 사이트는 이용자의 동의를 받아야 하는 지역(예: 유럽 경제지역)에서는 동의 절차를 먼저 둡니다.</li>
+  </ul>
+
+  <h2 class="sec">4. 개인정보의 수집·이용·제공</h2>
+  <p>운영자가 직접 수집·보관하는 개인정보는 없습니다. 따라서 제3자에게 판매하거나 제공할 개인정보도 없습니다. 위 3항의 광고 쿠키는 운영자가 아니라 광고 사업자(Google 등)가 자기 책임으로 처리하는 정보이며, 각 사업자의 개인정보처리방침이 적용됩니다.</p>
+
+  <h2 class="sec">5. 문의처</h2>
+  <p>개인정보 처리에 관해 묻거나, 계산 결과의 오류·광고 내용의 문제를 알리려면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 저장소의 이슈</a>로 남겨 주세요. 운영자가 직접 확인합니다. 문의 과정에서 이름·이메일을 밝힐 필요는 없으며, 밝힌 경우에도 문의 처리 목적으로만 쓰고 처리가 끝나면 지체 없이 지웁니다.</p>
+
+  <h2 class="sec">6. 방침의 변경</h2>
+  <p>내용이 바뀌면 이 페이지에 먼저 게시합니다. 광고 도입이나 추적 도구 추가처럼 이용자에게 영향이 있는 변경은 시행 전에 알립니다.</p>
+  <p class="sec-note">시행일: 2026년 12월 5일 · 운영: ${esc(SITE.name)} (개인 운영 독립 서비스)</p>
+</div>`;
+
+  return layout({
+    title: `개인정보처리방침 — ${SITE.name}`,
+    description: `${SITE.name}의 개인정보처리방침. 계산기 입력값은 서버로 전송되지 않고 브라우저에서만 계산되며, Google AdSense 등 제3자 광고 쿠키와 맞춤형 광고 거부 방법을 안내합니다.`,
+    path: 'privacy',
+    body,
+    ogSlug: 'default',
+  });
+}
+
 function sitemap() {
   const urls = [
     '',
@@ -852,6 +926,7 @@ function sitemap() {
     'salary-table',
     'rates',
     'about',
+    'privacy',
     'license',
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -880,6 +955,7 @@ ${SITE.description}
 - 최종 확인: ${SITE.updated}
 - 소스코드: ${SITE.repo}
 - 계산 근거와 한계: ${SITE.baseUrl}/about/
+- 개인정보처리방침: ${SITE.baseUrl}/privacy/
 
 ## 이 사이트의 특징
 
@@ -972,6 +1048,7 @@ async function main() {
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
+  await write('privacy/index.html', privacyPage());
   await write('license/index.html', licensePage(await readFile(join(ROOT, 'LICENSE'), 'utf8')));
   await write('404.html', notFoundPage());
 
@@ -982,7 +1059,7 @@ async function main() {
   await cp(join(ROOT, 'src/assets/app.js'), join(OUT, 'js/app.js'));
   await cp(join(ROOT, 'src/assets/style.css'), join(OUT, 'style.css'));
 
-  // OG 이미지는 scripts/og.mjs 가 미리 구워둔 것을 복사한다 (Chrome 이 필요해 빌드마다 돌리지 않는다).
+  // OG 이미지는 scripts/og.py(Pillow) 또는 scripts/og.mjs(Chrome)가 미리 구워둔 것을 복사한다 — 빌드마다 굽지 않는다.
   if (existsSync(join(ROOT, 'src/assets/og'))) {
     await cp(join(ROOT, 'src/assets/og'), join(OUT, 'og'), { recursive: true });
   }
@@ -1015,7 +1092,7 @@ async function main() {
   // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
   if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);
 
-  const pages = CALCULATORS.length + 3;
+  const pages = CALCULATORS.length + 4;
   console.log(`✓ ${pages}개 페이지 생성 완료 → docs/`);
   console.log(`  계산기 ${CALCULATORS.length}종 · sitemap.xml · llms.txt · robots.txt`);
 }
