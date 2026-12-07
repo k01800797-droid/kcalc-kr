@@ -73,6 +73,13 @@ docs/                생성 결과물 = 배포물
 기본값 계산 결과는 빌드 때 HTML 에 미리 렌더링됩니다. JS 를 실행하지 않는 크롤러와 AI 답변 엔진도
 실제 숫자와 근거를 그대로 읽을 수 있습니다.
 
+## 운영 메모
+
+- **호스팅**: `silsoocalc.com`(Cloudflare Registrar) → Cloudflare Pages. 이 저장소 `main` 에 푸시하면 자동 배포됩니다.
+- **Google Analytics 4**: 계정 `실속계산기` / 속성 `실속계산기`(a418778875p567538859) / 웹 스트림 `실속계산기` · 측정 ID **G-CSTXCW6DB1**(2026-12-07 연결). 측정 ID 는 `src/site.js` 의 `SITE.ga4` 한 곳에만 있고, 비우면 추적 스크립트가 나가지 않습니다.
+- **Google AdSense**: `ca-pub-4938403972568444` (`SITE.adsense`).
+- **개인정보처리방침** `/privacy/`: GA4 이용(수집 항목·거부 방법)과 AdSense 쿠키를 고지합니다. `SITE.ga4` 가 켜져 있는데 방침에 GA4 고지가 없으면 테스트가 실패합니다.
+
 ## 개발
 
 ```bash
