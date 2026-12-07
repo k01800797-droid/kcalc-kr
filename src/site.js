@@ -33,14 +33,11 @@ export const SITE = {
   description:
     '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세, 배당금 실수령액·금융소득종합과세, 연금저축·IRP 세액공제, 부동산 중개수수료, 프리랜서 3.3%, 알바 주휴수당까지 계산기 28종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
   /**
-   * 주소. 지금은 Cloudflare Pages 기본 주소를 쓴다.
-   * silsoocalc.com 결제·연결이 끝나면 아래 두 줄만 바꾸면 된다.
-   *   baseUrl: 'https://silsoocalc.com'
-   *   domain: 'silsoocalc.com'
+   * 주소. 2026-12-07 부터 Cloudflare Registrar 에서 산 silsoocalc.com 을 쓴다.
    * domain 이 비어 있으면 docs/CNAME 을 만들지 않는다(기본 주소에는 커스텀 도메인이 없으므로).
    */
-  baseUrl: 'https://kcalc-kr.pages.dev',
-  domain: '',
+  baseUrl: 'https://silsoocalc.com',
+  domain: 'silsoocalc.com',
   repo: 'https://github.com/k01800797-droid/kcalc-kr',
   /** 이 사이트가 바탕으로 한 원저작물. MIT 고지와 출처 표기가 가리키는 곳이며, 바꾸지 않는다. */
   upstream: 'https://github.com/sweetheart-dev/kcalc',

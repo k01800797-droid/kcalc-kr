@@ -41,4 +41,4 @@ Allow: /
 User-agent: Yeti
 Allow: /
 
-Sitemap: https://kcalc-kr.pages.dev/sitemap.xml
+Sitemap: https://silsoocalc.com/sitemap.xml

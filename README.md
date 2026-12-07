@@ -2,8 +2,8 @@
 
 > 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.
 
-**https://kcalc-kr.pages.dev/** — 커스텀 도메인 `silsoocalc.com` 연결 준비 중입니다.
-도메인을 붙일 때는 `src/site.js` 의 `baseUrl`·`domain` 두 줄만 바꾸면 됩니다(빌드가 `docs/CNAME` 을 만듭니다).
+**https://silsoocalc.com/** — 2026-12-07 연결한 자체 도메인입니다(`www` 는 본 주소로 넘깁니다).
+주소를 바꿀 때는 `src/site.js` 의 `baseUrl`·`domain` 두 줄만 고치면 됩니다(빌드가 `docs/CNAME` 을 만듭니다).
 
 연봉 실수령액·퇴직금·대출이자·취득세·상속세, 배당금 실수령액·금융소득종합과세, 연금저축·IRP 세액공제, 부동산 중개수수료, 프리랜서 3.3%, 알바 주휴수당까지 한국 생활 계산기 28종.
 다른 계산기와 다른 점은 하나입니다 — **결과 숫자만 뱉지 않고, 중간 계산 과정을 한 줄씩 펼쳐 보여주고 각 숫자에 법령·고시 링크를 붙입니다.**
@@ -18,9 +18,9 @@
 | 세금 | 증여세 · 상속세 · 자동차세 · **부가세** · **연금저축·IRP 세액공제** · **프리랜서 3.3%** |
 | 생활 | **할인율** |
 
-회사별 성과급: [삼성전자](https://kcalc-kr.pages.dev/bonus/samsung/) · [SK하이닉스](https://kcalc-kr.pages.dev/bonus/sk-hynix/) · [현대자동차](https://kcalc-kr.pages.dev/bonus/hyundai/) · [LG전자](https://kcalc-kr.pages.dev/bonus/lg/)
+회사별 성과급: [삼성전자](https://silsoocalc.com/bonus/samsung/) · [SK하이닉스](https://silsoocalc.com/bonus/sk-hynix/) · [현대자동차](https://silsoocalc.com/bonus/hyundai/) · [LG전자](https://silsoocalc.com/bonus/lg/)
 
-자료 페이지: [연봉별 실수령액표](https://kcalc-kr.pages.dev/salary-table/) · [2026년 요율 총정리](https://kcalc-kr.pages.dev/rates/)
+자료 페이지: [연봉별 실수령액표](https://silsoocalc.com/salary-table/) · [2026년 요율 총정리](https://silsoocalc.com/rates/)
 
 ## 2026년 요율 — 놓치기 쉬운 것들
 
@@ -110,7 +110,7 @@ npx http-server docs -p 8899
 법적 효력이 없습니다. 실제 신고·납부는 국세청 홈택스, 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요.
 
 계산기에 입력한 값은 서버로 전송되지 않고 브라우저 안에서만 계산됩니다. 광고·쿠키 처리 방침은
-[/privacy/](https://kcalc-kr.pages.dev/privacy/)에 적었습니다.
+[/privacy/](https://silsoocalc.com/privacy/)에 적었습니다.
 
 오류를 발견하시면 근거와 함께 [이슈](../../issues)로 알려주세요.
 
