@@ -75,12 +75,12 @@
   
   <div class="hint">주민등록 전입일부터 전출일까지입니다. 2년 이상이어야 표2(최대 80%)가 적용됩니다.</div>
 </div>
-<div class="field">
+<div class="field" data-show-when="householdType" data-show-values="one">
   <label for="f-acquiredRegulated">취득 당시 조정대상지역이었나요?</label>
   <select id="f-acquiredRegulated" name="acquiredRegulated"><option value="no" selected>아니요</option><option value="yes">예 — 2년 이상 거주해야 비과세</option></select>
   <div class="hint">취득 당시 조정대상지역 주택은 보유기간 중 2년 이상 거주해야 1세대 1주택 비과세가 됩니다.</div>
 </div>
-<div class="field">
+<div class="field" data-show-when="householdType" data-show-values="multi2,multi3">
   <label for="f-regulated">양도하는 주택이 조정대상지역에 있나요?</label>
   <select id="f-regulated" name="regulated"><option value="no" selected>아니요</option><option value="yes">예 — 다주택 중과 대상</option></select>
   <div class="hint">2026년 7월 1일 기준 서울 25개 구 전체와 경기 15곳(수원 영통구·장안구·팔달구, 성남 분당구·수정구·중원구, 화성 동탄구 등)입니다.</div>

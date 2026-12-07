@@ -130,8 +130,25 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
-  test('모든 페이지의 og:image 가 실제로 존재하는 파일을 가리킨다', async () => {
-    const pages = [
+  // 입력 방식을 고르는 계산기에서 showWhen 필드가 숨겨지지 않으면
+  // 서로 모순되는 선택지가 동시에 보인다(2026-12-07 양도세 계산기에서 실제로 발생).
+  test('showWhen 이 있는 입력은 select·checkbox 포함해 숨김 속성을 갖는다', async () => {
+    for (const c of CALCULATORS) {
+      const html = await read(`${c.slug}/index.html`);
+      for (const def of c.inputs.filter((d) => d.showWhen)) {
+        const at = html.indexOf(`name="${def.name}"`);
+        assert.ok(at >= 0, `${c.slug} 의 ${def.name} 입력이 페이지에 없다`);
+        const around = html.slice(Math.max(0, at - 400), at);
+        assert.ok(
+          around.includes(`data-show-when="${def.showWhen.field}"`) &&
+            around.includes(`data-show-values="${def.showWhen.values.join(',')}"`),
+          `${c.slug} 의 ${def.name} 에 showWhen 속성이 없다 — 다른 방식의 입력과 동시에 보인다`,
+        );
+      }
+    }
+  });
+
+  test('모든 페이지의 og:image 가 실제로 존재하는 파일을 가리킨다', async () => {    const pages = [
       ...CALCULATORS.map((c) => `${c.slug}/index.html`),
       'index.html', 'rates/index.html', 'salary-table/index.html', 'about/index.html', '404.html',
     ];

@@ -97,9 +97,11 @@ MIT License 는 저작권 고지와 허가 고지를 모든 복제물 또는 상
   4. 요율 추가 — src/data/rates.js 의 OVERSEAS_STOCK_TAX, DSR, CAPITAL_GAINS 및 각 법령 메타
   5. 사이트 구성 — src/site.js 에 3종 등록, 설명 31종 갱신, 5월 신고 시즌 배지 추가
   6. OG 카드 3장 추가 — src/assets/og/overseas-stock-tax.png, dsr.png, transfer-tax.png
-  7. 테스트 추가 — test/high-value.test.js (38개)
+  7. 테스트 추가 — test/high-value.test.js (38개) + showWhen 회귀 검사 1개 = 39개
   8. 2026년 세제개편안(2026.12.2 국회 의결, 공포 전)은 2028년 양도분부터 적용되므로
      현행법 기준을 유지하고 README·계산기 안내에 적용 시점을 명시
+  9. build 의 renderField 가 select 입력에도 showWhen 속성을 붙이도록 수정 —
+     '세대의 주택 수'와 '조정대상지역'이 동시에 보이던 문제를 고치고 회귀 테스트 추가
 
 라이선스가 다루지 않는 것
 ------------------------

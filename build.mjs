@@ -69,7 +69,7 @@ function showWhenAttr(def) {
 
 function renderField(def) {
   if (def.type === 'checkbox') {
-    return `<div class="field check">
+    return `<div class="field check"${showWhenAttr(def)}>
   <input type="checkbox" id="f-${def.name}" name="${def.name}"${def.default ? ' checked' : ''}>
   <div><label for="f-${def.name}">${esc(def.label)}</label>
   ${def.hint ? `<div class="hint">${esc(def.hint)}</div>` : ''}</div>
@@ -83,7 +83,7 @@ function renderField(def) {
           `<option value="${esc(o.value)}"${o.value === def.default ? ' selected' : ''}>${esc(o.label)}</option>`,
       )
       .join('');
-    return `<div class="field">
+    return `<div class="field"${showWhenAttr(def)}>
   <label for="f-${def.name}">${esc(def.label)}</label>
   <select id="f-${def.name}" name="${def.name}">${opts}</select>
   ${def.hint ? `<div class="hint">${esc(def.hint)}</div>` : ''}
