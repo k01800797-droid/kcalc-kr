@@ -895,6 +895,7 @@ function privacyPage() {
     <li><strong>계산기에 입력한 값(연봉·배당금·집값 등)은 서버로 전송되지 않습니다.</strong> 전부 이용자의 브라우저 안에서만 계산되고 저장되지 않습니다.</li>
     <li><strong>회원가입·로그인이 없습니다.</strong> 이름·전화번호·주민등록번호 같은 개인정보를 받지 않습니다.</li>
     <li>사이트 운영을 위해 호스팅 사업자(Cloudflare)가 접속 기록을 처리할 수 있습니다.</li>
+    <li>방문자 수 같은 이용 통계를 보기 위해 Google Analytics 4 를 쓰며, 이때 접속 기록 일부와 쿠키가 Google 에 전송됩니다. 끄는 방법은 아래 <a href="#analytics">3. 쿠키·이용 통계와 제3자 광고</a>에 적었습니다.</li>
     <li>Google AdSense 등 제3자 광고를 게재하는 경우, Google 이 쿠키를 사용해 맞춤형 광고를 제공할 수 있습니다. 거부 방법은 아래 <a href="#ads">3. 쿠키와 제3자 광고</a>에 적었습니다.</li>
   </ul>
 
@@ -908,9 +909,10 @@ function privacyPage() {
 
   <h2 class="sec">2. 자동으로 처리되는 정보 (호스팅·접속 기록)</h2>
   <p>이 사이트는 정적 파일로 만들어져 Cloudflare Pages 에서 제공됩니다. 페이지를 열 때 IP 주소·브라우저 종류·요청 시각 같은 접속 정보가 <strong>Cloudflare 의 보안·장애 대응 목적</strong>으로 처리될 수 있습니다. 운영자는 이 기록으로 개인을 식별하지 않으며, 별도로 내려받아 보관하지 않습니다.</p>
-  <p>현재 이 사이트는 Google Analytics(GA4) 같은 이용자 추적 도구를 쓰지 않습니다. 추적 스크립트를 넣는다면 이 방침을 먼저 고칩니다.</p>
+  <p>이 사이트는 어떤 계산기가 얼마나 쓰이는지 알아보려고 <strong>Google Analytics 4(GA4)</strong>를 씁니다. GA4 는 방문한 페이지 주소, 대략적인 지역, 브라우저·기기 종류, 유입 경로, 체류 시간 같은 이용 통계를 수집합니다. 계산기에 입력한 값은 GA4 로도 보내지 않습니다.</p>
 
-  <h2 class="sec" id="ads">3. 쿠키와 제3자 광고 (Google AdSense)</h2>
+  <h2 class="sec" id="analytics">3. 쿠키·이용 통계와 제3자 광고 (Google Analytics·AdSense)</h2>
+  <p><strong>이용 통계(GA4)</strong>: Google Analytics 4 는 쿠키(<code>_ga</code> 등)를 써서 같은 방문자를 다시 알아보고, 방문 통계를 만듭니다. 수집된 통계는 Google 이 처리하며, 운영자는 개별 방문자를 식별할 수 있는 형태로 보지 않습니다. GA4 수집을 거부하려면 <a href="https://tools.google.com/dlpage/gaoptout?hl=ko" target="_blank" rel="noopener nofollow">Google 애널리틱스 차단 브라우저 부가기능</a>을 설치하거나 브라우저에서 쿠키를 차단하면 됩니다. 그래도 페이지는 그대로 이용할 수 있습니다.</p>
   <p>이 사이트는 무료로 운영되며, 운영 비용을 광고로 충당할 수 있습니다. Google AdSense 등 제3자 광고를 게재하는 경우 아래 내용이 적용됩니다.</p>
   <ul class="notes">
     <li><strong>제3자 판매자(Google 포함)는 쿠키를 사용해</strong> 이용자가 이 사이트 또는 다른 웹사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다.</li>
@@ -934,7 +936,7 @@ function privacyPage() {
 
   <h2 class="sec">6. 방침의 변경</h2>
   <p>내용이 바뀌면 이 페이지에 먼저 게시합니다. 광고 도입이나 추적 도구 추가처럼 이용자에게 영향이 있는 변경은 시행 전에 알립니다.</p>
-  <p class="sec-note">시행일: 2026년 12월 5일 · 운영: ${esc(SITE.name)} (개인 운영 독립 서비스)</p>
+  <p class="sec-note">시행일: 2026년 12월 7일 · 운영: ${esc(SITE.name)} (개인 운영 독립 서비스)</p>
 </div>`;
 
   return layout({

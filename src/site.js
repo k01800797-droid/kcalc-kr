@@ -81,7 +81,7 @@ export const SITE = {
    * GA4 측정 ID (G-XXXXXXXXXX). 넣으면 gtag 스크립트가 삽입된다.
    * 비워두면 아무 추적 스크립트도 나가지 않는다 — 기본은 추적 없음이다.
    */
-  ga4: '',
+  ga4: 'G-CSTXCW6DB1',
 };
 
 export const CALCULATORS = [

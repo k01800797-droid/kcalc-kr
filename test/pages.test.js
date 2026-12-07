@@ -212,6 +212,12 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
     if (SITE.ga4) assert.ok(html.includes('googletagmanager'), 'GA4 스크립트가 빠졌다');
     else assert.ok(!html.includes('googletagmanager'), 'GA4 ID 가 비었는데 스크립트가 나갔다');
+    // 추적 스크립트를 넣었으면 개인정보처리방침이 그 사실을 밝혀야 한다.
+    if (SITE.ga4) {
+      const privacy = await read('privacy/index.html');
+      assert.ok(privacy.includes('Google Analytics'), 'GA4 를 켰는데 방침에 GA4 고지가 없다');
+      assert.ok(privacy.includes('gaoptout'), 'GA4 거부 방법 안내가 없다');
+    }
   });
 
   // 애드센스는 <head> 스니펫과 루트 ads.txt 두 가지로 게시자를 확인한다.
