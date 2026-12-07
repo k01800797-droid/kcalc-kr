@@ -15,6 +15,16 @@ function verificationTags() {
     .join('\n');
 }
 
+/**
+ * Google AdSense. 게시자 ID 가 비어 있으면 스니펫을 만들지 않는다.
+ * 애드센스가 주는 코드와 같은 형태여야 사이트 소유권 확인이 통과한다.
+ */
+function adsenseTag() {
+  if (!SITE.adsense) return '';
+  const client = esc(SITE.adsense);
+  return `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}" crossorigin="anonymous"></script>`;
+}
+
 /** GA4. 측정 ID 를 비워두면 추적 스크립트가 아예 나가지 않는다. */
 function analyticsTag() {
   if (!SITE.ga4) return '';
@@ -80,6 +90,7 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
 <link rel="stylesheet" href="${rel}style.css">
 ${verificationTags()}
 ${ld}
+${adsenseTag()}
 ${analyticsTag()}
 </head>
 <body${calcSlug ? ` data-calc="${esc(calcSlug)}"` : ''}>

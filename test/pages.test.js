@@ -197,6 +197,28 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     else assert.ok(!html.includes('googletagmanager'), 'GA4 ID 가 비었는데 스크립트가 나갔다');
   });
 
+  // 애드센스는 <head> 스니펫과 루트 ads.txt 두 가지로 게시자를 확인한다.
+  // 둘 중 하나만 어긋나도 사이트 소유권 확인·심사가 막히므로 형태를 고정한다.
+  test('애드센스 스니펫과 ads.txt 가 게시자 ID 와 일치한다', async () => {
+    const html = await read('index.html');
+    if (!SITE.adsense) {
+      assert.ok(!html.includes('pagead2.googlesyndication.com'), '게시자 ID 가 비었는데 스니펫이 나갔다');
+      return;
+    }
+    assert.ok(
+      html.includes(
+        `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}`,
+      ),
+      '애드센스 스니펫이 없다',
+    );
+    const pubId = SITE.adsense.replace(/^ca-/, '');
+    assert.equal(
+      (await read('ads.txt')).trim(),
+      `google.com, ${pubId}, DIRECT, f08c47fec0942fa0`,
+      'ads.txt 줄이 애드센스가 알려주는 형식과 다르다',
+    );
+  });
+
   test('IndexNow 키 파일 내용이 키와 정확히 같다', async () => {
     const body = (await read(`${SITE.indexNowKey}.txt`)).trim();
     assert.equal(body, SITE.indexNowKey, '키 파일 내용이 다르면 IndexNow 제출이 거부된다');

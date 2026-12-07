@@ -1093,6 +1093,13 @@ async function main() {
       '',
     ].join('\n'),
   );
+  // Google AdSense 판매자 선언. 애드센스는 사이트 루트의 ads.txt 로 게시자를 확인한다.
+  // 줄 형식은 애드센스 화면이 알려주는 그대로다 — 바꾸면 소유권 확인이 깨진다.
+  if (SITE.adsense) {
+    const pubId = SITE.adsense.replace(/^ca-/, '');
+    await write('ads.txt', `google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`);
+  }
+
   await write('llms.txt', llmsTxt());
   // MIT 고지 — 배포물에도 저작권·허가 고지를 함께 넣는다.
   await write('LICENSE.txt', await readFile(join(ROOT, 'LICENSE'), 'utf8'));

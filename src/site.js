@@ -45,7 +45,7 @@ export const SITE = {
   year: 2026,
   updated: '2026-08-10',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 385,
+  testCount: 387,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -66,6 +66,13 @@ export const SITE = {
     naver: '7f581fbb85ee2e4ec38d14ebd750bd2da44102f3',
     bing: '',
   },
+
+  /**
+   * Google AdSense 게시자 ID (ca-pub-...). 값이 있으면 모든 페이지 <head> 에 애드센스
+   * 스크립트가 들어가고, build 가 docs/ads.txt 에 판매자 줄을 만든다.
+   * 비워두면 스크립트도 ads.txt 도 나가지 않는다.
+   */
+  adsense: 'ca-pub-4938403972568444',
 
   /**
    * GA4 측정 ID (G-XXXXXXXXXX). 넣으면 gtag 스크립트가 삽입된다.
