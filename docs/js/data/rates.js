@@ -749,3 +749,157 @@ export const BASIC_DEDUCTION_RULE = {
   sourceLabel: '소득세법 제50조(기본공제)',
 };
 
+
+/**
+ * 해외주식 양도소득세 (소득세법 제94조 제1항 제3호, 제103조, 제104조).
+ *
+ * 해외주식은 국내주식 대주주와 달리 과세표준 3억원 초과 25% 구간이 없다.
+ * 20% 단일세율(중소기업 주식 10%)이고, 여기에 개인지방소득세 10%가 붙어 22%가 된다.
+ * 기본공제 250만원은 국내주식과 합산해 1년에 한 번만 적용한다.
+ */
+export const OVERSEAS_STOCK_TAX = {
+  basicDeduction: 2_500_000,
+  incomeTaxRate: 0.2,
+  smallBusinessRate: 0.1,
+  localIncomeTaxRate: 0.1,
+  source: 'https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=13452&nttSn=1350977',
+  sourceLabel: '국세청 2026년 해외주식과 세금(개인투자자용)',
+  asOf: '2026년 귀속',
+};
+
+export const OVERSEAS_STOCK_TAX_LAW = {
+  scope: {
+    source: 'https://www.law.go.kr/법령/소득세법/제94조',
+    sourceLabel: '소득세법 제94조(양도소득의 범위)',
+    asOf: '2026.1.1 시행',
+  },
+  deduction: {
+    source: 'https://www.law.go.kr/법령/소득세법/제103조',
+    sourceLabel: '소득세법 제103조(양도소득 기본공제 250만원)',
+    asOf: '2026.1.1 시행',
+  },
+  rate: {
+    source: 'https://www.law.go.kr/법령/소득세법/제104조',
+    sourceLabel: '소득세법 제104조(양도소득세 세율)',
+    asOf: '2026.1.1 시행',
+  },
+  foreignCredit: {
+    source: 'https://www.law.go.kr/법령/소득세법/제118조의6',
+    sourceLabel: '소득세법 제118조의6(외국납부세액공제)',
+    asOf: '2026.1.1 시행',
+  },
+  local: {
+    source: 'https://www.law.go.kr/법령/지방세법/제103조의3',
+    sourceLabel: '지방세법 제103조의3(개인지방소득세)',
+    asOf: '2026.1.1 시행',
+  },
+};
+
+/**
+ * DSR(총부채원리금상환비율) — 은행업감독업무시행세칙 별표 18.
+ *
+ * DSR = 모든 대출의 연간 원리금 상환액 ÷ 연소득. 은행 40%, 2금융권 50%.
+ * 스트레스 DSR 3단계(2025.7.1~): 기본 1.5%p. 2026년 하반기에는
+ * 수도권·규제지역 주담대 3.0%p(100%), 지방 주담대 1.5%p의 50%(=0.75%p),
+ * 신용대출·기타대출 1.5%p(신용대출은 잔액 1억원 초과 시에만)를 적용한다.
+ * 스트레스 금리는 한도 심사에만 쓰고 실제 대출금리에는 붙지 않는다.
+ */
+export const DSR = {
+  bankLimit: 0.4,
+  nonBankLimit: 0.5,
+  creditStressThreshold: 100_000_000,
+  /** 3단계 기본 스트레스 금리 (신용대출·기타대출) */
+  stressRate: 0.015,
+  /** 수도권·규제지역 주택담보대출 스트레스 금리 */
+  metroMortgageStressRate: 0.03,
+  /** 지방 주택담보대출은 2단계 유지: 1.5%p의 50% */
+  localMortgageStressRate: 0.015,
+  localMortgageStressRatio: 0.5,
+  source: 'https://fsc.go.kr/no010101/84617',
+  sourceLabel: '금융위원회 3단계 스트레스 DSR 시행방안(2025.5.20)',
+  asOf: '2026년 하반기(2026.7.1~12.31)',
+};
+
+export const DSR_LAW = {
+  ratio: {
+    source: 'https://www.law.go.kr/법령/은행업감독규정',
+    sourceLabel: '은행업감독규정 별표 6(DSR 40%)',
+    asOf: '2026년 하반기',
+  },
+  stress: {
+    source: 'https://better.fsc.go.kr/fsc_new/file/displayFile.do?filePath=%2F2026%2F06%2F30&orgFileName=260701_3%EB%8B%A8%EA%B3%84+%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%8A%A4DSR+%ED%96%89%EC%A0%95%EC%A7%80%EB%8F%84+%EB%B3%80%EA%B2%BD%EC%8B%9C%ED%96%89.pdf&sysFileName=b80d2de1d3c34b3ea4ad057ec48aa7fc.pdf',
+    sourceLabel: '금융위원회 2026년 하반기 3단계 스트레스 DSR 행정지도',
+    asOf: '2026.7.1~12.31',
+  },
+};
+
+/**
+ * 부동산 양도소득세 — 장기보유특별공제와 세율 (소득세법 제95조·제104조).
+ *
+ * 표1(일반·다주택): 3년 이상 보유, 연 2%, 최대 30%.
+ * 표2(1세대 1주택): 3년 이상 보유 + 2년 이상 거주, 보유 연 4%·거주 연 4%,
+ *                   각각 최대 40%, 합계 최대 80%.
+ * 1세대 1주택이라도 양도가액 12억원을 넘으면 (양도가액-12억)/양도가액 비율만큼만 과세한다.
+ * 조정대상지역 다주택 중과는 2026.5.10부터 재개되어 2주택 +20%p, 3주택 이상 +30%p,
+ * 장기보유특별공제는 배제된다.
+ */
+export const CAPITAL_GAINS = {
+  basicDeduction: 2_500_000,
+  localIncomeTaxRate: 0.1,
+  highValuePrice: 1_200_000_000,
+  generalMinYears: 3,
+  generalRatePerYear: 0.02,
+  generalMaxRate: 0.3,
+  oneHouseMinYears: 3,
+  oneHouseHoldingRatePerYear: 0.04,
+  oneHouseHoldingMaxRate: 0.4,
+  oneHouseResidenceMinYears: 2,
+  oneHouseResidenceRatePerYear: 0.04,
+  oneHouseResidenceMaxRate: 0.4,
+  shortTermRates: [
+    { upToYears: 1, rate: 0.7, label: '1년 미만 70%' },
+    { upToYears: 2, rate: 0.6, label: '1년 이상 2년 미만 60%' },
+  ],
+  surcharge: { twoHomes: 0.2, threeHomes: 0.3 },
+  source: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7709&mi=2354',
+  sourceLabel: '국세청 양도소득세 세액계산 흐름도',
+  asOf: '2026년 귀속',
+};
+
+export const CAPITAL_GAINS_LAW = {
+  exemption: {
+    source: 'https://www.law.go.kr/법령/소득세법/제89조',
+    sourceLabel: '소득세법 제89조(1세대 1주택 비과세)',
+    asOf: '2026.1.1 시행',
+  },
+  deduction: {
+    source: 'https://www.law.go.kr/법령/소득세법/제95조',
+    sourceLabel: '소득세법 제95조(장기보유특별공제)',
+    asOf: '2026.1.1 시행',
+  },
+  basicDeduction: {
+    source: 'https://www.law.go.kr/법령/소득세법/제103조',
+    sourceLabel: '소득세법 제103조(양도소득 기본공제 250만원)',
+    asOf: '2026.1.1 시행',
+  },
+  highValue: {
+    source: 'https://nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=8799',
+    sourceLabel: '국세청 1세대 1주택 고가주택 양도소득금액 계산',
+    asOf: '2026년',
+  },
+  rate: {
+    source: 'https://www.law.go.kr/법령/소득세법/제104조',
+    sourceLabel: '소득세법 제104조(양도소득세 세율·다주택 중과)',
+    asOf: '2026.5.10 중과 재개',
+  },
+  surcharge: {
+    source: 'https://www.korea.kr/briefing/pressReleaseView.do?newsId=156744462',
+    sourceLabel: '재정경제부 다주택자 양도소득세 중과 유예 종료 보도자료(2026.2.12)',
+    asOf: '2026.5.10~',
+  },
+  local: {
+    source: 'https://www.law.go.kr/법령/지방세법/제103조의3',
+    sourceLabel: '지방세법 제103조의3(개인지방소득세)',
+    asOf: '2026.1.1 시행',
+  },
+};

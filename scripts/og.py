@@ -80,15 +80,34 @@ def draw_bold(draw, xy, text, fnt, fill, stroke=1.4):
 
 
 def wrap(draw, text, fnt, max_w):
-    """글자 단위로 줄을 나눈다(한국어라 단어 경계가 좁다). 공백은 줄 끝에서 떼어낸다."""
+    """띄어쓰기를 우선해 줄을 나눈다. 한 단어가 폭을 넘으면 글자 단위로 쪼갠다.
+
+    글자 단위로만 나누면 'DSR 대출한도 계산기'가 '...계산' / '기'처럼
+    마지막 한 글자만 다음 줄로 떨어지는 일이 생긴다.
+    """
     lines, cur = [], ""
-    for ch in text:
-        trial = cur + ch
-        if draw.textlength(trial, font=fnt) <= max_w or not cur:
+    for word in text.split(" "):
+        trial = f"{cur} {word}".strip()
+        if draw.textlength(trial, font=fnt) <= max_w:
             cur = trial
-        else:
+            continue
+
+        if cur:
             lines.append(cur.rstrip())
-            cur = ch.lstrip()
+            cur = ""
+
+        if draw.textlength(word, font=fnt) <= max_w:
+            cur = word
+            continue
+
+        # 단어 하나가 폭을 넘을 때만 글자 단위로 나눈다.
+        for ch in word:
+            if not cur or draw.textlength(cur + ch, font=fnt) <= max_w:
+                cur += ch
+            else:
+                lines.append(cur.rstrip())
+                cur = ch
+
     if cur:
         lines.append(cur.rstrip())
     return lines

@@ -10,6 +10,7 @@ import yearEnd from './calcs/year-end.js';
 import bonus from './calcs/bonus.js';
 import reverseSalary from './calcs/reverse-salary.js';
 import loan from './calcs/loan.js';
+import dsr from './calcs/dsr.js';
 import deposit from './calcs/deposit.js';
 import jeonse from './calcs/jeonse.js';
 import acquisitionTax from './calcs/acquisition-tax.js';
@@ -19,9 +20,11 @@ import carTax from './calcs/car-tax.js';
 import vat from './calcs/vat.js';
 import discount from './calcs/discount.js';
 import stockAverage from './calcs/stock-average.js';
+import overseasStockTax from './calcs/overseas-stock-tax.js';
 import dividend from './calcs/dividend.js';
 import inheritanceTax from './calcs/inheritance-tax.js';
 import propertyTax from './calcs/property-tax.js';
+import transferTax from './calcs/transfer-tax.js';
 import pensionTax from './calcs/pension-tax.js';
 import brokerageFee from './calcs/brokerage-fee.js';
 import freelancerTax from './calcs/freelancer-tax.js';
@@ -31,7 +34,7 @@ export const SITE = {
   name: '실속계산기',
   tagline: '답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.',
   description:
-    '연봉 실수령액·연말정산·퇴직금·대출이자·취득세·재산세·상속세, 배당금 실수령액·금융소득종합과세, 연금저축·IRP 세액공제, 부동산 중개수수료, 프리랜서 3.3%, 알바 주휴수당까지 계산기 28종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
+    '연봉 실수령액·연말정산·퇴직금·대출이자·DSR 대출한도·취득세·재산세·양도소득세(부동산·해외주식)·상속세, 배당금 실수령액·금융소득종합과세, 연금저축·IRP 세액공제, 부동산 중개수수료, 프리랜서 3.3%, 알바 주휴수당까지 계산기 31종. 모든 숫자에 계산 과정과 법령·고시 출처를 붙여 검증할 수 있게 만들었습니다. 2026년 기준.',
   /**
    * 주소. 2026-12-07 부터 Cloudflare Registrar 에서 산 silsoocalc.com 을 쓴다.
    * domain 이 비어 있으면 docs/CNAME 을 만들지 않는다(기본 주소에는 커스텀 도메인이 없으므로).
@@ -43,9 +46,9 @@ export const SITE = {
   upstream: 'https://github.com/sweetheart-dev/kcalc',
   locale: 'ko_KR',
   year: 2026,
-  updated: '2026-08-10',
+  updated: '2026-12-07',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 387,
+  testCount: 431,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -95,11 +98,14 @@ export const CALCULATORS = [
   unemployment,
   annualLeave,
   loan,
+  dsr,
   deposit,
   stockAverage,
+  overseasStockTax,
   dividend,
   acquisitionTax,
   propertyTax,
+  transferTax,
   jeonse,
   brokerageFee,
   pyeong,
@@ -124,6 +130,8 @@ export const SEASONS = {
   'year-end': { months: [1, 2], label: '1~2월 연말정산' },
   'pension-tax': { months: [11, 12], label: '12월 31일까지 납입' },
   vat: { months: [1, 4, 7, 10], label: '1·7월 신고' },
+  'transfer-tax': { months: [5], label: '5월 신고' },
+  'overseas-stock-tax': { months: [5], label: '5월 신고' },
   severance: { months: [], label: '' },
 };
 

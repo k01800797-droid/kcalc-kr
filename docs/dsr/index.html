@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSR 대출한도 계산기 2026 — 은행 40%·2금융 50%, 스트레스 DSR</title>
+<meta name="description" content="연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.">
+<link rel="canonical" href="https://silsoocalc.com/dsr/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="실속계산기">
+<meta property="og:title" content="DSR 대출한도 계산기 2026 — 은행 40%·2금융 50%, 스트레스 DSR">
+<meta property="og:description" content="연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.">
+<meta property="og:url" content="https://silsoocalc.com/dsr/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://silsoocalc.com/og/dsr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DSR 대출한도 계산기 2026 — 은행 40%·2금융 50%, 스트레스 DSR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DSR 대출한도 계산기 2026 — 은행 40%·2금융 50%, 스트레스 DSR">
+<meta name="twitter:description" content="연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.">
+<meta name="twitter:image" content="https://silsoocalc.com/og/dsr.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+<meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"DSR 대출한도 계산기","description":"연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.","url":"https://silsoocalc.com/dsr/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"DSR 대출한도 계산기","item":"https://silsoocalc.com/dsr/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"DSR 40%면 연봉의 40%까지 빌릴 수 있다는 뜻인가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 1년에 갚는 원리금이 연소득의 40%를 넘지 않는다는 뜻입니다. 연봉 6,000만원이면 연 원리금 2,400만원이 한도이고, 이를 30년 원리금균등으로 나누면 대출 원금은 금리에 따라 달라집니다. 금리가 높을수록 같은 원리금으로 빌릴 수 있는 원금은 줄어듭니다."}},{"@type":"Question","name":"은행 40%, 2금융권 50%가 맞나요?","acceptedAnswer":{"@type":"Answer","text":"네. 2026년 하반기 기준 은행권 차주단위 DSR은 40%, 저축은행·보험·여전·상호금융 등 2금융권은 50%입니다. 총대출액 1억원 초과 차주에게 적용됩니다."}},{"@type":"Question","name":"스트레스 DSR은 왜 붙나요?","acceptedAnswer":{"@type":"Answer","text":"금리가 오르면 상환 부담이 커지는데, 대출 심사 때 현재 금리만 보면 한도가 지나치게 커집니다. 그래서 심사에서만 금리를 더 얹어(스트레스 금리) 미래 금리 상승을 반영합니다. 실제로 내는 금리에는 붙지 않습니다."}},{"@type":"Question","name":"계산한 한도보다 은행에서 적게 나옵니다.","acceptedAnswer":{"@type":"Answer","text":"DSR 외에 LTV, 주택가격별 대출 한도, 신용대출 산정만기, 기존 대출의 실제 약정 조건, 금융회사 내부 기준이 함께 적용되기 때문입니다. 특히 수도권 주담대는 스트레스 금리 3.0%p와 LTV가 동시에 걸립니다."}},{"@type":"Question","name":"기존 대출 연 원리금은 어떻게 넣나요?","acceptedAnswer":{"@type":"Answer","text":"각 대출의 1년치 원금과 이자를 더한 금액입니다. 원리금균등이면 월 납입액 × 12, 원금균등이면 첫해 납입액, 만기일시라면 이자에 원금을 산정기간(최대 10년)으로 나눈 금액을 더합니다. 정확한 값은 금융회사의 DSR 산정 내역을 확인하는 것이 가장 좋습니다."}}]}]</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
+
+</head>
+<body data-calc="dsr">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">실속<span class="dot">.</span>계산기</a>
+    <nav class="nav" aria-label="주요 계산기"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 금융</nav>
+    <h1>DSR 대출한도 계산기</h1>
+    <p class="summary">연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.</p>
+  </div>
+
+  <div class="layout">
+    <form class="panel sticky" id="calc-form" autocomplete="off">
+      <div class="field">
+  <label for="f-annualIncome">연소득</label>
+  <div class="input-row"><input type="number" id="f-annualIncome" name="annualIncome" value="60000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="annualIncome"></div>
+  <div class="hint">증빙소득 기준입니다. 배우자 소득을 합치면 배우자 명의 대출도 함께 넣어야 합니다.</div>
+</div>
+<div class="field">
+  <label for="f-existingAnnualRepayment">기존 대출 연간 원리금 상환액</label>
+  <div class="input-row"><input type="number" id="f-existingAnnualRepayment" name="existingAnnualRepayment" value="12000000" min="0" step="1000000" inputmode="decimal"><span class="unit">원</span></div>
+  <div class="readout" data-readout="existingAnnualRepayment"></div>
+  <div class="hint">주담대·신용대출·카드론 등 모든 가계대출의 1년 원리금 합계입니다. 이자만 내는 대출도 DSR은 원금을 나눠 잡습니다.</div>
+</div>
+<div class="field">
+  <label for="f-annualRate">신규 대출 금리</label>
+  <div class="input-row"><input type="number" id="f-annualRate" name="annualRate" value="4.5" min="0" max="30" step="0.1" inputmode="decimal"><span class="unit">%</span></div>
+  
+  <div class="hint">실제 적용 금리입니다. 스트레스 금리는 심사할 때만 더하고 실제 금리에는 붙지 않습니다.</div>
+</div>
+<div class="field">
+  <label for="f-months">대출 기간</label>
+  <div class="input-row"><input type="number" id="f-months" name="months" value="360" min="1" max="600" step="12" inputmode="decimal"><span class="unit">개월</span></div>
+  
+  <div class="hint">30년이면 360개월입니다.</div>
+</div>
+<div class="field">
+  <label for="f-method">상환 방식</label>
+  <select id="f-method" name="method"><option value="equal-payment" selected>원리금균등 — 매달 같은 금액</option><option value="equal-principal">원금균등 — 처음에 많이, 갈수록 적게</option></select>
+  
+</div>
+<div class="field">
+  <label for="f-sector">금융권</label>
+  <select id="f-sector" name="sector"><option value="bank" selected>은행권 — DSR 40%</option><option value="nonbank">2금융권 — DSR 50%</option></select>
+  
+</div>
+<div class="field">
+  <label for="f-loanType">신규 대출 종류</label>
+  <select id="f-loanType" name="loanType"><option value="mortgage" selected>주택담보대출</option><option value="credit">신용대출</option><option value="other">기타 대출</option></select>
+  
+</div>
+<div class="field">
+  <label for="f-region">주택 소재지</label>
+  <select id="f-region" name="region"><option value="metro" selected>수도권·규제지역 — 스트레스 3.0%p</option><option value="local">지방 — 스트레스 0.75%p</option></select>
+  <div class="hint">지방 주담대는 2026년 12월 31일까지 2단계(1.5%p의 50%)가 적용됩니다.</div>
+</div>
+<div class="field check">
+  <input type="checkbox" id="f-stress" name="stress" checked>
+  <div><label for="f-stress">스트레스 DSR 적용</label>
+  <div class="hint">끄면 스트레스 금리 없이 계산합니다. 2025년 7월부터 전 업권 가계대출에 적용됩니다.</div></div>
+</div>
+      <noscript><div class="hint" style="margin-top:12px">JavaScript 가 꺼져 있어 값을 바꿔도 다시 계산되지 않습니다. 아래는 기본값 기준 결과입니다.</div></noscript>
+    </form>
+
+    <div>
+      <div id="result"><div class="headline"><div class="stat primary"><div class="k">최대 대출 가능액</div><div class="v">143,010,000원</div></div><div class="stat"><div class="k">월 상환액 (실제 금리)</div><div class="v">724,611원</div></div><div class="stat"><div class="k">DSR (실제 금리 기준)</div><div class="v">34.49%</div></div><div class="stat"><div class="k">적용 DSR 한도</div><div class="v">40%</div></div></div>
+<figure class="breakdown">
+  <figcaption>연소득의 40% 안에서 갚을 수 있는 돈</figcaption>
+  <div class="bar" role="img" aria-label="기존 대출 연 원리금 12,000,000원, 신규 대출 연 원리금 12,000,000원"><span class="seg s1" style="flex:50 1 0" title="기존 대출 연 원리금 12,000,000원"></span><span class="seg s2" style="flex:50 1 0" title="신규 대출 연 원리금 12,000,000원"></span></div>
+  <ul class="legend"><li>
+  <span class="dot s1" aria-hidden="true"></span>
+  <span class="lg-label">기존 대출 연 원리금</span>
+  <span class="lg-val">12,000,000원</span>
+  <span class="lg-pct">50.0%</span>
+</li><li>
+  <span class="dot s2" aria-hidden="true"></span>
+  <span class="lg-label">신규 대출 연 원리금</span>
+  <span class="lg-val">12,000,000원</span>
+  <span class="lg-pct">50.0%</span>
+</li></ul>
+</figure>
+<h2 class="sec">계산 과정</h2>
+<p class="sec-note">각 줄이 어떤 식으로 나왔는지, 무엇에 근거했는지 그대로 적었습니다.</p>
+<div class="steps-wrap"><table class="steps"><tbody>
+<tr class="">
+  <td>
+    <span class="lbl">DSR 한도</span>
+    <span class="formula">은행권 차주단위 DSR 40%</span>
+    
+    <a class="src" href="https://www.law.go.kr/법령/은행업감독규정" target="_blank" rel="noopener nofollow">📄 은행업감독규정 별표 6(DSR 40%) · 2026년 하반기</a>
+  </td>
+  <td class="val">40%</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">연간 상환 여력</span>
+    <span class="formula">연소득 60,000,000원 × 40%</span>
+    
+    
+  </td>
+  <td class="val">24,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">기존 대출 연 원리금</span>
+    <span class="formula">보유한 모든 가계대출의 1년 원리금 합계</span>
+    
+    
+  </td>
+  <td class="val">12,000,000원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">신규 대출에 쓸 수 있는 연 원리금</span>
+    <span class="formula">연간 상환 여력 24,000,000원 − 기존 대출 12,000,000원</span>
+    
+    
+  </td>
+  <td class="val">12,000,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">스트레스 금리</span>
+    <span class="formula">수도권·규제지역 주담대 3.0%p</span>
+    
+    <a class="src" href="https://better.fsc.go.kr/fsc_new/file/displayFile.do?filePath=%2F2026%2F06%2F30&amp;orgFileName=260701_3%EB%8B%A8%EA%B3%84+%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%8A%A4DSR+%ED%96%89%EC%A0%95%EC%A7%80%EB%8F%84+%EB%B3%80%EA%B2%BD%EC%8B%9C%ED%96%89.pdf&amp;sysFileName=b80d2de1d3c34b3ea4ad057ec48aa7fc.pdf" target="_blank" rel="noopener nofollow">📄 금융위원회 2026년 하반기 3단계 스트레스 DSR 행정지도 · 2026.7.1~12.31</a>
+  </td>
+  <td class="val">3%</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">한도 산정 금리</span>
+    <span class="formula">실제 금리 4.5% + 스트레스 3%</span>
+    
+    
+  </td>
+  <td class="val">7.5%</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">최대 대출 가능액 (원리금균등)</span>
+    <span class="formula">월 1,000,000원을 360개월 원리금균등으로 갚는 원금</span>
+    <span class="note">만원 단위로 내려 잡았습니다.</span>
+    
+  </td>
+  <td class="val">143,010,000원</td>
+</tr>
+<tr class="">
+  <td>
+    <span class="lbl">월 상환액 (실제 금리)</span>
+    <span class="formula">주택담보대출 143,010,000원 · 4.5% · 360개월 · 원리금균등</span>
+    
+    
+  </td>
+  <td class="val">724,611원</td>
+</tr>
+<tr class="hl">
+  <td>
+    <span class="lbl">DSR (실제 금리 기준)</span>
+    <span class="formula">(기존 12,000,000원 + 신규 8,695,328원) ÷ 연소득 60,000,000원</span>
+    
+    
+  </td>
+  <td class="val">34.49%</td>
+</tr>
+</tbody></table></div>
+<details class="sched" open><summary>금리별 최대 대출 한도 (같은 조건)</summary><div class="scroll"><table><thead><tr><th>금리</th><th>최대 대출</th><th>월 상환액 (실제 금리)</th></tr></thead><tbody><tr><td>3.5%</td><td>158,210,000</td><td>710,434</td></tr><tr><td>4.0%</td><td>150,300,000</td><td>717,555</td></tr><tr><td>4.5%</td><td>143,010,000</td><td>724,611</td></tr><tr><td>5.0%</td><td>136,280,000</td><td>731,581</td></tr><tr><td>5.5%</td><td>130,050,000</td><td>738,410</td></tr></tbody></table></div></details>
+<ul class="notes"><li>DSR 규제는 <strong>총대출액이 1억원을 초과</strong>하는 차주에게 적용됩니다(신청 금액 포함, 마이너스통장은 한도 기준). 계산 결과가 1억원 이하라면 DSR이 아니라 LTV·총부채한도·주택가격별 한도가 먼저 걸릴 수 있습니다.</li><li>주택담보대출은 LTV(담보가치 대비)와 주택가격별 한도(예: 15억원 이하 주택 6억원)가 별도로 적용됩니다. DSR은 그중 하나의 기준일 뿐입니다.</li><li>스트레스 금리는 <strong>한도 심사에만</strong> 쓰고 실제 대출금리에는 더하지 않습니다.</li><li>변동금리 100% 적용을 가정했습니다. 5년 이상 고정금리는 스트레스 적용비율이 0%, 혼합형·주기형은 고정 비중에 따라 20~80%로 낮아집니다.</li><li>신용대출은 총 잔액이 1억원을 초과할 때만 스트레스 금리가 붙고, DSR 원금은 일시상환이면 5년, 분할상환이면 약정만기(최장 10년)로 나눠 잡습니다. 이 계산기는 신규 대출을 분할상환으로 봅니다.</li><li>전세자금대출은 원금이 DSR에서 빠지고 이자만 반영됩니다. 카드론·마이너스통장 등 기존 부채의 산정 방식은 금융회사 심사와 다를 수 있습니다.</li></ul></div>
+
+      <div class="sources-box">
+  <h2>이 계산에 쓴 근거</h2>
+  <ul>
+    <li><a href="https://www.law.go.kr/법령/은행업감독규정" target="_blank" rel="noopener nofollow">은행업감독규정 별표 6(DSR 40%)</a> <span class="asof">(2026년 하반기)</span></li>
+    <li><a href="https://better.fsc.go.kr/fsc_new/file/displayFile.do?filePath=%2F2026%2F06%2F30&amp;orgFileName=260701_3%EB%8B%A8%EA%B3%84+%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%8A%A4DSR+%ED%96%89%EC%A0%95%EC%A7%80%EB%8F%84+%EB%B3%80%EA%B2%BD%EC%8B%9C%ED%96%89.pdf&amp;sysFileName=b80d2de1d3c34b3ea4ad057ec48aa7fc.pdf" target="_blank" rel="noopener nofollow">금융위원회 2026년 하반기 3단계 스트레스 DSR 행정지도</a> <span class="asof">(2026.7.1~12.31)</span></li>
+  </ul>
+</div>
+
+      <h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>DSR 40%면 연봉의 40%까지 빌릴 수 있다는 뜻인가요?</summary><div class="a">아니요. <b>1년에 갚는 원리금</b>이 연소득의 40%를 넘지 않는다는 뜻입니다. 연봉 6,000만원이면 연 원리금 2,400만원이 한도이고, 이를 30년 원리금균등으로 나누면 대출 원금은 금리에 따라 달라집니다. 금리가 높을수록 같은 원리금으로 빌릴 수 있는 원금은 줄어듭니다.</div></details>
+<details><summary>은행 40%, 2금융권 50%가 맞나요?</summary><div class="a">네. 2026년 하반기 기준 은행권 차주단위 DSR은 40%, 저축은행·보험·여전·상호금융 등 2금융권은 50%입니다. 총대출액 1억원 초과 차주에게 적용됩니다.</div></details>
+<details><summary>스트레스 DSR은 왜 붙나요?</summary><div class="a">금리가 오르면 상환 부담이 커지는데, 대출 심사 때 현재 금리만 보면 한도가 지나치게 커집니다. 그래서 심사에서만 금리를 더 얹어(스트레스 금리) 미래 금리 상승을 반영합니다. 실제로 내는 금리에는 붙지 않습니다.</div></details>
+<details><summary>계산한 한도보다 은행에서 적게 나옵니다.</summary><div class="a">DSR 외에 LTV, 주택가격별 대출 한도, 신용대출 산정만기, 기존 대출의 실제 약정 조건, 금융회사 내부 기준이 함께 적용되기 때문입니다. 특히 수도권 주담대는 스트레스 금리 3.0%p와 LTV가 동시에 걸립니다.</div></details>
+<details><summary>기존 대출 연 원리금은 어떻게 넣나요?</summary><div class="a">각 대출의 1년치 원금과 이자를 더한 금액입니다. 원리금균등이면 월 납입액 × 12, 원금균등이면 첫해 납입액, 만기일시라면 이자에 원금을 산정기간(최대 10년)으로 나눈 금액을 더합니다. 정확한 값은 금융회사의 DSR 산정 내역을 확인하는 것이 가장 좋습니다.</div></details>
+</div>
+
+      <h2 class="sec">함께 보면 좋은 계산기</h2><div class="related"><a href="../loan/">대출 이자 계산기</a><a href="../jeonse/">전월세 전환 계산기</a><a href="../transfer-tax/">부동산 양도소득세 계산기</a></div>
+
+      <p class="disclaimer">이 계산기는 2026년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. 실속계산기는 개인이 운영하는 독립 서비스이며, 계산 결과는 세무·법률 자문이 아닙니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-12-07</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="../privacy/">개인정보처리방침</a>
+      <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>실속계산기는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>
