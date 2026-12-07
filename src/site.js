@@ -63,7 +63,7 @@ export const SITE = {
    */
   verification: {
     google: '',
-    naver: '',
+    naver: '7f581fbb85ee2e4ec38d14ebd750bd2da44102f3',
     bing: '',
   },
 
