@@ -50,9 +50,11 @@ def manifest() -> dict:
     """src/site.js 에서 사이트 정보와 계산기 목록을 JSON 으로 받아온다."""
     script = """
       const { SITE, CALCULATORS } = await import('./src/site.js');
+      const { GUIDES } = await import('./src/guides.js');
       console.log(JSON.stringify({
         site: { name: SITE.name, tagline: SITE.tagline, domain: SITE.domain, baseUrl: SITE.baseUrl, year: SITE.year },
         calcs: CALCULATORS.map((c) => ({ slug: c.slug, h1: c.h1, summary: c.summary })),
+        guides: GUIDES.map((g) => ({ slug: g.slug, h1: g.h1, summary: g.summary })),
       }));
     """
     out = subprocess.run(
@@ -225,6 +227,15 @@ def main() -> None:
             "subtitle": "4대보험·최저임금·소득세·실업급여 요율을 출처와 함께 모았습니다.",
             "badge": "자료",
         },
+        *[
+            {
+                "slug": g["slug"],
+                "title": g["h1"],
+                "subtitle": g["summary"],
+                "badge": "가이드",
+            }
+            for g in data["guides"]
+        ],
     ]
 
     only = set(sys.argv[1:])

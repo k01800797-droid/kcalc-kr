@@ -18,9 +18,11 @@ import { mkdir, writeFile, cp, rm, readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 import { SITE, CALCULATORS, byCategory, bySlug, SEASONS, MOST_SEARCHED } from './src/site.js';
 import { layout } from './src/templates/layout.js';
+import { GUIDES, byGuideSlug, readingMinutes } from './src/guides.js';
 import { renderResult } from './src/lib/render.js';
 import { comma } from './src/lib/money.js';
 import { computeSalary } from './src/calcs/salary.js';
@@ -470,6 +472,17 @@ function homePage() {
   </section>
 
   <section class="cat">
+    <h2>실속 가이드 — 계산 전에 읽으면 좋은 글</h2>
+    <div class="grid">
+      ${GUIDES.map(
+        (g) =>
+          `<a class="card guide-card" href="guides/${g.slug}/"><h3>${esc(g.h1)}</h3><p>${esc(g.summary)}</p><span class="meta">읽는 시간 약 ${readingMinutes(g)}분</span></a>`,
+      ).join('\n      ')}
+    </div>
+    <p class="sec-note" style="margin-top:12px"><a href="guides/">가이드 전체 보기 →</a></p>
+  </section>
+
+  <section class="cat">
     <h2>${SITE.year}년에 바뀐 것</h2>
     <ul class="notes">
       <li><strong>국민연금 9% → 9.5%</strong> — 1998년 이후 처음 올랐습니다. 근로자 부담은 4.5%에서 4.75%로 늘었습니다.</li>
@@ -874,6 +887,189 @@ function ratesPage() {
 }
 
 /**
+ * 실속 가이드 — 계산기 앞뒤에 오는 정보 글.
+ *
+ * 계산기 페이지와 같은 레이아웃·애드센스 스니펫·GA4·OG 카드를 쓴다. 다른 점은
+ * 본문이 데이터(guides.js)에서 오고, 구조화 데이터가 WebApplication 이 아니라
+ * Article 이라는 것뿐이다.
+ */
+const EXTRA_PAGE_LABELS = {
+  'salary-table': '연봉별 실수령액표',
+  rates: '2026년 요율 총정리',
+  about: '계산 근거와 한계',
+};
+
+/** 가이드에서 계산기로 이어지는 링크 이름. bySlug 에 없는 자료 페이지는 따로 적는다. */
+function relatedLabel(slug) {
+  return bySlug[slug]?.h1 ?? EXTRA_PAGE_LABELS[slug] ?? slug;
+}
+
+function guidesIndexPage() {
+  const cards = GUIDES.map(
+    (g) => `<a class="card guide-card" href="${g.slug}/">
+  <span class="tag">${esc(g.category)}</span>
+  <h3>${esc(g.h1)}</h3>
+  <p>${esc(g.summary)}</p>
+  <span class="meta">${esc(g.updated)} · 읽는 시간 약 ${readingMinutes(g)}분</span>
+</a>`,
+  ).join('\n    ');
+
+  const body = `
+<div class="wrap">
+  <div class="guide-hero">
+    <div class="stamp">${SITE.year}년 기준 · ${SITE.updated} 확인</div>
+    <h1>실속 가이드</h1>
+    <p>계산기를 쓰기 전에 알아두면 좋은 것들을 정리했습니다. 표와 예시 숫자는 모두 이 사이트의 계산기와 같은 코드로 뽑아, 글과 계산 결과가 어긋나지 않습니다.</p>
+    <p class="guide-meta"><span>총 ${GUIDES.length}편</span><span>법령·요율 기준일 ${SITE.updated}</span></p>
+  </div>
+
+  <section class="guide-index">
+    <div class="grid">
+    ${cards}
+    </div>
+  </section>
+
+  <section class="cat">
+    <h2>가이드에서 자주 찾는 계산기</h2>
+    <div class="related">
+      <a href="../salary/">연봉 실수령액</a>
+      <a href="../year-end/">연말정산 환급금</a>
+      <a href="../pension-tax/">연금저축·IRP 세액공제</a>
+      <a href="../dividend/">배당금·금융소득종합과세</a>
+      <a href="../overseas-stock-tax/">해외주식 양도소득세</a>
+      <a href="../salary-table/">연봉별 실수령액표</a>
+    </div>
+  </section>
+</div>`;
+
+  return layout({
+    title: `실속 가이드 — 연봉·연말정산·배당 세금 이야기 | ${SITE.name}`,
+    description:
+      '연봉 실수령액 표, 연말정산 환급금 체크리스트, 배당소득세와 금융소득종합과세까지. 계산기와 같은 코드로 검산한 표와 예시로 정리한 실속 가이드입니다.',
+    path: 'guides',
+    body,
+    ogSlug: 'default',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '실속 가이드',
+        url: `${SITE.baseUrl}/guides/`,
+        inLanguage: 'ko-KR',
+        description: '연봉 실수령액·연말정산·배당소득세를 표와 예시로 정리한 정보 글 모음',
+        isPartOf: { '@type': 'WebSite', name: SITE.name, url: `${SITE.baseUrl}/` },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        itemListElement: GUIDES.map((g, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: g.h1,
+          url: `${SITE.baseUrl}/guides/${g.slug}/`,
+        })),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: `${SITE.baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '실속 가이드', item: `${SITE.baseUrl}/guides/` },
+        ],
+      },
+    ],
+  });
+}
+
+function guidePage(g) {
+  const index = GUIDES.findIndex((x) => x.slug === g.slug);
+  const prev = index > 0 ? GUIDES[index - 1] : null;
+  const next = index < GUIDES.length - 1 ? GUIDES[index + 1] : null;
+  const url = `${SITE.baseUrl}/guides/${g.slug}/`;
+  const minutes = readingMinutes(g);
+
+  const related = g.related
+    .map((slug) => `<a href="../../${slug}/">${esc(relatedLabel(slug))}</a>`)
+    .join('');
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: g.h1,
+      description: g.description,
+      url,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      datePublished: g.published ?? g.updated,
+      dateModified: g.updated,
+      inLanguage: 'ko-KR',
+      articleSection: g.category,
+      keywords: g.keywords.join(', '),
+      image: `${SITE.baseUrl}/og/${g.slug}.png`,
+      author: { '@type': 'Organization', name: SITE.name, url: `${SITE.baseUrl}/` },
+      publisher: { '@type': 'Organization', name: SITE.name, url: `${SITE.baseUrl}/` },
+      isAccessibleForFree: true,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '홈', item: `${SITE.baseUrl}/` },
+        { '@type': 'ListItem', position: 2, name: '실속 가이드', item: `${SITE.baseUrl}/guides/` },
+        { '@type': 'ListItem', position: 3, name: g.h1, item: url },
+      ],
+    },
+  ];
+
+  if (g.faq?.length) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: g.faq.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/<[^>]+>/g, '') },
+      })),
+    });
+  }
+
+  const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">실속 가이드</a> › ${esc(g.category)}</nav>
+    <h1>${esc(g.h1)}</h1>
+    <p class="summary">${esc(g.description)}</p>
+    <p class="guide-meta"><span>${esc(g.category)}</span><span>${esc(g.updated)} 발행</span><span>읽는 시간 약 ${minutes}분</span><span>${SITE.year}년 기준</span></p>
+  </div>
+
+  <article class="article">
+${g.body()}
+
+${renderFaq(g.faq)}
+
+    <p class="disclaimer">이 글의 세율·한도는 ${SITE.year}년 제도 기준이며 ${esc(SITE.updated)}에 확인했습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 개인의 공제·소득 구성에 따라 실제 금액은 달라질 수 있으니 신고 전에는 국세청 홈택스나 세무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+
+    <h2 class="sec">이 글에서 쓰는 계산기</h2>
+    <div class="related">${related}<a href="../">가이드 전체</a></div>
+
+    <nav class="guide-nav" aria-label="가이드 이동">
+      <a href="../">← 가이드 목록</a>
+      ${next ? `<a href="../${next.slug}/">${esc(next.h1)} →</a>` : prev ? `<a href="../${prev.slug}/">← ${esc(prev.h1)}</a>` : ''}
+    </nav>
+  </article>
+</div>`;
+
+  return layout({
+    title: g.title,
+    description: g.description,
+    path: `guides/${g.slug}`,
+    body,
+    jsonLd,
+    ogSlug: g.slug,
+  });
+}
+
+/**
  * 개인정보처리방침.
  *
  * 필요한 이유가 두 가지다. ① 계산기에 넣는 값이 서버로 가지 않는다는 사실을 이용자가 확인할 수 있어야 한다.
@@ -955,6 +1151,8 @@ function sitemap() {
     ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}`),
     'salary-table',
     'rates',
+    'guides',
+    ...GUIDES.map((g) => `guides/${g.slug}`),
     'about',
     'privacy',
     'license',
@@ -986,6 +1184,7 @@ ${SITE.description}
 - 소스코드: ${SITE.repo}
 - 계산 근거와 한계: ${SITE.baseUrl}/about/
 - 개인정보처리방침: ${SITE.baseUrl}/privacy/
+- 실속 가이드(정보 글): ${SITE.baseUrl}/guides/
 
 ## 이 사이트의 특징
 
@@ -1014,6 +1213,10 @@ ${SITE.description}
 
 **주의:** 국민연금 기준소득월액 상·하한액은 매년 7월 1일에 갱신됩니다. 2026년 7월 1일부터 상한 659만원 / 하한 41만원이 적용되며,
 그 이전 값(상한 637만원 / 하한 40만원)을 쓰는 자료는 2026년 6월 30일까지의 기준입니다.
+
+## 실속 가이드 (정보 글)
+
+${GUIDES.map((g) => `- ${g.h1}: ${SITE.baseUrl}/guides/${g.slug}/\n  ${g.description}`).join('\n')}
 
 ## 계산기 목록
 
@@ -1063,9 +1266,32 @@ async function write(relPath, content) {
   await writeFile(full, content, 'utf8');
 }
 
+/**
+ * 배포물의 캐시 무력화 키. 날짜가 아니라 내용 해시를 쓴다.
+ *
+ * Cloudflare Pages 는 .js/.css 를 4시간 캐시한다. 같은 날 여러 번 배포하면
+ * ?v=2026-12-07 이 그대로라 브라우저와 CDN 이 옛 파일을 계속 준다(2026-12-07 DSR 배포 때 실제로
+ * "does not provide an export named" 오류가 났다). 소스 내용이 바뀔 때만 값이 바뀌므로,
+ * 바뀌지 않은 배포에서는 캐시를 그대로 쓰고 바뀐 배포에서는 반드시 새 URL 로 받는다.
+ */
+async function hashAssets() {
+  const files = ['src/assets/app.js', 'src/assets/style.css'];
+  for (const dir of ['calcs', 'lib', 'data']) {
+    for (const name of (await readdir(join(ROOT, 'src', dir))).sort()) {
+      if (name.endsWith('.js')) files.push(`src/${dir}/${name}`);
+    }
+  }
+  const h = createHash('sha256');
+  for (const f of files) h.update(f).update(await readFile(join(ROOT, f)));
+  return h.digest('hex').slice(0, 10);
+}
+
 async function main() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
+
+  // 페이지를 그리기 전에 정해야 layout 이 링크에 붙인다.
+  SITE.assetVersion = await hashAssets();
 
   // 페이지
   await write('index.html', homePage());
@@ -1074,6 +1300,10 @@ async function main() {
   }
   for (const company of BONUS_COMPANIES) {
     await write(`bonus/${company.slug}/index.html`, companyBonusPage(company));
+  }
+  await write('guides/index.html', guidesIndexPage());
+  for (const guide of GUIDES) {
+    await write(`guides/${guide.slug}/index.html`, guidePage(guide));
   }
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
@@ -1104,11 +1334,11 @@ async function main() {
         const out = src
           .replace(
             /(from\s+['"])(\.{1,2}\/[^'"]+\.js)(['"])/g,
-            `$1$2?v=${SITE.updated}$3`,
+            `$1$2?v=${SITE.assetVersion}$3`,
           )
           .replace(
             /(import\(\s*['"])(\.{1,2}\/[^'"]+\.js)(['"]\s*\))/g,
-            `$1$2?v=${SITE.updated}$3`,
+            `$1$2?v=${SITE.assetVersion}$3`,
           );
         if (out !== src) await writeFile(path, out);
       }
@@ -1121,7 +1351,7 @@ async function main() {
   const appSrc = await readFile(appPath, 'utf8');
   await writeFile(
     appPath,
-    appSrc.replace(/import\(`\.\/calcs\/\$\{slug\}\.js`\)/g, `import(\`./calcs/\${slug}.js?v=${SITE.updated}\`)`),
+    appSrc.replace(/import\(`\.\/calcs\/\$\{slug\}\.js`\)/g, `import(\`./calcs/\${slug}.js?v=${SITE.assetVersion}\`)`),
   );
   await cp(join(ROOT, 'src/assets/style.css'), join(OUT, 'style.css'));
 
@@ -1165,9 +1395,10 @@ async function main() {
   // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
   if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);
 
-  const pages = CALCULATORS.length + 4;
+  const pages = CALCULATORS.length + 4 + GUIDES.length + 1;
   console.log(`✓ ${pages}개 페이지 생성 완료 → docs/`);
-  console.log(`  계산기 ${CALCULATORS.length}종 · sitemap.xml · llms.txt · robots.txt`);
+  console.log(`  계산기 ${CALCULATORS.length}종 · 가이드 ${GUIDES.length}편 · sitemap.xml · llms.txt · robots.txt`);
+  console.log(`  assetVersion=${SITE.assetVersion}`);
 }
 
 main().catch((err) => {

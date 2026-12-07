@@ -1,4 +1,4 @@
-import { comma } from '../lib/money.js?v=2026-12-07';
+import { comma } from '../lib/money.js?v=204412d2dc';
 
 /**
  * 할인율 계산. 법령이 아니라 산술이라 근거 링크가 없다.

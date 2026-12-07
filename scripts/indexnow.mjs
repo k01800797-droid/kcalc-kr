@@ -9,6 +9,7 @@
  * 사용: node scripts/indexnow.mjs [--dry]
  */
 import { SITE, CALCULATORS } from '../src/site.js';
+import { GUIDES } from '../src/guides.js';
 
 const dry = process.argv.includes('--dry');
 
@@ -17,6 +18,8 @@ const urlList = [
   ...CALCULATORS.map((c) => `${SITE.baseUrl}/${c.slug}/`),
   `${SITE.baseUrl}/salary-table/`,
   `${SITE.baseUrl}/rates/`,
+  `${SITE.baseUrl}/guides/`,
+  ...GUIDES.map((g) => `${SITE.baseUrl}/guides/${g.slug}/`),
   `${SITE.baseUrl}/about/`,
 ];
 

@@ -432,6 +432,56 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
   details.adv > .adv-body > .field:first-child { margin-top: 15px; }
 }
 
+/* ---------- 실속 가이드 (정보 글) ---------- */
+.guide-hero { padding: 44px 0 14px; border-bottom: 1px solid var(--line); }
+.guide-hero h1 { font-size: clamp(26px, 4.6vw, 36px); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.02em; }
+.guide-hero p { color: var(--fg-muted); font-size: 16.5px; max-width: 68ch; margin: 0 0 10px; }
+.guide-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--fg-faint); margin: 12px 0 0; }
+.guide-meta span { position: relative; }
+.guide-meta span + span::before { content: '·'; margin-right: 12px; color: var(--line-strong); }
+.guide-index { padding: 26px 0 8px; }
+.guide-card { gap: 8px; }
+.guide-card h3 { margin: 0; }
+.guide-card p { margin: 0; }
+.guide-card .meta { margin-top: auto; font-size: 12.5px; color: var(--fg-faint); }
+.guide-card .tag { align-self: flex-start; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+
+.article { padding: 26px 0 60px; }
+.article .lead { font-size: 17px; color: var(--fg-muted); line-height: 1.8; }
+.article h2 { font-size: 20px; margin: 40px 0 12px; letter-spacing: -0.01em; line-height: 1.4; }
+.article h2:first-child { margin-top: 0; }
+.article h3 { font-size: 16px; margin: 26px 0 8px; }
+.article p { margin: 0 0 14px; line-height: 1.8; }
+.article ul, .article ol { margin: 0 0 16px; padding-left: 22px; line-height: 1.8; }
+.article li { margin: 6px 0; }
+.article .notes { padding-left: 0; }
+.article .table-note { font-size: 12.5px; color: var(--fg-faint); margin: -6px 0 20px; line-height: 1.65; }
+.article .steps th { font-size: 13px; font-weight: 600; color: var(--fg-muted); }
+.article .steps td.note { display: table-cell; text-align: left; margin: 0; font-size: 12.5px; color: var(--fg-faint); line-height: 1.55; }
+
+.toc { margin: 24px 0 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-soft); }
+.toc strong { display: block; font-size: 13px; color: var(--fg-muted); margin-bottom: 8px; }
+.toc ol { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.9; }
+.toc a { color: var(--fg); }
+.toc a:hover { color: var(--accent); }
+
+.callout { margin: 22px 0; padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius) var(--radius) 0; }
+.callout strong { display: block; margin-bottom: 6px; }
+.callout p { margin: 0; font-size: 14.5px; line-height: 1.7; }
+
+.article .checklist { counter-reset: step; list-style: none; padding: 0; margin: 18px 0 22px; }
+.checklist li { position: relative; padding: 14px 16px 14px 46px; border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 10px; background: var(--bg-raise); }
+.checklist li::before { counter-increment: step; content: counter(step); position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.checklist li strong { display: block; margin-bottom: 4px; font-size: 15px; }
+.checklist li p { margin: 0; font-size: 14px; color: var(--fg-muted); line-height: 1.7; }
+
+.guide-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 30px 0 14px; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-soft); }
+.guide-cta strong { display: block; margin-bottom: 4px; }
+.guide-cta p { margin: 0; font-size: 14px; color: var(--fg-muted); }
+.guide-cta .btn { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.guide-cta .btn:hover { text-decoration: none; filter: brightness(1.06); }
+.guide-nav { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; }
+
 /* ---------- 모바일: 입력은 촘촘하게, 결과는 위로 ---------- */
 @media (max-width: 640px) {
   /* 좁은 화면에서는 로고와 메뉴를 위아래 두 줄로 나눈다.
@@ -482,6 +532,19 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
   details.sched summary { padding: 11px 12px; font-size: 13.5px; }
   details.sched table { font-size: 12.5px; }
   details.sched th, details.sched td { padding: 7px 9px; }
+
+  /* 가이드 글 — 본문 폭을 살리고 표·문단 여백을 줄여 스크롤을 줄인다 */
+  .guide-hero { padding: 28px 0 10px; }
+  .guide-hero p { font-size: 15px; }
+  .article { padding: 18px 0 44px; }
+  .article .lead { font-size: 16px; }
+  .article h2 { font-size: 18px; margin: 30px 0 10px; }
+  .article p { font-size: 15.5px; }
+  .article ul, .article ol { font-size: 15.5px; }
+  .checklist li { padding: 12px 13px 12px 42px; }
+  .checklist li strong { font-size: 14.5px; }
+  .guide-cta { flex-direction: column; align-items: flex-start; }
+  .guide-cta .btn { width: 100%; text-align: center; }
 }
 
 /* 라이선스 전문 — 고지 문구는 줄바꿈을 그대로 보여줘야 한다 */

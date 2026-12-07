@@ -2,7 +2,7 @@
  * 결과 렌더링. 빌드 시점(정적 HTML)과 브라우저(입력 변경 시 갱신)가 이 코드를 함께 쓴다.
  * 그래서 "검색엔진이 보는 화면"과 "사람이 조작한 화면"이 구조적으로 어긋날 수 없다.
  */
-import { comma, percent } from './money.js?v=2026-12-07';
+import { comma, percent } from './money.js?v=204412d2dc';
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

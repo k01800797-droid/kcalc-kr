@@ -1,5 +1,5 @@
-import { computeSalary } from './salary.js?v=2026-12-07';
-import { comma } from '../lib/money.js?v=2026-12-07';
+import { computeSalary } from './salary.js?v=204412d2dc';
+import { comma } from '../lib/money.js?v=204412d2dc';
 
 /** 탐색 단위 — 연봉 1만원 */
 const STEP = 10_000;

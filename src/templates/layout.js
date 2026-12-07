@@ -49,10 +49,15 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
   // OG 이미지는 절대 URL 이어야 한다 (SNS 크롤러는 상대경로를 해석하지 않는다).
   const ogImage = `${SITE.baseUrl}/og/${ogSlug ?? calcSlug ?? (path || 'default')}.png`;
 
+  // 캐시 쿼리는 날짜가 아니라 파일 내용 해시를 쓴다. 같은 날 여러 번 배포해도
+  // (2026-12-07 실제로 3번 배포) 브라우저·CDN 이 옛 CSS/JS 를 붙들지 않는다.
+  const assetV = SITE.assetVersion ?? SITE.updated;
+
   const nav = [
     ...NAV.map((slug) => bySlug[slug])
       .filter(Boolean)
       .map((c) => `<a href="${rel}${c.slug}/">${esc(c.h1.replace(' 계산기', ''))}</a>`),
+    `<a href="${rel}guides/">실속 가이드</a>`,
     `<a href="${rel}rates/">2026 요율표</a>`,
     `<a href="${rel}about/">근거와 한계</a>`,
   ].join('');
@@ -87,7 +92,7 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231f4fd8"/><text y="72" x="50" text-anchor="middle" font-size="58" font-family="system-ui" fill="white">₩</text></svg>',
   )}">
-<link rel="stylesheet" href="${rel}style.css">
+<link rel="stylesheet" href="${rel}style.css?v=${assetV}">
 ${verificationTags()}
 ${ld}
 ${adsenseTag()}
@@ -117,7 +122,7 @@ ${body}
     <div class="row"><span>계산 엔진: <a href="${SITE.upstream}" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="${rel}license/">라이선스와 출처</a></span></div>
   </div>
 </footer>
-<script type="module" src="${rel}js/app.js?v=${SITE.updated}"></script>
+<script type="module" src="${rel}js/app.js?v=${assetV}"></script>
 </body>
 </html>`;
 }
