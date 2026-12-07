@@ -1,5 +1,5 @@
-import { PENSION_ACCOUNT_CREDIT as LIMIT, PENSION_CREDIT_META, LOCAL_INCOME_TAX_RATE } from '../data/rates.js';
-import { comma, percent } from '../lib/money.js';
+import { PENSION_ACCOUNT_CREDIT as LIMIT, PENSION_CREDIT_META, LOCAL_INCOME_TAX_RATE } from '../data/rates.js?v=2026-12-07';
+import { comma, percent } from '../lib/money.js?v=2026-12-07';
 
 /**
  * 연금계좌 세액공제 (소득세법 제59조의3)

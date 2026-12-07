@@ -14,7 +14,7 @@
  *   "계산기가 있다"는 사실만 남고 인용할 내용이 없다. 기본값 계산 결과와 근거를 정적으로
  *   박아두면 그대로 인용 대상이 된다.
  */
-import { mkdir, writeFile, cp, rm, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, cp, rm, readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1085,6 +1085,42 @@ async function main() {
     await cp(join(ROOT, 'src', dir), join(OUT, 'js', dir), { recursive: true });
   }
   await cp(join(ROOT, 'src/assets/app.js'), join(OUT, 'js/app.js'));
+
+  // ES 모듈 캐시 무력화.
+  //
+  // Cloudflare Pages 는 .js 를 4시간 캐시한다. 계산기 모듈만 새로 배포하면 HTML 은 새것,
+  // rates.js 는 옛것이 와서 "does not provide an export named ..." 로 계산이 멈춘다
+  // (2026-12-07 DSR 배포 때 실제로 재현). 모듈 import 주소에 빌드 날짜를 붙여
+  // 배포마다 새 URL 로 받게 한다. HTML 은 max-age=0 이라 항상 새것을 받는다.
+  async function versionModuleImports(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await versionModuleImports(path);
+      } else if (entry.name.endsWith('.js')) {
+        const src = await readFile(path, 'utf8');
+        const out = src
+          .replace(
+            /(from\s+['"])(\.{1,2}\/[^'"]+\.js)(['"])/g,
+            `$1$2?v=${SITE.updated}$3`,
+          )
+          .replace(
+            /(import\(\s*['"])(\.{1,2}\/[^'"]+\.js)(['"]\s*\))/g,
+            `$1$2?v=${SITE.updated}$3`,
+          );
+        if (out !== src) await writeFile(path, out);
+      }
+    }
+  }
+  await versionModuleImports(join(OUT, 'js'));
+
+  // app.js 의 동적 import(`./calcs/${slug}.js`) 도 같은 이유로 버전을 붙인다.
+  const appPath = join(OUT, 'js/app.js');
+  const appSrc = await readFile(appPath, 'utf8');
+  await writeFile(
+    appPath,
+    appSrc.replace(/import\(`\.\/calcs\/\$\{slug\}\.js`\)/g, `import(\`./calcs/\${slug}.js?v=${SITE.updated}\`)`),
+  );
   await cp(join(ROOT, 'src/assets/style.css'), join(OUT, 'style.css'));
 
   // OG 이미지는 scripts/og.py(Pillow) 또는 scripts/og.mjs(Chrome)가 미리 구워둔 것을 복사한다 — 빌드마다 굽지 않는다.

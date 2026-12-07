@@ -1,6 +1,6 @@
-import { computeSalary } from './salary.js';
-import { NATIONAL_PENSION } from '../data/rates.js';
-import { comma } from '../lib/money.js';
+import { computeSalary } from './salary.js?v=2026-12-07';
+import { NATIONAL_PENSION } from '../data/rates.js?v=2026-12-07';
+import { comma } from '../lib/money.js?v=2026-12-07';
 
 /**
  * 성과급·상여금 실수령액.

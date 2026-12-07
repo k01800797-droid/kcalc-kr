@@ -117,7 +117,7 @@ ${body}
     <div class="row"><span>계산 엔진: <a href="${SITE.upstream}" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="${rel}license/">라이선스와 출처</a></span></div>
   </div>
 </footer>
-<script type="module" src="${rel}js/app.js"></script>
+<script type="module" src="${rel}js/app.js?v=${SITE.updated}"></script>
 </body>
 </html>`;
 }

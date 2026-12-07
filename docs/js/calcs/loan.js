@@ -1,4 +1,4 @@
-import { comma } from '../lib/money.js';
+import { comma } from '../lib/money.js?v=2026-12-07';
 
 export const METHODS = {
   'equal-payment': '원리금균등상환',
