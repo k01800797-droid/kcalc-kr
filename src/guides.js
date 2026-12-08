@@ -14,6 +14,7 @@ import { computeSalary } from './calcs/salary.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { cardDeduction } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
+import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
 const UP = '../../';
@@ -678,10 +679,308 @@ ${dividendWithSalaryTable()}
 `,
 };
 
+/** 해외주식 양도소득세 — 연간 양도차익별 세액. 계산기와 같은 함수로 뽑는다. */
+function overseasTaxTable() {
+  /** 첫 열은 사람이 읽는 단위로 — 1억원부터는 만원 단위가 오히려 읽기 어렵다. */
+  const bigwon = (n) => (n >= 100_000_000 ? `${num(n / 100_000_000)}억원` : manwon(n));
+  const rows = [5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000, 300_000_000].map((gain) => {
+    const r = computeOverseasStockTax({ mode: 'profit', gain });
+    return `<tr><td class="val">${bigwon(gain)}</td><td class="val">${num(r.taxBase)}</td><td class="val">${num(r.incomeTax)}</td><td class="val">${num(r.localTax)}</td><td class="val"><strong>${num(r.total)}</strong></td><td class="val">${pct(r.effectiveRate, 2)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연간 양도차익</th><th>과세표준</th><th>소득세 20%</th><th>지방소득세</th><th>납부할 세액</th><th>차익 대비</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 국내·해외 손익을 합친 연간 양도차익에서 기본공제 250만원을 뺀 금액에 20%를 매기고, 소득세의 10%를 지방소득세로 더했습니다. 외국납부세액공제는 반영하지 않았습니다.</p>`;
+}
+
+/** 매도 3,000만원 한 건 — 세금이 정해지는 순서를 그대로 표로 만든다. */
+function overseasBreakdown() {
+  const v = { mode: 'trade', proceeds: 30_000_000, cost: 20_000_000, fees: 100_000 };
+  const r = computeOverseasStockTax(v);
+  const rows = [
+    ['양도가액 (매도 금액)', r.grossGain + v.cost + v.fees, '실지거래가액 — 매도 결제대금'],
+    ['취득가액 (매수 금액)', -v.cost, '실지거래가액 — 매수 결제대금'],
+    ['필요경비 (수수료)', -v.fees, '증권사 수수료·해외 거래세 등'],
+    ['= 양도차익', r.grossGain, '매도 − 매수 − 필요경비'],
+    ['기본공제', -r.deduction, '국내·해외 합산 연 250만원, 1년에 한 번'],
+    ['= 과세표준', r.taxBase, '250만원을 넘는 부분만 과세'],
+    ['소득세 20%', r.incomeTax, `과세표준 ${num(r.taxBase)} × 20%`],
+    ['+ 지방소득세', r.localTax, `소득세 ${num(r.incomeTax)} × 10%`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>매도 3,000만원 한 건</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, note]) =>
+      `<tr${label.startsWith('=') ? ' class="hl"' : ''}><td>${label}</td><td class="val">${value < 0 ? '-' : ''}${num(Math.abs(value))}</td><td class="note">${note}</td></tr>`,
+  )
+  .join('\n')}
+  <tr class="hl"><td>납부할 세액</td><td class="val">${num(r.total)}</td><td class="note">소득세 + 지방소득세</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 매도금액 3,000만원의 ${pct(r.total / v.proceeds, 2)}만 세금입니다. 22%는 &lsquo;번 돈&rsquo;에 붙는 비율이지 매도금액에 붙는 비율이 아닙니다.</p>`;
+}
+
+/** 손익통산 — 같은 날 합쳐서 신고했을 때와 따로 계산했을 때. */
+function offsetTable() {
+  const cases = [
+    { label: '이익 1,000만원만', gain: 10_000_000 },
+    { label: '이익 1,000만 − 손실 500만', gain: 5_000_000 },
+    { label: '이익 1,200만 − 손실 500만', gain: 7_000_000 },
+    { label: '이익 300만 − 손실 800만', gain: -5_000_000 },
+    { label: '이익 2,000만 − 손실 500만', gain: 15_000_000 },
+  ];
+  const rows = cases.map((c) => {
+    const r = computeOverseasStockTax({ mode: 'profit', gain: c.gain });
+    return `<tr><td>${c.label}</td><td class="val">${c.gain < 0 ? '-' : ''}${num(Math.abs(c.gain))}</td><td class="val">${num(r.taxBase)}</td><td class="val"><strong>${num(r.total)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>한 해 실현손익</th><th>통산 후 양도차익</th><th>과세표준</th><th>납부할 세액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 손실이 이익보다 크면 양도차익이 마이너스가 되어 세액은 0원이지만, 그 손실은 다음 해로 넘어가지 않습니다.</p>`;
+}
+
+/** RIA(국내시장복귀계좌) 50% 공제 — 12월에 매도·결제하는 경우. */
+function riaTable() {
+  const gain = 20_000_000;
+  const rate = 0.5;
+  const none = computeOverseasStockTax({ mode: 'profit', gain });
+  const applied = computeOverseasStockTax({ mode: 'profit', gain: gain - gain * rate });
+  const saving = none.total - applied.total;
+  const rows = [
+    ['일반 계좌에서 매도', 0, none],
+    ['RIA에서 매도 (8~12월, 50% 공제)', gain * rate, applied],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>양도차익 2,000만원을 어디서 팔았나</th><th>공제액</th><th>과세표준</th><th>납부할 세액</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, deducted, r]) =>
+      `<tr><td>${label}</td><td class="val">${num(deducted)}</td><td class="val">${num(r.taxBase)}</td><td class="val"><strong>${num(r.total)}</strong></td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. RIA 공제는 양도소득금액에서 먼저 빼고, 남은 금액에서 다시 기본공제 250만원을 뺍니다. 두 경우의 차액은 ${num(saving)}원입니다. 2026년 1~5월 매도는 100%, 6~7월은 80%, 8~12월은 50%가 적용됩니다.</p>`;
+}
+
+const overseasTaxGuide = {
+  slug: 'overseas-stock-capital-gains-tax-2026',
+  category: '금융·세금',
+  h1: '해외주식 양도소득세 250만원 공제·22% 계산',
+  title: '해외주식 양도소득세 총정리 2026 — 250만원 공제·22% 계산과 12월 31일 전에 할 일',
+  description:
+    '해외주식 양도소득세를 250만원 기본공제와 22%(소득세 20%+지방소득세 2%)로 계산하는 순서, 같은 해에만 되는 손익통산, 이월공제가 없는 이유, 12월 결제일 함정과 RIA 국내시장복귀계좌 50% 공제, 2027년 5월 신고 대상까지 계산 예시로 정리했습니다.',
+  summary:
+    '250만원 공제와 22% 계산 순서, 같은 해에만 되는 손익통산, 12월 결제일 함정과 2026년 한시 RIA 공제까지 실제 금액으로 정리했습니다.',
+  keywords: [
+    '해외주식 양도소득세',
+    '해외주식 양도세 250만원',
+    '미국주식 양도소득세',
+    '해외주식 손익통산',
+    '해외주식 양도세 신고기한',
+    'RIA 국내시장복귀계좌',
+  ],
+  related: ['overseas-stock-tax', 'dividend', 'stock-average', 'transfer-tax'],
+  faq: [
+    {
+      q: '양도차익이 250만원 이하면 신고하지 않아도 되나요?',
+      a: '납부할 세액은 0원이지만, 법 조문은 과세표준이 없거나 결손금액이 있는 경우에도 확정신고 규정이 적용된다고 정하고 있습니다(소득세법 제110조 제2항). 국세청도 해외주식은 양도소득이 발생하면 확정신고 대상이라고 안내합니다. 납부할 세액이 없으면 붙을 가산세도 없지만, 신고해 두는 편이 안전합니다.',
+    },
+    {
+      q: '올해 손실을 내년 이익과 상계할 수 있나요?',
+      a: '할 수 없습니다. 해외주식 양도차손은 같은 해(1월 1일~12월 31일) 안에서만 통산되고 다음 해로 이월되지 않습니다. 기본공제 250만원도 쓰지 못한 부분은 사라집니다. 금융투자소득세 도입 당시 예정됐던 손실 이월공제는 금투세 폐지와 함께 없어졌습니다.',
+    },
+    {
+      q: '3억원이 넘으면 세율이 25%로 오르나요?',
+      a: '해외주식은 아닙니다. 20% 단일세율이고, 지방소득세를 더해 22%입니다. 과세표준 3억원 초과분에 25%를 매기는 누진세율은 국내주식 대주주에게 적용되는 세율입니다. 해외주식은 중소기업이 발행한 주식만 10%입니다.',
+    },
+    {
+      q: '12월 31일에 팔면 올해 거래로 계산되나요?',
+      a: '결제일이 기준입니다. 양도 시기는 대금을 청산한 날로 보기 때문에(소득세법 제98조), 체결일이 12월 31일이어도 결제가 1월로 넘어가면 다음 해 귀속이 됩니다. 미국 주식은 체결 다음 영업일에 결제되므로, 증권사가 공지하는 연내 결제 마지막 매매일을 확인해야 합니다.',
+    },
+    {
+      q: '국내에 상장된 미국 S&P500 ETF도 같은 세금인가요?',
+      a: '아닙니다. 국내 증시에 상장된 ETF를 국내 계좌에서 사고팔면 매매차익이 양도소득세가 아니라 배당소득으로 잡혀 15.4%가 원천징수됩니다. 250만원 공제가 없고, 금융소득 2,000만원을 넘으면 종합과세로 넘어갑니다. 미국 거래소에 상장된 ETF를 직접 사야 이 글의 양도소득세 계산이 적용됩니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">해외주식 양도소득세를 &ldquo;매도금액의 22%&rdquo;로 알고 있는 경우가 많습니다. 실제로는 한 해 동안 <strong>번 만큼</strong>에서 250만원을 빼고, 남은 금액에 22%를 매기는 세금입니다. 그리고 이 계산의 대부분은 <strong>12월 31일</strong>에 닫힙니다. 손익을 합칠 수 있는 기간도, 2026년에만 열린 RIA 공제도, 결제일이 12월 31일을 넘으면 다음 해로 밀립니다. 2026년 12월 8일 기준 법령으로 계산 순서부터 신고까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#order">22%는 &lsquo;번 돈&rsquo;에만 붙는다</a></li>
+    <li><a href="#table">연간 양도차익별 세액</a></li>
+    <li><a href="#offset">손익통산 — 같은 해, 같은 사람 안에서만</a></li>
+    <li><a href="#noloss">이월공제가 없다는 것의 의미</a></li>
+    <li><a href="#december">12월 31일의 함정 — 결제일과 환율</a></li>
+    <li><a href="#ria">RIA 국내시장복귀계좌 (2026년 한시)</a></li>
+    <li><a href="#file">신고 — 250만원 이하도 대상이다</a></li>
+    <li><a href="#checklist">12월과 5월에 할 일</a></li>
+  </ol>
+</nav>
+
+<h2 id="order">1. 22%는 &lsquo;번 돈&rsquo;에만 붙는다</h2>
+<p>계산은 네 단계입니다. ① 판 금액에서 산 금액과 필요경비를 빼서 <strong>양도차익</strong>을 구하고, ② 같은 해 다른 주식의 손익과 합쳐 <strong>양도소득금액</strong>을 만들고, ③ 여기서 <strong>기본공제 250만원</strong>을 빼서 과세표준을 정하고, ④ 20%를 곱한 뒤 소득세의 10%를 <strong>지방소득세</strong>로 더합니다. 20% + 2% = 22%는 이 마지막 단계의 비율입니다.</p>
+${overseasBreakdown()}
+<p>매도 3,000만원 가운데 세금은 162만 8,000원, 매도금액의 ${pct(
+    computeOverseasStockTax({ mode: 'trade', proceeds: 30_000_000, cost: 20_000_000, fees: 100_000 }).total /
+      30_000_000,
+    2,
+  )}입니다. 여기서 눈여겨볼 것은 두 가지입니다. 수수료는 <strong>필요경비로 빼주기</strong> 때문에 영수증을 모아둘 이유가 되고, 기본공제 250만원은 <strong>차익이 없으면 쓰이지 않고 사라진다</strong>는 점입니다.</p>
+<div class="callout">
+  <strong>법이 정한 근거</strong>
+  <p>과세 대상은 소득세법 제94조 제1항 제3호, 필요경비는 제97조·제118조의4, 기본공제 250만원은 제103조, 세율 20%는 제104조·제118조의5, 외국납부세액공제는 제118조의6입니다. 신고·납부는 제110조부터 제112조까지를 준용합니다. 외국납부세액공제는 <strong>산출세액을 한도</strong>로 하므로, 현지에서 낸 세금이 국내 세금보다 많아도 넘는 부분은 돌려받지 못하고 이월되지도 않습니다.</p>
+</div>
+
+<h2 id="table">2. 연간 양도차익별 세액</h2>
+<p>아래 표는 <a href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기</a>와 <strong>같은 코드</strong>로 계산했습니다. 국내·해외 손익을 합친 연간 양도차익에서 250만원을 뺀 금액에 22%를 적용한 결과입니다.</p>
+${overseasTaxTable()}
+<p>표에서 읽을 것은 세 가지입니다.</p>
+<ul class="notes">
+  <li><strong>250만원까지는 세금이 0원입니다.</strong> 차익 200만원이면 과세표준이 없어 납부할 세액도 없습니다. 다만 <strong>신고 대상 여부는 따로</strong>입니다(7번 참고).</li>
+  <li><strong>차익이 커질수록 22%에 가까워집니다.</strong> 고정된 250만원 공제의 비중이 줄어들기 때문입니다. 차익 500만원은 11.00%, 3억원은 21.82%입니다.</li>
+  <li><strong>3억원을 넘어도 25% 구간이 없습니다.</strong> 국내주식 대주주에게 적용되는 과세표준 3억원 초과 25% 누진세율은 해외주식에 적용되지 않습니다. 해외주식은 20% 단일세율이고, 중소기업이 발행한 주식만 10%입니다.</li>
+</ul>
+
+<h2 id="offset">3. 손익통산 — 같은 해, 같은 사람 안에서만</h2>
+<p>양도소득세는 <strong>한 해 동안의 이익과 손실을 합쳐서</strong> 계산합니다. 종목이 달라도, 미국·일본처럼 나라가 달라도, 증권사가 달라도 한 사람의 1월 1일부터 12월 31일까지 손익은 모두 합산됩니다. 2020년 양도분부터는 <strong>과세 대상 국내주식</strong>(상장법인 대주주, 비상장주식, 장외거래)의 손익과도 통산됩니다.</p>
+${offsetTable()}
+<p>같은 1,000만원의 이익이라도 손실 500만원과 합치면 세금이 165만원에서 55만원으로 줄어듭니다. 반대로 <strong>합산되지 않는 손실</strong>도 분명히 있습니다.</p>
+<ul class="notes">
+  <li><strong>일반 국내 상장주식의 손실은 통산되지 않습니다.</strong> 대주주가 아닌 사람이 장내에서 거래한 국내주식은 애초에 양도소득세 과세 대상이 아니어서, 세금을 매길 소득 자체가 없습니다. 손실만 따로 떼어 해외주식 이익에서 빼는 것은 안 됩니다.</li>
+  <li><strong>배당·이자와는 통산되지 않습니다.</strong> 배당소득은 금융소득종합과세로 따로 계산합니다. 배당으로 번 돈과 주식 매매손실을 상계할 수 없습니다.</li>
+  <li><strong>가족과는 통산되지 않습니다.</strong> 배우자 계좌의 손실과 본인 계좌의 이익은 합칠 수 없고, 기본공제 250만원도 각자 따로 받습니다. 부부가 각자 계좌로 투자한다면 한 해 최대 500만원까지 세금 없이 차익을 실현하는 셈입니다.</li>
+  <li><strong>합치는 순서가 정해져 있습니다.</strong> 손실은 같은 세율이 적용되는 자산의 이익에서 먼저 빼고, 남는 금액은 다른 세율 자산의 이익에서 소득 비율로 나눠 뺍니다(소득세법 시행령 제167조의2). 국내 중소기업 주식(10%)과 해외주식(20%)이 섞여 있으면 손실이 어디에 먼저 붙는지에 따라 결과가 달라집니다.</li>
+</ul>
+
+<h2 id="noloss">4. 이월공제가 없다는 것의 의미</h2>
+<p>가장 중요한 규칙입니다. <strong>해외주식 양도차손은 다음 해로 넘어가지 않습니다.</strong> 위 표의 마지막 줄처럼 이익 300만원과 손실 800만원을 합쳐 500만원 손실이 되면 올해 세금은 0원이지만, 그 500만원은 내년 이익에서 빼주지 않습니다. 250만원 기본공제도 마찬가지로, 차익이 100만원뿐이었다면 남은 150만원은 그대로 사라집니다.</p>
+<p>미국·일본·영국·캐나다 등은 해외주식 손실을 다음 해로 넘겨 공제해 주고, 일본은 3년, 영국·캐나다는 기한 없이 이월합니다. 우리나라는 2025년 시행 예정이던 금융투자소득세가 폐지되면서 손실 이월공제 논의도 함께 없어졌습니다. 2026년 12월 7일 한국경제 보도에 따르면 증권업계가 자본시장대전환위원회 출범을 계기로 이 제도를 다시 논의해야 한다고 주장하고 있지만, <strong>2026년 귀속분에는 이월공제가 없습니다</strong>.</p>
+<p>그래서 12월에 하는 판단은 하나로 좁혀집니다. <strong>올해 이미 실현한 이익이 250만원을 넘었는가.</strong> 넘었다면, 내년에 팔 생각이었던 평가손실 종목을 올해 안에 정리하는 것만으로 세금이 달라집니다.</p>
+<div class="callout">
+  <strong>숫자로 보면</strong>
+  <p>이익 2,000만원을 이미 실현한 상태에서 손실 500만원짜리 종목을 12월에 정리하면, 양도차익이 1,500만원으로 줄어 세금이 ${num(
+    computeOverseasStockTax({ mode: 'profit', gain: 20_000_000 }).total,
+  )}원에서 ${num(
+    computeOverseasStockTax({ mode: 'profit', gain: 15_000_000 }).total,
+  )}원으로 ${num(
+    computeOverseasStockTax({ mode: 'profit', gain: 20_000_000 }).total -
+      computeOverseasStockTax({ mode: 'profit', gain: 15_000_000 }).total,
+  )}원 줄어듭니다. 손실을 확정하지 않고 넘기면 이 ${num(
+    computeOverseasStockTax({ mode: 'profit', gain: 20_000_000 }).total -
+      computeOverseasStockTax({ mode: 'profit', gain: 15_000_000 }).total,
+  )}원은 그냥 사라집니다.</p>
+</div>
+<p>다만 두 가지는 분명히 해둘 필요가 있습니다. 국내 세법에는 미국식 <strong>워시세일 규정이 없어</strong> 손실을 확정한 뒤 다시 사도 손실이 부인되지 않습니다. 그렇다고 <strong>세금 때문에 투자 판단을 뒤집는 것은 순서가 바뀐 결정</strong>입니다. 팔고 싶지 않은 종목을 세금만 보고 파는 것이 유리한지는 그 종목의 전망이 결정합니다. 이 글이 말하는 것은 &ldquo;팔아야 할 종목을 내년으로 미루고 있다면 시기를 앞당길 이유가 있다&rdquo;는 정도입니다.</p>
+
+<h2 id="december">5. 12월 31일의 함정 — 결제일과 환율</h2>
+<p>양도 시기는 주문한 날이 아니라 <strong>대금을 청산한 날</strong>입니다(소득세법 제98조, 시행령 제162조). 미국 주식은 2024년 5월 28일부터 체결 다음 영업일에 결제되므로(T+1), 현지 12월 31일에 팔면 결제가 다음 해 1월로 넘어가 <strong>2027년 귀속</strong>이 됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>기준이 되는 날</th><th>근거</th></tr></thead>
+  <tbody>
+    <tr><td>귀속 연도</td><td class="val">결제일</td><td class="note">소득세법 제98조 · 시행령 제162조</td></tr>
+    <tr><td>양도가액 환산</td><td class="val">매도대금이 입금된 날의 기준환율</td><td class="note">시행령 제178조의5 · 국세청 국제세원-229</td></tr>
+    <tr><td>취득가액 환산</td><td class="val">매수대금이 출금된 날의 기준환율</td><td class="note">같은 근거</td></tr>
+    <tr><td>양도비 환산</td><td class="val">수수료가 출금된 날의 기준환율</td><td class="note">같은 근거</td></tr>
+  </tbody>
+</table>
+</div>
+<p>2026년 12월 31일은 목요일이고, 다음 날인 1월 1일은 휴장입니다. 달력만 놓고 보면 12월 30일(수) 체결분까지가 12월 31일 결제로 올해 귀속이 되는 계산이 되지만, 시장별 휴장일과 증권사의 처리 일정에 따라 달라질 수 있습니다. <strong>증권사가 12월에 공지하는 &lsquo;연내 결제 마지막 매매일&rsquo;을 직접 확인</strong>하는 것이 정확합니다.</p>
+<p>환율도 연말에 흔들립니다. 매수한 날과 판 날의 환율이 다르면 달러 기준으로는 이익인데 원화 기준으로는 손실이 될 수도 있고, 그 반대도 가능합니다. 신고할 때 쓰는 환율은 은행에서 환전할 때의 환율이 아니라 <strong>서울외국환중개가 고시한 기준환율(재정환율)</strong>입니다.</p>
+
+<h2 id="ria">6. RIA 국내시장복귀계좌 — 2026년 한시</h2>
+<p>2026년에만 열려 있는 제도가 하나 있습니다. <strong>국내시장복귀계좌(RIA, Reshoring Investment Account)</strong>를 통해 해외주식을 팔고 그 대금을 국내 주식에 다시 투자하면, 해외주식 양도소득을 매도 시기에 따라 <strong>100%·80%·50%</strong> 공제해 주는 특례입니다. 조세특례제한법 제91조의26으로 2026년 4월 21일 신설됐고, <strong>2026년 12월 31일까지 양도분</strong>이 대상입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>양도(매도 결제) 시기</th><th>공제율</th></tr></thead>
+  <tbody>
+    <tr><td>2026년 1월 1일 ~ 5월 31일</td><td class="val">양도소득금액의 100%</td></tr>
+    <tr><td>2026년 6월 1일 ~ 7월 31일</td><td class="val">80%</td></tr>
+    <tr><td class="hl">2026년 8월 1일 ~ 12월 31일 (지금)</td><td class="val"><strong>50%</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p>요건이 네 가지라 아무나 쓸 수 있는 제도는 아닙니다. ① <strong>2025년 12월 23일 이전에 보유하던 해외주식</strong>이어야 하고, ② 그 주식을 <strong>RIA 계좌로 옮겨</strong> 팔아야 하며, ③ 매도대금을 원화로 납입한 뒤 <strong>1년 동안 인출하지 않아야</strong> 하고, ④ 납입 한도는 <strong>5,000만원</strong>(모든 금융회사 합산, 금융기관별 1계좌)입니다. 계좌 안에서는 국내 상장주식과 국내주식형 펀드·ETF, 예탁금만 담을 수 있습니다.</p>
+${riaTable()}
+<p>주의할 점도 분명합니다. RIA를 개설한 사람이 <strong>다른 계좌에서 해외주식을 순매수</strong>하면 그 금액에 비례해 공제가 줄어듭니다(1~5월 순매수 100%, 6~7월 80%, 8~12월 50% 가중). 1년이 지나기 전에 납입금을 인출하면 공제받은 세액에 이자상당가산액을 더해 토해내야 합니다. 그리고 이 공제는 2026년에 매도한 것에 대한 것이므로, 실제 세금 정산은 <strong>2027년 5월 확정신고</strong> 때 이뤄집니다.</p>
+<p>결국 RIA는 &ldquo;세금을 아끼는 계좌&rdquo;가 아니라 &ldquo;<strong>해외주식을 팔아 국내주식으로 옮길 생각이 이미 있는 사람</strong>에게 주는 보너스&rdquo;입니다. 옮길 생각이 없는데 공제율 50%가 아까워 국내주식을 사는 것이라면, 1년간 묶이는 돈과 투자 판단을 바꾸는 비용이 아낀 세금보다 클 수 있습니다.</p>
+
+<h2 id="file">7. 신고 — 250만원 이하도 대상이다</h2>
+<p>해외주식은 예정신고가 없고 <strong>확정신고 한 번</strong>으로 끝납니다. 2026년에 판 주식은 <strong>2027년 5월 1일부터 5월 31일까지</strong>(5월 31일이 월요일) 홈택스에서 신고·납부합니다. 2025년 귀속분은 5월 31일이 일요일이라 기한이 2026년 6월 1일까지였습니다.</p>
+<p>여기서 많이 틀리는 지점이 있습니다. <strong>과세표준이 0원이거나 결손이어도 신고 대상</strong>입니다. 소득세법 제110조 제2항은 과세표준이 없거나 결손금액이 있는 경우에도 확정신고 규정이 적용된다고 정하고 있고, 국세청도 &ldquo;국내주식은 대주주나 비상장주식에 한하여 신고 의무가 있지만, 해외주식은 양도소득이 발생했다면 누구나 확정신고를 해야 한다&rdquo;고 안내합니다. 납부할 세액이 0원이면 무신고 가산세도 0원이지만, 신고 자체를 미루면 배우자·부양가족 인적공제 판단(연간 소득금액 100만원 초과)에서 불리해질 수 있습니다.</p>
+<ul class="notes">
+  <li><strong>규모를 보면 이미 흔한 일입니다.</strong> 국세청이 2026년 5월에 보낸 2025년 귀속 양도소득세 확정신고 안내 대상 22만 명 중 18만 2,000명이 국외주식이었습니다.</li>
+  <li><strong>준비물은 증권사 자료로 대부분 해결됩니다.</strong> 증권사가 발급하는 양도소득금액 계산자료(주식등 양도소득금액 계산명세서)에 종목별 양도가액·취득가액·필요경비가 정리돼 있습니다. 여러 증권사를 썼다면 모두 합산해야 합니다.</li>
+  <li><strong>신고 방법</strong>은 홈택스·손택스 전자신고, 세무서 서면 신고, 일부 증권사의 신고 대행 서비스입니다.</li>
+  <li><strong>가산세</strong>는 신고를 아예 하지 않으면 무신고납부세액의 20%(부정행위는 40%), 늦게 내면 납부지연 가산세가 1일 0.022% 붙습니다.</li>
+  <li><strong>다음 해 세법은 아직 확정이 아닙니다.</strong> 2026년 8월 3일 발표된 정부 세제개편안에는 해외주식 양도소득세율이나 기본공제를 바꾸는 내용이 없었지만, 국회 심의 결과는 신고 시점에 다시 확인하는 것이 좋습니다.</li>
+</ul>
+
+<h2 id="checklist">8. 12월과 5월에 할 일</h2>
+<ol class="checklist">
+  <li>
+    <strong>12월: 올해 실현손익을 한 번에 합산</strong>
+    <p>증권사별 양도소득 자료를 내려받아 이익과 손실을 모두 더합니다. 250만원을 넘었는지, 어느 증권사에 손실이 몰려 있는지 확인하는 것이 출발점입니다. <a href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기</a>에 합산 금액을 넣으면 세액이 바로 나옵니다.</p>
+  </li>
+  <li>
+    <strong>12월: 평가손실 종목을 팔지 말지 결정</strong>
+    <p>내년에 어차피 정리할 종목이라면 올해 안에 팔아 손실을 확정하는 편이 세금상 유리합니다. 팔 생각이 없는 종목은 그대로 두는 것이 맞습니다.</p>
+  </li>
+  <li>
+    <strong>12월: 결제일 기준 마지막 매매일 확인</strong>
+    <p>체결일이 아니라 결제일이 귀속 연도를 정합니다. 증권사 공지에서 연내 결제 마지막 매매일을 확인하고, 매도 주문은 그날보다 며칠 앞서 넣으세요.</p>
+  </li>
+  <li>
+    <strong>12월: RIA 대상인지 확인 (해당된다면)</strong>
+    <p>2025년 12월 23일 이전부터 보유한 해외주식이 있고, 국내주식으로 옮길 생각이 있었다면 12월 31일 결제분까지가 50% 구간입니다. 계좌 개설과 입고에 며칠이 걸리므로 남은 기간을 먼저 확인하세요.</p>
+  </li>
+  <li>
+    <strong>5월: 신고와 납부</strong>
+    <p>2027년 5월 1~31일에 홈택스에서 확정신고합니다. 배당소득이 있다면 <a href="${UP}dividend/">배당금 실수령액·금융소득종합과세 계산기</a>로 금융소득 2,000만원 기준도 함께 확인하세요. 두 세금은 계산 구조가 다르지만, 5월에 함께 정리하면 놓치는 항목이 줄어듭니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 매매로 세금 계산하기</strong>
+    <p>매도·매수 금액과 수수료를 넣으면 양도차익부터 납부할 세액까지 한 줄씩 펼쳐 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기</a>
+  <a href="${UP}dividend/">배당금 실수령액·금융소득종합과세 계산기</a>
+  <a href="${UP}stock-average/">주식 평단가·물타기 계산기</a>
+  <a href="${UP}transfer-tax/">부동산 양도소득세 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
-export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide].map((g) => ({
+export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
   // 어긋나면 "최종 확인" 표시가 거짓이 된다.
