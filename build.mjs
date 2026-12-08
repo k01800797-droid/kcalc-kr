@@ -711,10 +711,20 @@ function salaryTablePage() {
         '@context': 'https://schema.org',
         '@type': 'Dataset',
         name: '2026년 연봉별 실수령액표',
-        description: '2026년 4대보험 요율과 소득세를 적용한 연봉 2,000만~1억원 구간의 월 실수령액',
+        // Google Dataset 가이드: description 은 50자 이상 5,000자 이하. 짧으면 검색결과에서 제외된다.
+        description:
+          '2026년 4대보험 요율(국민연금 9.5%, 건강보험 7.19%, 장기요양보험 13.14%)과 근로소득세를 적용해 연봉 2,000만원부터 1억원까지 100만원 단위로 계산한 월·연 실수령액 표입니다. 부양가족 본인 1명, 월 비과세 20만원 기준이며 월 세전급여, 4대보험료, 소득세와 지방소득세, 월 실수령액, 연 실수령액, 실효세율을 담았습니다.',
         url: `${SITE.baseUrl}/salary-table/`,
         inLanguage: 'ko-KR',
         isAccessibleForFree: true,
+        // license 는 Google 이 권장하는 항목이다. 사이트가 이미 공개한 라이선스·출처 페이지를 가리킨다.
+        license: {
+          '@type': 'CreativeWork',
+          name: `${SITE.name} 라이선스와 출처`,
+          url: `${SITE.baseUrl}/license/`,
+        },
+        keywords: ['연봉 실수령액', '2026년 4대보험 요율', '근로소득세', '연봉별 월급 실수령액'],
+        temporalCoverage: '2026',
         creator: { '@type': 'Organization', name: SITE.name },
       },
     ],

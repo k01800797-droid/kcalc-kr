@@ -92,6 +92,27 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     assert.ok(!/NaN|undefined/.test(html), '표에 깨진 값이 있다');
   });
 
+  test('연봉별 실수령액표의 Dataset 구조화 데이터가 Google 조건을 만족한다', async () => {
+    // 2026-12-08 Search Console: description 길이 오류(심각)·license 누락(경고)로 이 페이지가
+    // 데이터세트 리치 결과에서 빠졌다. Google Dataset 가이드는 description 50~5,000자, license 권장.
+    const html = await read('salary-table/index.html');
+    const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(m, 'salary-table 에 JSON-LD 가 없다');
+    const ld = JSON.parse(m[1]);
+    assert.equal(ld['@type'], 'Dataset');
+    assert.ok(typeof ld.name === 'string' && ld.name.trim().length > 0, 'Dataset name 이 비었다');
+    assert.ok(typeof ld.description === 'string', 'Dataset description 이 없다');
+    const len = ld.description.trim().length;
+    assert.ok(len >= 50, `Dataset description 이 ${len}자다 — Google 은 50자 이상을 요구한다`);
+    assert.ok(len <= 5000, `Dataset description 이 ${len}자다 — Google 은 5,000자 이하를 요구한다`);
+    const licenseUrl = typeof ld.license === 'string' ? ld.license : ld.license?.url;
+    assert.ok(licenseUrl, 'Dataset license 가 없다 — Search Console 이 경고로 잡는다');
+    assert.ok(licenseUrl.startsWith(SITE.baseUrl), `license 가 사이트 주소가 아니다: ${licenseUrl}`);
+    const rel = licenseUrl.slice(SITE.baseUrl.length + 1);
+    assert.ok(existsSync(join(DOCS, rel, 'index.html')), `license 가 없는 페이지를 가리킨다: ${rel}`);
+    assert.equal(ld.url, `${SITE.baseUrl}/salary-table/`, 'Dataset url 이 canonical 과 다르다');
+  });
+
   test('요율표가 rates.js 의 실제 값을 담고 있다', async () => {
     const html = await read('rates/index.html');
     // 하드코딩이 아니라 데이터에서 나온 값인지 확인한다
