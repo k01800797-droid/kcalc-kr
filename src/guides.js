@@ -15,6 +15,7 @@ import { computePensionTax } from './calcs/pension-tax.js';
 import { cardDeduction } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
+import { computeDsr, maxPrincipalFor } from './calcs/dsr.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
 const UP = '../../';
@@ -977,10 +978,360 @@ ${riaTable()}
 `,
 };
 
+/**
+ * DSR 가이드 — 표와 본문 숫자는 전부 computeDsr·maxPrincipalFor 로 뽑는다.
+ * 계산기(/dsr/)와 같은 함수를 쓰므로 요율이 바뀌면 글과 계산기가 함께 움직인다.
+ */
+
+/** 1억원부터는 억·만원으로 끊어 읽는다 — 136,540,000원은 눈으로 세기 어렵다. */
+function eokwon(n) {
+  const v = Math.max(0, Math.round(n));
+  const eok = Math.floor(v / 100_000_000);
+  const man = Math.round((v % 100_000_000) / 10_000);
+  if (eok > 0 && man > 0) return `${num(eok)}억 ${num(man)}만원`;
+  if (eok > 0) return `${num(eok)}억원`;
+  return `${num(man)}만원`;
+}
+
+/** 가이드 예시의 기준 조건 — 2026년 10월 은행권 주담대 평균금리 4.98%(한국은행). */
+const DSR_BASE = {
+  annualIncome: 60_000_000,
+  existingAnnualRepayment: 12_000_000,
+  annualRate: 0.0498,
+  months: 360,
+  method: 'equal-payment',
+  sector: 'bank',
+  loanType: 'mortgage',
+  region: 'metro',
+  stress: true,
+};
+
+/** 기준 조건에서 일부만 바꿔 계산한다. */
+const dsr = (over = {}) => computeDsr({ ...DSR_BASE, ...over });
+
+/** 연소득 6,000만원 한 건을 DSR 한도에서 대출 원금까지 끝까지 푼 표. */
+function dsrStepsTable() {
+  const v = DSR_BASE;
+  const r = dsr();
+  const rows = [
+    ['연소득 (증빙소득)', won(r.annualIncome), '은행이 인정하는 소득. 통장에 찍힌 금액과 다를 수 있음', false],
+    ['DSR 한도', pct(r.limitRate, 0), '은행권 차주단위 DSR 40%', false],
+    ['연간 상환 여력', won(r.annualCapacity), `연소득 × ${pct(r.limitRate, 0)}`, false],
+    ['기존 대출 연 원리금', `-${num(r.existingAnnualRepayment)}`, '주담대·신용대출·카드론의 1년 원리금 합계', false],
+    ['= 신규 대출에 쓸 수 있는 연 원리금', num(r.room), '월 100만원씩 갚는 셈', true],
+    ['스트레스 금리', `+${(r.addon * 100).toFixed(2)}%p`, '수도권·규제지역 주담대 3.0%p (지방은 0.75%p)', false],
+    ['심사에 쓰는 금리', pct(r.stressedRate, 2), `실제 금리 ${pct(v.annualRate, 2)} + 스트레스 ${(r.addon * 100).toFixed(2)}%p`, false],
+    [
+      '= 최대 대출',
+      eokwon(r.maxLoan),
+      `${v.months}개월 원리금균등으로 갚는 원금을 역산하고 만원 단위로 내림`,
+      true,
+    ],
+    ['월 상환액', `${num(r.monthlyPayment)}원`, `실제 금리 ${pct(v.annualRate, 2)} 기준`, false],
+    ['DSR', `심사 ${pct(r.dsrAtLimit, 0)} · 실제 금리 ${pct(r.dsrActual, 2)}`, '심사는 40%에 맞춰지고, 실제 금리로 갚으면 더 낮다', false],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연소득 6,000만원 한 건</th><th>값</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, note, hl]) =>
+      `<tr${hl ? ' class="hl"' : ''}><td>${label}</td><td class="val">${value}</td><td class="note">${note}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 기존 대출 연 원리금 1,200만원, 신규 주담대 금리 4.98%, 30년 원리금균등, 수도권, 은행권 기준입니다. <a href="${UP}dsr/">DSR 대출한도 계산기</a>에 같은 값을 넣으면 같은 금액이 나옵니다.</p>`;
+}
+
+/** 연소득별 한도 — 수도권과 지방의 차이를 한 표에 둔다. */
+function dsrIncomeTable() {
+  const incomes = [40_000_000, 50_000_000, 60_000_000, 80_000_000, 100_000_000];
+  const rows = incomes.map((income) => {
+    const metro = dsr({ annualIncome: income, existingAnnualRepayment: 0 });
+    const local = dsr({ annualIncome: income, existingAnnualRepayment: 0, region: 'local' });
+    return `<tr><td class="val">${eokwon(income)}</td><td class="val">${eokwon(metro.maxLoan)}</td><td class="val">${eokwon(local.maxLoan)}</td><td class="val">+${eokwon(local.maxLoan - metro.maxLoan)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연소득</th><th>수도권·규제지역</th><th>지방</th><th>지방이 더 빌리는 금액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">기존 대출 없음, 금리 4.98%, 30년 원리금균등, 은행권 기준. 수도권은 스트레스 3.0%p, 지방은 0.75%p가 붙습니다.</p>`;
+}
+
+/** 스트레스 금리를 켜고 끈 차이. */
+function dsrStressTable() {
+  const incomes = [50_000_000, 60_000_000, 100_000_000];
+  const rows = incomes.map((income) => {
+    const off = dsr({ annualIncome: income, existingAnnualRepayment: 0, stress: false });
+    const on = dsr({ annualIncome: income, existingAnnualRepayment: 0 });
+    const cut = off.maxLoan - on.maxLoan;
+    return `<tr><td class="val">${eokwon(income)}</td><td class="val">${eokwon(off.maxLoan)}</td><td class="val"><strong>${eokwon(on.maxLoan)}</strong></td><td class="val">-${eokwon(cut)}</td><td class="val">${pct(cut / off.maxLoan, 1)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연소득</th><th>스트레스 미적용</th><th>적용 (수도권)</th><th>줄어든 한도</th><th>비율</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">기존 대출 없음, 금리 4.98%, 30년, 은행권 기준. 스트레스 미적용 값은 제도가 없었다면의 가정치입니다.</p>`;
+}
+
+/** 금리별 한도 — 여력이 고정이라 금리가 올라도 월 상환액은 거의 그대로다. */
+function dsrRateTable() {
+  const rates = [0.04, 0.045, 0.0498, 0.055, 0.06];
+  const rows = rates.map((rate) => {
+    const r = dsr({ annualRate: rate });
+    return `<tr><td class="val">${pct(rate, 2)}</td><td class="val">${pct(r.stressedRate, 2)}</td><td class="val"><strong>${eokwon(r.maxLoan)}</strong></td><td class="val">${num(r.monthlyPayment)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>실제 금리</th><th>심사 금리</th><th>최대 대출</th><th>월 상환액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연소득 6,000만원, 기존 대출 연 1,200만원, 30년, 수도권, 은행권. 월 상환액은 실제 금리로 갚을 때의 금액입니다.</p>`;
+}
+
+/** 기간별 한도. */
+function dsrTermTable() {
+  const terms = [240, 360, 420, 480];
+  const base = dsr({ months: 360 });
+  const rows = terms.map((months) => {
+    const r = dsr({ months });
+    const diff = r.maxLoan - base.maxLoan;
+    const label = `${months / 12}년`;
+    const diffText = months === 360 ? '—' : `${diff > 0 ? '+' : '-'}${eokwon(Math.abs(diff))}`;
+    return `<tr${months === 360 ? ' class="hl"' : ''}><td>${label}</td><td class="val"><strong>${eokwon(r.maxLoan)}</strong></td><td class="val">${num(r.monthlyPayment)}</td><td class="val">${diffText}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>기간</th><th>최대 대출</th><th>월 상환액</th><th>30년 대비 한도</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연소득 6,000만원, 기존 대출 연 1,200만원, 금리 4.98%, 수도권, 은행권. 40년(480개월) 만기는 취급하는 상품이 한정돼 있습니다.</p>`;
+}
+
+/** 금융권·상품별 비교 — 같은 소득·기존 대출에서 한도가 어떻게 갈리는지. */
+function dsrKindTable() {
+  const cases = [
+    ['은행 주담대 · 수도권', { sector: 'bank', region: 'metro', loanType: 'mortgage', annualRate: 0.0498, months: 360 }],
+    ['은행 주담대 · 지방', { sector: 'bank', region: 'local', loanType: 'mortgage', annualRate: 0.0498, months: 360 }],
+    ['2금융 주담대 · 수도권', { sector: 'nonbank', region: 'metro', loanType: 'mortgage', annualRate: 0.0498, months: 360 }],
+    ['은행 신용대출 · 5년', { sector: 'bank', loanType: 'credit', annualRate: 0.0643, months: 60 }],
+  ];
+  const rows = cases.map(([label, over]) => {
+    const r = dsr(over);
+    return `<tr><td>${label}</td><td class="val">${pct(r.limitRate, 0)}</td><td class="val">${r.addon === 0 ? '0%' : `+${(r.addon * 100).toFixed(2)}%p`}</td><td class="val"><strong>${eokwon(r.maxLoan)}</strong></td><td class="val">${num(r.monthlyPayment)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>DSR 한도</th><th>스트레스 금리</th><th>최대 대출</th><th>월 상환액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연소득 6,000만원, 기존 대출 연 1,200만원 기준. 주담대는 4.98%·30년, 신용대출은 6.43%·5년으로 계산했습니다. 신용대출은 총잔액이 1억원을 넘을 때만 스트레스 금리가 붙는데, 이 예시는 스트레스 없이 계산한 한도가 1억원을 넘지 않아 0%로 잡혔습니다.</p>`;
+}
+
+const dsrGuide = {
+  slug: 'dsr-loan-limit-2026',
+  category: '금융·세금',
+  h1: '2026~2027 DSR 대출한도 계산법',
+  title: 'DSR 대출한도 계산법 2026~2027 — 40%·50%와 스트레스 금리 3.0%로 역산하기',
+  description:
+    'DSR 40%로 대출한도를 역산하는 순서, 2026년 12월 기준 수도권 3.0%·지방 0.75% 스트레스 금리, 연소득별·금리별·기간별 한도 표, 2027년 1월 지방 주담대 3단계 전환과 12월 경과규정, LTV·6억원 한도까지 계산기와 같은 코드로 계산해 정리했습니다.',
+  summary:
+    'DSR 40%로 한도를 역산하는 순서와 스트레스 금리 3.0%·0.75%가 깎는 금액, 2027년 1월 지방 주담대 변화까지 실제 숫자로 정리했습니다.',
+  keywords: [
+    'DSR 계산',
+    'DSR 대출한도',
+    '스트레스 DSR',
+    '스트레스 금리 3.0',
+    '주택담보대출 한도 계산',
+    '2027 지방 주담대 DSR',
+  ],
+  related: ['dsr', 'loan', 'jeonse'],
+  faq: [
+    {
+      q: 'DSR 40%면 연봉의 40%까지 빌릴 수 있다는 뜻인가요?',
+      a: `아니요. 1년에 갚는 원리금이 연소득의 40%를 넘지 않는다는 뜻입니다. 연소득 6,000만원이면 연 원리금 상한이 2,400만원이고, 여기서 기존 대출 원리금을 빼고 남은 금액으로 신규 대출 원금을 역산합니다. 기존 대출이 연 1,200만원이면 4.98%·30년 기준으로 ${eokwon(dsr().maxLoan)}이고, 기존 대출이 없으면 ${eokwon(dsr({ existingAnnualRepayment: 0 }).maxLoan)}입니다.`,
+    },
+    {
+      q: '스트레스 금리는 실제로 내는 이자인가요?',
+      a: '아닙니다. 대출 한도를 심사할 때만 더하는 가상의 금리입니다. 실제 금리가 4.98%면 4.98%로 갚고, 심사에서만 7.98%(수도권 주담대 3.0%p 가산)로 DSR을 계산합니다. 그래서 한도는 줄지만 실제 DSR은 심사 DSR보다 낮게 나옵니다. 스트레스 금리는 6월과 12월에 다시 정해 다음 6개월에 적용합니다.',
+    },
+    {
+      q: '계산기 한도보다 은행에서 적게 나옵니다.',
+      a: 'DSR 외에 LTV, 주택가격별 한도(수도권·규제지역 15억원 이하 6억원·15~25억원 4억원·25억원 초과 2억원), 소득 인정 범위, 기존 부채 산정 방식이 함께 걸리기 때문입니다. 마이너스통장은 쓴 금액이 아니라 한도 전체가 총대출액에 잡히고, 신용대출은 일시상환이면 5년, 분할상환이면 최장 10년으로 나눠 원리금을 잡습니다. 같은 DSR이라도 금융회사 심사에 따라 한도가 달라집니다.',
+    },
+    {
+      q: '지방 주담대는 2027년 1월부터 한도가 줄어드나요?',
+      a: `지방 주담대의 2단계 유예는 2026년 12월 31일까지입니다. 별도 연장이 없으면 2027년 1월 1일 접수분부터 스트레스 금리가 0.75%p에서 1.5%p로 오르고 적용비율도 3단계로 바뀝니다. 2026년 12월 9일 현재 2027년 상반기 방침은 발표되지 않았습니다. 같은 조건(연소득 5,000만원·4.98%·30년)에서 지방 한도는 ${eokwon(dsr({ annualIncome: 50_000_000, existingAnnualRepayment: 0, region: 'local' }).maxLoan)}에서 ${eokwon(maxPrincipalFor({ annualPayment: 20_000_000, annualRate: 0.0648, months: 360 }))}으로 줄어드는 계산이 됩니다.`,
+    },
+    {
+      q: '2금융권은 DSR 50%라서 은행보다 무조건 유리한가요?',
+      a: `DSR만 보면 한도가 큽니다. 같은 조건에서 은행 ${eokwon(dsr().maxLoan)} vs 2금융 ${eokwon(dsr({ sector: 'nonbank' }).maxLoan)}입니다. 다만 금리가 높아 월 상환 부담이 커집니다. 2금융 주담대가 4.98%로 같다면 월 ${num(dsr({ sector: 'nonbank' }).monthlyPayment)}원으로 은행 ${num(dsr().monthlyPayment)}원보다 50% 많습니다. 실제 2금융권 금리는 은행보다 높으므로 한도 차이는 더 줄어듭니다.`,
+    },
+    {
+      q: '기존 대출만으로 DSR 40%를 넘으면 신규 대출이 불가능한가요?',
+      a: '차주단위 DSR 규제상 신규 대출은 어렵습니다. 기존 대출을 갚아 총부채를 줄이거나, 정책모기지·중도금·이주비처럼 DSR이 적용되지 않는 대출을 이용하는 방법이 있습니다. 긴급 생활안정자금처럼 여신심사위원회 승인을 거쳐 예외로 취급하는 경우도 있지만, 금융회사 심사 사항이라 미리 확인해야 합니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">DSR(총부채원리금상환비율)은 &ldquo;연봉의 40%까지 빌릴 수 있다&rdquo;는 뜻이 아닙니다. <strong>1년에 갚는 모든 가계대출의 원리금이 연소득의 40%를 넘지 않는다</strong>는 뜻이고, 그 안에서 신규 대출의 원금을 역산합니다. 2026년 12월에는 두 가지가 겹쳐 있습니다. 은행권 주담대 평균금리는 4.98%(2026년 10월)까지 올랐고 기준금리는 11월 26일 3.25%로 인상됐으며, 지방 주담대의 스트레스 DSR 유예는 12월 31일에 끝납니다. 2026년 12월 9일 기준 규정과 <a href="${UP}dsr/">DSR 대출한도 계산기</a>와 같은 코드로 계산한 숫자로 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#order">40%는 연봉의 40%가 아니다</a></li>
+    <li><a href="#now">2026년 12월에 적용되는 숫자</a></li>
+    <li><a href="#income">연소득별 한도 — 수도권과 지방</a></li>
+    <li><a href="#stress">스트레스 금리가 깎는 금액</a></li>
+    <li><a href="#rate">금리와 기간이 한도를 바꾼다</a></li>
+    <li><a href="#kind">금융권·상품에 따라 갈리는 한도</a></li>
+    <li><a href="#limit">DSR 말고도 걸리는 한도</a></li>
+    <li><a href="#2027">2027년 1월, 지방 주담대</a></li>
+    <li><a href="#checklist">은행에서 더 적게 나오는 이유와 준비</a></li>
+  </ol>
+</nav>
+
+<h2 id="order">1. 40%는 연봉의 40%가 아니다</h2>
+<p>계산은 네 단계입니다. ① 연소득에 DSR 한도(은행 40%·2금융 50%)를 곱해 <strong>1년에 갚을 수 있는 원리금</strong>을 구하고, ② 여기서 기존 대출의 연 원리금을 빼서 <strong>신규 대출에 쓸 수 있는 금액</strong>을 만들고, ③ 신규 대출 금리에 스트레스 금리를 더한 <strong>심사 금리</strong>로 ④ 그 원리금을 갚을 수 있는 <strong>원금</strong>을 역산합니다. 마지막 원금은 은행 관행대로 만원 단위로 내립니다.</p>
+${dsrStepsTable()}
+<p>표에서 눈여겨볼 줄은 마지막입니다. 한도는 심사 DSR 40%에 맞춰지지만, 실제 금리 4.98%로 갚으면 연 원리금은 ${won(dsr().existingAnnualRepayment + dsr().newAnnualRepayment)}이라 실제 DSR은 ${pct(dsr().dsrActual, 2)}입니다. 스트레스 금리 3.0%p가 만든 여유이고, 금리가 내려가면 이 여유가 한도로 돌아옵니다. 반대로 금리가 오르면 같은 소득에서 빌릴 수 있는 원금이 줄어듭니다.</p>
+<div class="callout">
+  <strong>법이 정한 근거</strong>
+  <p>DSR 40%·50%는 은행업감독규정 별표 6, 상호저축은행업감독규정 별표 5 등 업권별 감독규정이 근거이고, <strong>총대출액(신청분 포함)이 1억원을 초과</strong>하는 차주에게 적용됩니다. 마이너스통장은 실제 사용액이 아니라 한도 전체가 총대출액에 들어갑니다. 스트레스 DSR은 금융위원회 행정지도(스트레스 DSR 제도, 관리번호 제2024-002호)로 운영되며, 2026년 하반기분은 2026년 6월 18일 공고 제2026-362호로 변경·시행 중입니다(2026.7.1~12.31). 스트레스 금리는 예금은행 가계대출 신규취급 가중평균금리의 5년 최고치(2022년 12월 5.64%)와 현재 금리의 차이로 산정하고, 하한 1.5%·상한 3.0%를 둡니다.</p>
+</div>
+
+<h2 id="now">2. 2026년 12월에 적용되는 숫자</h2>
+<p>반기마다 6월과 12월에 다시 정해지므로, 아래 값은 2026년 12월 9일 기준입니다. 2027년 상반기 스트레스 금리는 이달 발표됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>지금 적용되는 값</th><th>비고</th></tr></thead>
+  <tbody>
+    <tr><td>은행권 차주단위 DSR</td><td class="val"><strong>40%</strong></td><td class="note">총대출액 1억원 초과 차주</td></tr>
+    <tr><td>2금융권 차주단위 DSR</td><td class="val"><strong>50%</strong></td><td class="note">저축은행·보험·여전·상호금융</td></tr>
+    <tr><td>스트레스 금리 기본</td><td class="val">1.5%p</td><td class="note">3단계, 2025.7.1 시행</td></tr>
+    <tr><td>수도권·규제지역 주담대</td><td class="val"><strong>3.0%p</strong></td><td class="note">2025.10.16부터, 기본 적용비율 100%</td></tr>
+    <tr><td>지방 주담대</td><td class="val"><strong>0.75%p</strong></td><td class="note">1.5%p의 50%, 2026.12.31까지</td></tr>
+    <tr><td>신용대출</td><td class="val">1.5%p</td><td class="note">총잔액 1억원 초과 시에만</td></tr>
+    <tr><td>기타대출</td><td class="val">1.5%p</td><td class="note">주담대를 뺀 가계대출</td></tr>
+    <tr><td>금리유형별 적용비율</td><td class="val">변동 100%</td><td class="note">5년 미만 고정 100%, 고정 30% 미만 80%, 30~50% 60%, 50~70% 40%, 70% 이상 0% (혼합형 기준, 주기형은 40·30·20·10%)</td></tr>
+    <tr><td>2027.1.1 이후 지방 주담대</td><td class="val">3단계 예정</td><td class="note">별도 연장이 없으면 1.5%p, 12월 중 결정</td></tr>
+  </tbody>
+</table>
+</div>
+<p>표의 &lsquo;적용비율&rsquo;은 같은 스트레스 금리라도 상품에 따라 덜 붙는다는 뜻입니다. 30년 만기 주담대에 5년 고정(만기의 16.7%)을 넣은 혼합형은 80%만, 5년 주기형은 40%만 반영됩니다. 같은 3.0%p가 2.4%p·1.2%p로 줄어 한도가 커지므로, 금리유형은 한도에도 영향을 줍니다.</p>
+
+<h2 id="income">3. 연소득별 한도 — 수도권과 지방</h2>
+<p>기존 대출이 없을 때 연소득별로 얼마까지 빌릴 수 있는지 계산했습니다. 같은 소득이라도 지방 주담대는 스트레스 금리가 0.75%p라 한도가 25% 이상 큽니다.</p>
+${dsrIncomeTable()}
+<p>이 표는 DSR만 본 값입니다. 실제로는 뒤에서 다루는 LTV와 주택가격별 한도가 먼저 걸리는 경우가 많습니다. 예를 들어 연소득 6,000만원으로 12억원 집을 규제지역에서 산다면, DSR 한도 ${eokwon(dsr({ existingAnnualRepayment: 0 }).maxLoan)}보다 LTV 40%인 4억 8,000만원이 더 크므로 DSR이 먼저 막습니다. 반대로 연소득 1억원이면 DSR ${eokwon(dsr({ annualIncome: 100_000_000, existingAnnualRepayment: 0 }).maxLoan)}보다 LTV 4억 8,000만원이 작아 LTV가 먼저 막습니다.</p>
+
+<h2 id="stress">4. 스트레스 금리가 깎는 금액</h2>
+<p>스트레스 금리를 끄면 한도가 얼마나 커지는지 보면 제도의 무게가 보입니다. 연소득 6,000만원이면 ${eokwon(dsr({ existingAnnualRepayment: 0, stress: false }).maxLoan)}에서 ${eokwon(dsr({ existingAnnualRepayment: 0 }).maxLoan)}으로, <strong>${eokwon(dsr({ existingAnnualRepayment: 0, stress: false }).maxLoan - dsr({ existingAnnualRepayment: 0 }).maxLoan)}</strong>이 스트레스 금리 때문에 사라집니다. 비율로는 26.9%입니다.</p>
+${dsrStressTable()}
+<p>스트레스 금리는 심사에만 쓰므로 실제로는 더 낮은 DSR로 갚게 됩니다. 그런데도 한도를 줄이는 이유는, 금리가 오를 때 상환 부담이 커지는 것을 미리 반영하기 위해서입니다. 2026년 11월 기준금리 인상처럼 금리가 오르는 국면에서는 이 장치가 실제로 한도를 줄입니다.</p>
+
+<h2 id="rate">5. 금리와 기간이 한도를 바꾼다</h2>
+<p>금리가 2.0%p 오르면 한도는 ${eokwon(dsr({ annualRate: 0.04 }).maxLoan - dsr({ annualRate: 0.06 }).maxLoan)} 줄어듭니다. 그런데 월 상환액은 ${num(dsr({ annualRate: 0.04 }).monthlyPayment)}원에서 ${num(dsr({ annualRate: 0.06 }).monthlyPayment)}원으로 ${num(dsr({ annualRate: 0.06 }).monthlyPayment - dsr({ annualRate: 0.04 }).monthlyPayment)}원만 늘어납니다. 연 원리금 여력이 1,200만원으로 고정돼 있어서, 금리가 오르면 &lsquo;같은 월 상환액으로 빌릴 수 있는 원금&rsquo;이 줄어드는 구조입니다.</p>
+${dsrRateTable()}
+<p>기간을 늘리면 한도는 늘고 월 상환액은 줄어듭니다. 20년에서 40년으로 늘리면 한도가 ${eokwon(dsr({ months: 480 }).maxLoan - dsr({ months: 240 }).maxLoan)} 늘고 월 상환액은 ${num(dsr({ months: 240 }).monthlyPayment - dsr({ months: 480 }).monthlyPayment)}원 줄어듭니다. 다만 갚는 기간이 두 배가 되므로 총 이자는 크게 늘어납니다.</p>
+${dsrTermTable()}
+<p>총 이자는 <a href="${UP}loan/">대출 이자 계산기</a>에 같은 조건을 넣어 비교하는 편이 정확합니다. DSR 한도는 &lsquo;얼마까지 빌릴 수 있나&rsquo;이고, 총 이자는 &lsquo;그 돈을 빌리면 얼마를 더 내나&rsquo;라서 두 숫자를 함께 봐야 합니다.</p>
+
+<h2 id="kind">6. 금융권·상품에 따라 갈리는 한도</h2>
+<p>같은 소득, 같은 기존 대출이라도 금융권과 상품에 따라 한도가 두 배 가까이 벌어집니다. 2금융권은 DSR 한도가 50%로 높지만 금리가 높아 월 부담이 커집니다.</p>
+${dsrKindTable()}
+<p>2금융 주담대는 은행보다 ${eokwon(dsr({ sector: 'nonbank' }).maxLoan - dsr().maxLoan)} 더 빌릴 수 있지만, 월 상환액은 ${num(dsr({ sector: 'nonbank' }).monthlyPayment - dsr().monthlyPayment)}원 많습니다. DSR은 50% 안이지만 실제 DSR이 ${pct(dsr({ sector: 'nonbank' }).dsrActual, 2)}로 은행(40% 한도)보다 높은 상태입니다. 한도가 커진 만큼 갚는 돈도 커진다는 뜻입니다.</p>
+
+<h2 id="limit">7. DSR 말고도 걸리는 한도</h2>
+<p>DSR은 여러 한도 중 하나입니다. 수도권·규제지역 주택구입 목적 주담대에는 아래 규제가 함께 걸리고, 이 중 가장 작은 값이 실제 한도가 됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>규제</th><th>내용</th><th>적용 대상</th></tr></thead>
+  <tbody>
+    <tr><td>LTV</td><td class="val">무주택 40%</td><td class="note">규제지역 주택구입 목적 주담대 (종전 70%)</td></tr>
+    <tr><td>주택가격별 한도</td><td class="val">6억 / 4억 / 2억원</td><td class="note">수도권·규제지역, 시가 15억 이하 / 15~25억 / 25억 초과</td></tr>
+    <tr><td>DTI</td><td class="val">50% / 40%</td><td class="note">조정대상지역 / 투기과열지구 아파트</td></tr>
+    <tr><td>전세대출</td><td class="val">원금 제외</td><td class="note">1주택자의 수도권·규제지역 전세대출은 이자 상환분을 DSR에 반영 (2025.10.29~)</td></tr>
+    <tr><td>정책모기지·중도금</td><td class="val">DSR 미적용</td><td class="note">디딤돌·보금자리론, 중도금·이주비. 중도금 원리금은 나중 신규 대출 DSR에 반영</td></tr>
+  </tbody>
+</table>
+</div>
+<p>12억원 집을 20억원으로 바꾸면 LTV 40%는 8억원이지만 주택가격별 한도가 4억원이라 4억원에서 막힙니다. 반대로 12억원 집은 LTV 4억 8,000만원과 6억원 한도 중 작은 LTV가 기준이 됩니다. DSR 계산기 결과가 6억원을 넘어도 실제 한도는 6억원을 넘지 않습니다.</p>
+
+<h2 id="2027">8. 2027년 1월, 지방 주담대</h2>
+<p>지방 주담대는 2025년 7월 3단계 시행 때부터 2단계로 유예됐고, 2025년 말과 2026년 6월 18일 두 번 연장돼 2026년 12월 31일까지 0.75%p입니다. 별도 연장이 없으면 <strong>2027년 1월 1일 접수분부터 1.5%p와 3단계 적용비율</strong>이 붙습니다. 2026년 12월 9일 현재 2027년 상반기 방침은 발표되지 않았고, 금융위원회가 이달 중 결정할 것으로 보입니다.</p>
+<p>연소득 5,000만원·4.98%·30년 지방 기준으로 지금 한도는 ${eokwon(dsr({ annualIncome: 50_000_000, existingAnnualRepayment: 0, region: 'local' }).maxLoan)}입니다. 3단계가 적용된다고 가정해 같은 공식에 1.5%p를 넣으면 ${eokwon(maxPrincipalFor({ annualPayment: 20_000_000, annualRate: 0.0648, months: 360 }))}으로 약 7.7% 줄어듭니다. 금리유형이 혼합형·주기형이면 적용비율도 2단계에서 3단계로 올라 차이가 더 커집니다.</p>
+<p>12월에 접수하면 지금 기준이 적용된다는 이야기가 도는데, 조건을 확인해야 합니다. 2026년 6월 공고는 &ldquo;그간 단계별 확대 시행 시 적용한 경과규정을 유지&rdquo;한다고만 적었고, 12월 31일 이후 실행분의 경과규정을 새로 정하지는 않았습니다. 과거에는 매매계약 체결과 계약금 납부, 입주자모집공고가 난 단지의 잔금대출에 종전 기준을 적용했지만, 이번 기한 이후에도 그대로 적용되는지는 새 행정지도에서 정해집니다. 은행에는 <strong>접수일·승인일·실행일 중 무엇으로 적용 기준을 정하는지</strong>를 확인하고, 접수 사실이 남는 서류를 받아 두세요. 연말은 은행의 총량 관리로 승인이 늦어질 수 있어 시간 여유도 필요합니다.</p>
+
+<h2 id="checklist">9. 은행에서 더 적게 나오는 이유와 준비</h2>
+<ol class="checklist">
+  <li>
+    <strong>기존 부채를 빠짐없이 넣었는가</strong>
+    <p>주담대·신용대출·카드론·마이너스통장을 모두 넣습니다. 마이너스통장은 쓴 금액이 아니라 <strong>한도 전체</strong>가 총대출액과 DSR에 잡히므로, 쓰지 않는 통장은 해지하는 편이 한도에 유리합니다.</p>
+  </li>
+  <li>
+    <strong>소득을 어떻게 인정받는가</strong>
+    <p>직장인은 원천징수영수증·급여명세서, 사업자는 소득금액증명원이 기준입니다. 통장에 찍힌 금액, 상여·수당 포함 여부에 따라 인정 소득이 달라지므로, 계산기에 넣는 소득은 <strong>금융회사가 인정할 소득</strong>으로 잡아야 합니다.</p>
+  </li>
+  <li>
+    <strong>금리유형의 고정 비중을 확인했는가</strong>
+    <p>변동형은 스트레스 금리를 100% 반영하지만, 5년 고정 혼합형은 80%, 5년 주기형은 40%만 반영됩니다. 같은 금리라도 고정 비중이 큰 상품이 한도에 유리할 수 있습니다. 대신 고정 기간이 끝난 뒤 금리가 오를 수 있습니다.</p>
+  </li>
+  <li>
+    <strong>LTV·주택가격별 한도를 함께 계산했는가</strong>
+    <p>DSR 한도가 6억원을 넘어도 수도권·규제지역 15억원 이하 주택은 6억원, 15~25억원은 4억원, 25억원 초과는 2억원에서 막힙니다. 규제지역 무주택 LTV는 40%입니다.</p>
+  </li>
+  <li>
+    <strong>연말 총량과 접수일을 확인했는가</strong>
+    <p>12월은 은행이 연말 총량을 맞추느라 승인이 늦어질 수 있습니다. 지방 주담대 유예가 끝나는 12월 31일 전에 접수하려면 상담과 서류 준비를 앞당기세요.</p>
+  </li>
+  <li>
+    <strong>두세 가지 시나리오를 비교했는가</strong>
+    <p>금리 0.5%p 차이, 기간 30년과 40년, 은행과 2금융권을 함께 넣어 보면 한도와 월 부담이 같이 보입니다. <a href="${UP}dsr/">DSR 대출한도 계산기</a>에서 조건을 바꿔 가며 확인하세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 소득·기존 대출로 한도 계산하기</strong>
+    <p>연소득과 기존 상환액, 금리·기간·지역을 넣으면 DSR 40%·50% 안에서 빌릴 수 있는 원금과 월 상환액을 한 줄씩 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}dsr/">DSR 대출한도 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}dsr/">DSR 대출한도 계산기</a>
+  <a href="${UP}loan/">대출 이자 계산기</a>
+  <a href="${UP}jeonse/">전세대출 이자 계산기</a>
+  <a href="${UP}transfer-tax/">부동산 양도소득세 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
-export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide].map((g) => ({
+export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide, dsrGuide].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
   // 어긋나면 "최종 확인" 표시가 거짓이 된다.
