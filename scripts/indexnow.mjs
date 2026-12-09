@@ -21,6 +21,8 @@ const urlList = [
   `${SITE.baseUrl}/guides/`,
   ...GUIDES.map((g) => `${SITE.baseUrl}/guides/${g.slug}/`),
   `${SITE.baseUrl}/about/`,
+  `${SITE.baseUrl}/contact/`,
+  `${SITE.baseUrl}/privacy/`,
 ];
 
 const host = new URL(SITE.baseUrl).host;

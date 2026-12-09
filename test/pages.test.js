@@ -56,7 +56,7 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
       ...CALCULATORS.map((c) => `${c.slug}/index.html`),
       ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}/index.html`),
       'index.html', 'bonus/index.html', 'rates/index.html', 'salary-table/index.html',
-      'about/index.html', 'privacy/index.html', 'license/index.html', '404.html',
+      'about/index.html', 'contact/index.html', 'privacy/index.html', 'license/index.html', '404.html',
     ];
     for (const p of pages) {
       const html = await read(p);
@@ -83,6 +83,30 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     assert.ok(xml.includes(`${SITE.baseUrl}/privacy/`), 'sitemap 에 privacy 가 없다');
     const html = await read('index.html');
     assert.ok(html.includes('href="privacy/"'), '푸터에 개인정보처리방침 링크가 없다');
+  });
+
+  test('sitemap 과 푸터가 문의하기 페이지를 가리킨다', async () => {
+    const xml = await read('sitemap.xml');
+    assert.ok(xml.includes(`${SITE.baseUrl}/contact/`), 'sitemap 에 contact 가 없다');
+    const html = await read('index.html');
+    assert.ok(html.includes('href="contact/"'), '홈 푸터에 문의하기 링크가 없다');
+    // 하위 페이지는 ../ 상대경로로 나가야 링크가 깨지지 않는다
+    const calc = await read('salary/index.html');
+    assert.ok(calc.includes('href="../contact/"'), '계산기 페이지 푸터의 문의하기 경로가 틀렸다');
+  });
+
+  test('문의하기 페이지에 이메일·GitHub 이슈·관련 링크가 있다', async () => {
+    const html = await read('contact/index.html');
+    assert.ok(html.includes('mailto:k01800797@gmail.com'), '이메일 문의 링크가 없다');
+    assert.ok(html.includes(`${SITE.repo}/issues`), 'GitHub 이슈 링크가 없다');
+    assert.ok(html.includes('href="../about/"'), '계산 근거 링크가 없다');
+    assert.ok(html.includes('href="../privacy/"'), '개인정보처리방침 링크가 없다');
+    assert.ok(html.includes(`rel="canonical" href="${SITE.baseUrl}/contact/"`), 'canonical 이 틀렸다');
+    // 계산 오류 제보 시 무엇을 적어야 하는지 안내가 있어야 한다
+    assert.ok(html.includes('입력한 값'), '오류 제보 안내가 없다');
+    // 광고·제휴 문의 창구도 같은 곳이라는 사실을 밝힌다
+    assert.ok(html.includes('제휴'), '광고·제휴 문의 안내가 없다');
+    assert.ok(!/NaN|>undefined</.test(html), '문의하기 페이지에 깨진 값이 있다');
   });
 
   test('연봉별 실수령액표에 80행 이상이 들어 있다', async () => {

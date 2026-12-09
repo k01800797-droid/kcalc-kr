@@ -6,6 +6,7 @@
  *   docs/index.html            홈
  *   docs/<slug>/index.html     계산기 12종 (기본값 계산 결과가 HTML 에 미리 렌더링됨)
  *   docs/about/index.html      계산 근거와 한계
+ *   docs/contact/index.html    문의하기 (이메일·GitHub 이슈)
  *   docs/js/**                 src 의 계산 모듈을 그대로 복사 (브라우저가 같은 코드를 씀)
  *   docs/sitemap.xml, robots.txt, llms.txt, 404.html, .nojekyll
  *
@@ -1138,7 +1139,7 @@ function privacyPage() {
   <p>운영자가 직접 수집·보관하는 개인정보는 없습니다. 따라서 제3자에게 판매하거나 제공할 개인정보도 없습니다. 위 3항의 광고 쿠키는 운영자가 아니라 광고 사업자(Google 등)가 자기 책임으로 처리하는 정보이며, 각 사업자의 개인정보처리방침이 적용됩니다.</p>
 
   <h2 class="sec">5. 문의처</h2>
-  <p>개인정보 처리에 관해 묻거나, 계산 결과의 오류·광고 내용의 문제를 알리려면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 저장소의 이슈</a>로 남겨 주세요. 운영자가 직접 확인합니다. 문의 과정에서 이름·이메일을 밝힐 필요는 없으며, 밝힌 경우에도 문의 처리 목적으로만 쓰고 처리가 끝나면 지체 없이 지웁니다.</p>
+  <p>개인정보 처리에 관해 묻거나, 계산 결과의 오류·광고 내용의 문제를 알리려면 <a href="mailto:k01800797@gmail.com">k01800797@gmail.com</a> 으로 보내 주시거나 <a href="../contact/">문의하기</a> 페이지에 적힌 창구를 이용해 주세요. 계산 오류나 기능 제안은 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 저장소의 이슈</a>에 남겨도 됩니다. 운영자가 직접 확인합니다. 문의 과정에서 이름·이메일을 밝힐 필요는 없으며, 밝힌 경우에도 문의 처리 목적으로만 쓰고 처리가 끝나면 지체 없이 지웁니다.</p>
 
   <h2 class="sec">6. 방침의 변경</h2>
   <p>내용이 바뀌면 이 페이지에 먼저 게시합니다. 광고 도입이나 추적 도구 추가처럼 이용자에게 영향이 있는 변경은 시행 전에 알립니다.</p>
@@ -1154,6 +1155,101 @@ function privacyPage() {
   });
 }
 
+/**
+ * 문의하기 페이지.
+ *
+ * 창구는 둘만 둔다 — 이메일과 GitHub 이슈. 문의 폼을 만들면 스팸을 막는 장치와 서버 처리가
+ * 따라붙는데, 받는 사람이 한 명뿐인 사이트에서는 메일함 하나면 충분하다.
+ * 계산 오류 제보에 무엇을 적어 보내야 빨리 고칠 수 있는지도 여기서 안내한다.
+ */
+function contactPage() {
+  const email = 'k01800797@gmail.com';
+  const issues = `${SITE.repo}/issues`;
+
+  const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 문의하기</nav>
+    <h1>문의하기</h1>
+    <p class="summary">계산 결과가 이상할 때, 기준이 궁금할 때, 광고·제휴·개인정보 이야기를 할 때 쓰는 창구입니다. 운영자에게 바로 닿는 두 곳을 적었습니다.</p>
+  </div>
+
+  <h2 class="sec">이메일 — 가장 확실한 방법</h2>
+  <p><a href="mailto:${email}"><strong>${email}</strong></a></p>
+  <ul class="notes">
+    <li><strong>영업일 기준으로 순서대로 답장합니다.</strong> 혼자 운영하는 사이트라 하루에서 며칠 걸릴 수 있습니다. 급한 계산 오류라면 제목에 <code>[오류]</code>를 붙여 주세요.</li>
+    <li><strong>계산 오류를 알릴 때는 네 가지만 적어 주시면 바로 확인할 수 있습니다.</strong> ① 어느 계산기인지(주소나 이름) ② 입력한 값 ③ 화면에 나온 결과 ④ 근거라고 보는 법령·고시나 계산식. 스크린샷이 있으면 더 빠릅니다.</li>
+    <li><strong>광고·제휴·개인정보 문의도 이 주소로 받습니다.</strong> 제휴 제안은 제목에 <code>[제휴]</code>를 붙여 주시면 다른 문의와 섞이지 않습니다.</li>
+    <li>계산 결과에 대한 <strong>개별 세무·법률 상담은 하지 않습니다.</strong> 이 사이트는 참고용 계산기이고 운영자는 세무사·변호사가 아닙니다.</li>
+  </ul>
+
+  <h2 class="sec">GitHub 이슈 — 계산 오류·기능 제안</h2>
+  <p><a href="${issues}" target="_blank" rel="noopener"><strong>${issues.replace('https://', '')}</strong></a></p>
+  <ul class="notes">
+    <li><strong>계산이 틀렸거나 기능을 더했으면 좋겠을 때</strong> 쓰는 공개 게시판입니다. 같은 문제를 겪은 다른 사람도 찾아볼 수 있고, 고친 내역이 기록으로 남습니다.</li>
+    <li>계산 로직과 요율 데이터가 모두 공개돼 있어서, 어느 파일의 어느 값이 문제인지 짚어 주시면 더 좋습니다. 소스는 <a href="${SITE.repo}" target="_blank" rel="noopener">GitHub 저장소</a>에 있습니다.</li>
+    <li>GitHub 계정이 없어도 이슈는 읽을 수 있지만, 글을 쓰려면 계정이 필요합니다. 계정을 만들기 번거롭다면 위 이메일로 보내 주세요.</li>
+  </ul>
+
+  <h2 class="sec">어디로 보내야 하나</h2>
+  <div class="steps-wrap">
+    <table class="steps">
+      <thead><tr><th>문의 종류</th><th>보낼 곳</th></tr></thead>
+      <tbody>
+        <tr><td><span class="lbl">계산 결과가 틀린 것 같다</span><span class="note">입력값·나온 결과·근거를 함께 적어 주세요.</span></td><td class="val">GitHub 이슈<br>또는 이메일</td></tr>
+        <tr><td><span class="lbl">요율·법령 기준이 궁금하다</span><span class="note">어느 계산기의 어느 숫자인지 알려 주세요. 근거 링크를 찾아 답합니다.</span></td><td class="val">이메일</td></tr>
+        <tr><td><span class="lbl">기능·계산기 추가 제안</span><span class="note">어떤 상황에서 쓸 계산기인지 적어 주시면 판단에 도움이 됩니다.</span></td><td class="val">GitHub 이슈</td></tr>
+        <tr><td><span class="lbl">광고·제휴·협업</span><span class="note">제목에 [제휴]를 붙여 주세요.</span></td><td class="val">이메일</td></tr>
+        <tr><td><span class="lbl">개인정보·광고 내용 문제</span><span class="note">처리 방침은 개인정보처리방침에 적었습니다.</span></td><td class="val">이메일</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="sec">답변에 대해</h2>
+  <p>모든 문의에 답장을 드리지만, <strong>계산 결과의 최종 확인은 관계 기관에서 해 주세요.</strong> 이 사이트의 숫자는 참고용이고 법적 효력이 없으므로, 실제 신고·납부는 국세청 홈택스나 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하시는 것이 안전합니다.</p>
+  <p>문의하면서 이름이나 이메일을 밝히지 않아도 됩니다. 밝히신 경우에도 <strong>문의를 처리하는 목적으로만</strong> 쓰고, 처리가 끝나면 지체 없이 지웁니다. 자세한 내용은 <a href="../privacy/">개인정보처리방침</a>에 적었습니다.</p>
+
+  <h2 class="sec">운영 안내</h2>
+  <p class="disclaimer"><strong>${esc(SITE.name)}는 개인이 운영하는 독립 서비스입니다.</strong> 어떤 기관·회사와도 제휴하거나 그를 대리하지 않으며, 정부·공공기관의 공식 사이트도 아닙니다. 사이트를 만든 이유와 반영하지 못한 항목은 <a href="../about/">계산 근거와 한계</a>에, 계산 엔진의 출처와 라이선스는 <a href="../license/">라이선스와 출처</a>에 적었습니다.</p>
+
+  <div class="related">
+    <a href="../about/">계산 근거와 한계</a>
+    <a href="../privacy/">개인정보처리방침</a>
+    <a href="../license/">라이선스와 출처</a>
+    <a href="../guides/">실속 가이드</a>
+  </div>
+</div>`;
+
+  return layout({
+    title: `문의하기 — ${SITE.name}`,
+    description: `${SITE.name} 문의 창구. 계산 오류 제보와 요율·법령 기준 문의는 ${email}, 기능 제안은 GitHub 이슈로 받습니다. 광고·제휴·개인정보 문의도 같은 주소로 보내 주세요.`,
+    path: 'contact',
+    body,
+    ogSlug: 'default',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        name: `문의하기 — ${SITE.name}`,
+        url: `${SITE.baseUrl}/contact/`,
+        inLanguage: 'ko-KR',
+        mainEntity: {
+          '@type': 'Organization',
+          name: SITE.name,
+          url: `${SITE.baseUrl}/`,
+          email,
+          contactPoint: {
+            '@type': 'ContactPoint',
+            contactType: 'customer support',
+            email,
+            availableLanguage: 'ko',
+          },
+        },
+      },
+    ],
+  });
+}
+
 function sitemap() {
   const urls = [
     '',
@@ -1164,6 +1260,7 @@ function sitemap() {
     'guides',
     ...GUIDES.map((g) => `guides/${g.slug}`),
     'about',
+    'contact',
     'privacy',
     'license',
   ];
@@ -1193,6 +1290,7 @@ ${SITE.description}
 - 최종 확인: ${SITE.updated}
 - 소스코드: ${SITE.repo}
 - 계산 근거와 한계: ${SITE.baseUrl}/about/
+- 문의하기: ${SITE.baseUrl}/contact/
 - 개인정보처리방침: ${SITE.baseUrl}/privacy/
 - 실속 가이드(정보 글): ${SITE.baseUrl}/guides/
 
@@ -1318,6 +1416,7 @@ async function main() {
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
+  await write('contact/index.html', contactPage());
   await write('privacy/index.html', privacyPage());
   await write('license/index.html', licensePage(await readFile(join(ROOT, 'LICENSE'), 'utf8')));
   await write('404.html', notFoundPage());
@@ -1405,7 +1504,7 @@ async function main() {
   // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
   if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);
 
-  const pages = CALCULATORS.length + 4 + GUIDES.length + 1;
+  const pages = CALCULATORS.length + 5 + GUIDES.length + 1;
   console.log(`✓ ${pages}개 페이지 생성 완료 → docs/`);
   console.log(`  계산기 ${CALCULATORS.length}종 · 가이드 ${GUIDES.length}편 · sitemap.xml · llms.txt · robots.txt`);
   console.log(`  assetVersion=${SITE.assetVersion}`);

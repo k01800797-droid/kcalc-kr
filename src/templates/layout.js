@@ -114,6 +114,7 @@ ${body}
     <div class="row">
       <span>${SITE.year}년 기준 · 최종 확인 ${SITE.updated}</span>
       <a href="${rel}about/">계산 근거와 한계</a>
+      <a href="${rel}contact/">문의하기</a>
       <a href="${rel}privacy/">개인정보처리방침</a>
       <a href="${SITE.repo}" target="_blank" rel="noopener">소스코드 (GitHub)</a>
       <a href="${rel}llms.txt">llms.txt</a>
