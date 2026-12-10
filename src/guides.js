@@ -16,6 +16,9 @@ import { cardDeduction } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
 import { computeDsr, maxPrincipalFor } from './calcs/dsr.js';
+import { simulateAnnualTax, withholdFreelance, grossFromNet } from './calcs/freelancer-tax.js';
+import { progressiveTax } from './lib/tax.js';
+import { INCOME_TAX_BRACKETS, BUSINESS_STANDARD_TAX_CREDIT, LOCAL_INCOME_TAX_RATE } from './data/rates.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
 const UP = '../../';
@@ -1148,6 +1151,170 @@ ${rows.join('\n')}
 <p class="table-note">단위: 원. 연소득 6,000만원, 기존 대출 연 1,200만원 기준. 주담대는 4.98%·30년, 신용대출은 6.43%·5년으로 계산했습니다. 신용대출은 총잔액이 1억원을 넘을 때만 스트레스 금리가 붙는데, 이 예시는 스트레스 없이 계산한 한도가 1억원을 넘지 않아 0%로 잡혔습니다.</p>`;
 }
 
+/* ── 프리랜서 3.3% 가이드 ────────────────────────────────────────────────
+ * 원천징수·5월 정산 숫자는 전부 freelancer-tax.js 의 계산기 코드로 뽑는다.
+ * 계산기에 없는 항목(노란우산 소득공제)만 같은 상수·세율 함수로 따로 계산한다.
+ */
+
+/** 환급 표에 쓰는 연 수입 구간 — 사람들이 자기 수입을 대보는 단위로 끊는다. */
+const FREELANCE_INCOMES = [
+  10_000_000, 15_000_000, 20_000_000, 30_000_000, 40_000_000, 45_000_000, 50_000_000, 55_000_000,
+  60_000_000, 70_000_000,
+];
+/** 계산기 기본값과 같은 연 수입 — 글 전체의 기준 사례. */
+const FREELANCE_CASE = 30_000_000;
+
+/** 3.3% 원천징수 표 */
+function freelanceWithholdingTable() {
+  const rows = [1_000_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000, 10_000_000]
+    .map((gross) => {
+      const w = withholdFreelance(gross);
+      return `<tr><td class="val">${num(gross)}</td><td class="val">${num(w.incomeTax)}</td><td class="val">${num(w.localTax)}</td><td class="val">${num(w.total)}</td><td class="val"><strong>${num(w.net)}</strong></td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세전 계약금액</th><th>소득세 3%</th><th>지방소득세 0.3%</th><th>원천징수 합계</th><th>실수령액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 소득세를 원 미만 버림으로 계산한 뒤 그 10%를 다시 버림으로 계산하므로, 합계가 계약금액의 정확히 3.3%가 아닌 줄이 있습니다.</p>`;
+}
+
+/** 수입 3,000만원 한 건을 5월 정산까지 끝까지 푼 표 */
+function freelanceWalkthroughTable(annualIncome = FREELANCE_CASE) {
+  const r = simulateAnnualTax({ annualIncome });
+  const rows = [
+    ['연 수입금액 (원천징수 전)', r.income, '월 계약금액 × 12', ''],
+    ['− 필요경비 (단순경비율)', -r.expense, '4,000만원까지 64.1% + 초과분 49.7%', ''],
+    ['= 사업소득금액', r.businessIncome, '수입 − 필요경비', 'hl'],
+    ['− 기본공제', -r.basicDeduction, '본인 1명 150만원', ''],
+    ['= 과세표준', r.taxBase, '사업소득금액 − 소득공제', 'hl'],
+    ['산출세액', r.computedTax, '과세표준 × 6~45% 누진', ''],
+    ['− 표준세액공제', -r.standardCredit, '사업소득자 7만원', ''],
+    ['= 결정세액', r.decidedTax, '산출세액 − 세액공제', ''],
+    ['+ 지방소득세', r.localTax, '결정세액의 10%', ''],
+    ['= 납부할 세액', r.due, '결정세액 + 지방소득세', 'hl'],
+    ['− 기납부 (3.3%)', -r.prepaid, `소득세 ${num(r.prepaidIncomeTax)} + 지방세 ${num(r.prepaidLocalTax)}`, ''],
+    ['= 5월에 돌려받을 돈', r.refund, '기납부 − 납부할 세액', 'hl'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>5월 종합소득세 계산</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, note, cls]) =>
+      `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td class="val">${value < 0 ? '-' : ''}${num(Math.abs(value))}</td><td class="note">${note}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 같은 조건에서 <a href="${UP}freelancer-tax/">프리랜서 3.3% 계산기</a>에 연 수입을 넣으면 같은 값이 나옵니다.</p>`;
+}
+
+/** 연 수입별 환급·추납 */
+function freelanceRefundTable() {
+  const rows = FREELANCE_INCOMES.map((income) => {
+    const r = simulateAnnualTax({ annualIncome: income });
+    const diff = r.refund >= 0 ? `+${num(r.refund)}` : `-${num(-r.refund)}`;
+    return `<tr${income === FREELANCE_CASE ? ' class="hl"' : ''}>\n    <td class="val">${manwon(income)}</td>\n    <td class="val">${num(r.expense)}</td>\n    <td class="val">${num(r.businessIncome)}</td>\n    <td class="val">${num(r.due)}</td>\n    <td class="val">${num(r.prepaid)}</td>\n    <td class="val"><strong>${diff}</strong></td>\n    <td class="val">${pct(r.effectiveRate, 2)}</td>\n  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연 수입</th><th>필요경비</th><th>사업소득금액</th><th>납부할 세액</th><th>기납부 3.3%</th><th>환급 + / 추납 −</th><th>실효세율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 단순경비율(940909) 적용, 본인 기본공제만, 다른 소득 없음 가정. 실효세율은 납부할 세액 ÷ 수입금액입니다. 수입 7,500만원 이상은 단순경비율을 쓸 수 없어 이 표의 가정이 깨집니다.</p>`;
+}
+
+/** 업종코드별 경비율이 환급을 얼마나 바꾸는지 */
+function freelanceJobTable() {
+  const jobs = [
+    ['940909 컴퓨터프로그래머 등 기타 인적용역', 64.1, 49.7],
+    ['940926 소프트웨어프리랜서', 64.4, 50.2],
+    ['940903 재단사·학원강사', 61.7, 46.4],
+    ['940100 작가', 58.7, 42.2],
+    ['940906 보험설계사', 77.6, 68.6],
+  ];
+  const rows = jobs.map(([label, base, excess]) => {
+    const a = simulateAnnualTax({ annualIncome: 30_000_000, baseRatePct: base, excessRatePct: excess });
+    const b = simulateAnnualTax({ annualIncome: 40_000_000, baseRatePct: base, excessRatePct: excess });
+    return `<tr><td>${label}</td><td class="val">${base}% / ${excess}%</td><td class="val">${num(a.businessIncome)}</td><td class="val"><strong>${num(a.refund)}</strong></td><td class="val">${num(b.refund)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>업종코드</th><th>단순경비율 (기본/초과)</th><th>소득금액 (수입 3,000만)</th><th>환급 (3,000만)</th><th>환급 (4,000만)</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 국세청 2025년 귀속 경비율 고시(국세청고시 제2026-14호, 2026년 3월 30일 시행)의 인적용역 코드 값입니다. 2026년 귀속 고시는 2027년 3월에 나옵니다.</p>`;
+}
+
+/** 부양가족 수가 환급을 얼마나 바꾸는지 */
+function freelanceDependentsTable() {
+  const rows = [1, 2, 3, 4].map((dependents) => {
+    const a = simulateAnnualTax({ annualIncome: 30_000_000, dependents });
+    const b = simulateAnnualTax({ annualIncome: 40_000_000, dependents });
+    return `<tr${dependents === 1 ? ' class="hl"' : ''}><td class="val">${dependents}명</td><td class="val">${num(a.basicDeduction)}</td><td class="val"><strong>${num(a.refund)}</strong></td><td class="val">${num(b.refund)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>기본공제 인원 (본인 포함)</th><th>기본공제</th><th>환급 (수입 3,000만)</th><th>환급 (수입 4,000만)</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 부양가족은 연 소득 100만원 이하 등 소득세법 제50조 요건을 채워야 합니다.</p>`;
+}
+
+/** 연금계좌 세액공제 — 프리랜서는 총급여가 아니라 종합소득금액 4,500만원이 기준 */
+function freelancePensionTable() {
+  const income = simulateAnnualTax({ annualIncome: FREELANCE_CASE }).businessIncome;
+  const cases = [
+    [3_000_000, 0],
+    [6_000_000, 0],
+    [6_000_000, 3_000_000],
+  ];
+  const rows = cases.map(([pensionSaving, irp]) => {
+    const p = computePensionTax({ annualIncome: income, incomeType: 'mixed', pensionSaving, irp });
+    return `<tr><td class="val">${manwon(pensionSaving)}</td><td class="val">${irp > 0 ? manwon(irp) : '—'}</td><td class="val">${pct(p.rate, 0)}</td><td class="val">${num(p.eligible)}</td><td class="val"><strong>${num(p.totalCredit)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연금저축</th><th>IRP</th><th>공제율</th><th>공제 대상액</th><th>세액공제 (지방세 포함)</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 종합소득금액 4,500만원 이하라 15%가 적용됐습니다(지방소득세까지 더하면 16.5%). 연금저축 단독 600만원, IRP 합산 900만원이 한도입니다.</p>`;
+}
+
+/**
+ * 노란우산공제 소득공제를 하나 더 넣었을 때의 5월 정산.
+ * simulateAnnualTax 와 같은 상수·같은 세율 함수를 쓰되, 소득공제만 추가한다.
+ */
+function freelanceWithExtraDeduction(extra = 6_000_000) {
+  const base = simulateAnnualTax({ annualIncome: FREELANCE_CASE });
+  const taxBase = Math.max(0, base.taxBase - extra);
+  const computedTax = progressiveTax(taxBase, INCOME_TAX_BRACKETS);
+  const standardCredit = Math.min(BUSINESS_STANDARD_TAX_CREDIT.amount, computedTax);
+  const decidedTax = Math.max(0, computedTax - standardCredit);
+  const localTax = Math.floor(decidedTax * LOCAL_INCOME_TAX_RATE);
+  const due = decidedTax + localTax;
+  return { taxBase, computedTax, due, refund: base.prepaid - due, saved: base.due - due };
+}
+
 const dsrGuide = {
   slug: 'dsr-loan-limit-2026',
   category: '금융·세금',
@@ -1328,10 +1495,207 @@ ${dsrKindTable()}
 `,
 };
 
+const freelanceGuide = {
+  slug: 'freelancer-33-refund-2026',
+  category: '금융·세금',
+  h1: '프리랜서 3.3% 원천징수와 5월 종합소득세 환급',
+  title:
+    '프리랜서 3.3% 환급 계산 2026~2027 — 5월 종합소득세로 얼마 돌려받나, 단순경비율과 업종코드',
+  description:
+    '프리랜서 3.3% 원천징수 구조와 2027년 5월 종합소득세 신고 일정, 연 수입별 환급·추납 표, 4,000만원에서 환급이 꺾이는 이유, 업종코드별 단순경비율 차이, 부양가족·노란우산·연금계좌 공제, 단순경비율 3,600만원 요건과 기한후 신고·경정청구 5년까지 계산기와 같은 코드로 계산해 정리했습니다.',
+  summary:
+    '3.3%는 미리 낸 세금입니다. 연 수입별 환급·추납과 4,000만원에서 꺾이는 이유, 업종코드·공제로 환급을 늘리는 법을 계산기와 같은 숫자로 정리했습니다.',
+  keywords: [
+    '프리랜서 3.3% 환급',
+    '3.3 원천징수',
+    '프리랜서 종합소득세',
+    '단순경비율 3,600만원',
+    '프리랜서 종합소득세 환급',
+    '2027년 5월 종합소득세',
+  ],
+  related: ['freelancer-tax', 'pension-tax', 'year-end'],
+  faq: [
+    {
+      q: '3.3%를 뗐는데 왜 5월에 또 신고해야 하나요?',
+      a: `3.3%는 미리 낸 돈(예납)이고, 실제 세금은 5월에 1년치 수입과 경비를 모아 다시 계산합니다. 수입 ${manwon(FREELANCE_CASE)}·단순경비율 64.1%·본인 기본공제만인 경우 기납부 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).prepaid)} 중 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).due)}만 실제 세금이라 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).refund)}을 돌려받습니다.`,
+    },
+    {
+      q: '수입이 얼마까지면 환급이 나오나요?',
+      a: `단순경비율(940909)을 쓸 수 있고 본인 기본공제만 받는다고 가정하면, 환급은 수입 ${manwon(40_000_000)}에서 ${won(simulateAnnualTax({ annualIncome: 40_000_000 }).refund)}으로 가장 크고, ${manwon(53_000_000)} 부근에서 0이 됩니다. ${manwon(55_000_000)}이면 ${won(-simulateAnnualTax({ annualIncome: 55_000_000 }).refund)}을 오히려 더 냅니다. 직전 연도 수입이 3,600만원을 넘어 단순경비율을 못 쓰면 같은 수입이라도 추납이 커집니다.`,
+    },
+    {
+      q: '5월에 신고하지 않으면 어떻게 되나요?',
+      a: '미리 낸 3.3%가 실제 세금보다 많아도 신고하지 않으면 환급금이 지급되지 않습니다. 낼 세금이 남는 경우에는 무신고 가산세와 납부지연가산세가 붙습니다. 신고를 놓친 해는 세무서가 결정·통지하기 전까지 기한후 신고를 할 수 있고, 이미 신고했다면 법정신고기한이 지난 후 5년 안에 경정청구로 돌려받을 수 있습니다.',
+    },
+    {
+      q: '단순경비율 3,600만원은 올해 수입인가요?',
+      a: '직전 연도 수입금액입니다. 2026년 귀속 신고에서는 2025년 수입금액이 3,600만원 미만이어야 하고, 2026년 수입금액도 7,500만원 미만이어야 단순경비율을 씁니다. 그해 새로 사업을 시작했다면 직전 연도 조건 없이 7,500만원 미만이면 됩니다.',
+    },
+    {
+      q: '노란우산공제와 연금저축은 얼마나 도움이 되나요?',
+      a: `노란우산공제는 사업소득금액에서 빼는 소득공제입니다. 수입 ${manwon(FREELANCE_CASE)}·사업소득금액 ${manwon(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).businessIncome)}이면 600만원까지 공제되어 환급이 ${won(freelanceWithExtraDeduction().refund)}까지 늘어납니다. 연금저축·IRP는 세액공제라서 산출세액 한도 안에서만 효과가 있습니다. 같은 수입의 산출세액이 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).computedTax)}뿐이라 900만원을 넣어도 그 이상은 줄지 않습니다.`,
+    },
+    {
+      q: '11월에 중간예납을 냈으면 5월 환급이 줄어드나요?',
+      a: '중간예납으로 낸 세금도 기납부세액에 들어가 함께 정산되므로, 환급액 자체가 줄기보다는 이미 낸 돈의 일부를 11월에 당겨 낸 셈이 됩니다. 다만 중간예납은 소득세만 있고 개인지방소득세는 없어서, 소득세는 환급인데 지방소득세는 낼 세금이 남는 경우가 생깁니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">3.3%는 세금이 아니라 <strong>미리 낸 돈</strong>입니다. 2026년에 인적용역 대가를 받으며 3.3%를 떼였다면 2027년 5월 1일부터 5월 31일까지 종합소득세를 신고해 1년치를 다시 계산하고, 많이 냈으면 돌려받습니다. 2026년 12월 10일 기준 법령과 <a href="${UP}freelancer-tax/">프리랜서 3.3% 계산기</a>와 같은 코드로 계산한 숫자로, 얼마를 돌려받는지와 어디서 갈리는지를 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#structure">3.3%는 소득세 3% + 지방소득세 0.3%</a></li>
+    <li><a href="#order">5월에 다시 계산하는 순서</a></li>
+    <li><a href="#range">수입이 얼마까지면 환급이 나오나</a></li>
+    <li><a href="#cliff">4,000만원에서 환급이 꺾이는 이유</a></li>
+    <li><a href="#job">업종코드 하나로 환급이 갈린다</a></li>
+    <li><a href="#deduction">공제로 환급 늘리기</a></li>
+    <li><a href="#who">신고 대상인가, 단순경비율을 쓸 수 있나</a></li>
+    <li><a href="#schedule">2027년 5월 일정과 돈이 들어오는 날</a></li>
+    <li><a href="#checklist">신고 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="structure">1. 3.3%는 소득세 3% + 지방소득세 0.3%</h2>
+<p>3.3%는 하나의 세율이 아니라 두 세목의 합입니다. 소득세법 제129조 제1항 제3호가 원천징수대상 사업소득에 3%를 매기고, 지방세법 제103조의13 제1항이 그 소득세의 10%를 개인지방소득세로 함께 떼도록 합니다. 3%의 10분의 1이 0.3%라서 합이 3.3%가 됩니다.</p>
+<p>대상은 부가가치세가 면세되는 인적용역입니다(소득세법 시행령 제184조 제1항 → 부가가치세법 제26조 제1항 제5호·제15호). 디자인·번역·개발·강의·집필처럼 사람이 직접 제공하는 용역이 여기 들어갑니다. 물건을 팔거나 부가세가 붙는 용역을 주면 3.3%가 아니라 세금계산서와 부가세 신고의 문제입니다. 3.3%를 떼는 거래의 증빙이 세금계산서가 아니라 계산서인 이유도 그래서입니다. 계산서에는 떼기 전 금액을 적고, 통장에는 3.3%를 뺀 금액이 들어옵니다.</p>
+${freelanceWithholdingTable()}
+<p>소액이라고 빠지지도 않습니다. 2024년 7월 1일 이후 지급분부터 인적용역 사업소득은 원천징수세액이 1,000원 미만이어도 원천징수해야 합니다. 다른 소득에 적용되는 소액부징수(1,000원 미만이면 징수하지 않음)와 다른 점입니다.</p>
+<div class="callout">
+  <strong>떼는 사람은 사업자·법인으로 한정됩니다</strong>
+  <p>소득세법 제127조 제1항은 사업소득을 지급하는 자를 &ldquo;사업자 등 대통령령으로 정하는 자&rdquo;로 좁혀 두었고, 시행령 제184조 제3항이 사업자·법인·국가·지방자치단체·법인격이 있는 단체로 열거합니다. 사업자가 아닌 개인이 용역비를 주면 3.3%를 떼지 않습니다. 세금이 없어진 것이 아니라, 5월에 직접 낼 사람만 없을 뿐입니다.</p>
+</div>
+<p>원 단위 절사도 기억해 두세요. 소득세를 원 미만 버림으로 계산하고 그 10%를 다시 버림으로 계산하기 때문에 1~2원 차이가 생깁니다. 실수령 ${won(2_901_000)}을 받으려면 세전 ${won(grossFromNet(2_901_000))}부터 청구하면 되고, ${won(3_000_000)}을 청구하면 2원 더 받습니다. <a href="${UP}freelancer-tax/">계산기</a>가 &lsquo;원하는 실수령액 → 세전 청구액&rsquo;에서 목표를 만족하는 가장 작은 금액을 찾는 이유입니다.</p>
+
+<h2 id="order">2. 5월에 다시 계산하는 순서</h2>
+<p>확정신고는 3.3%를 떼기 전 수입에서 시작해 실제 세금을 다시 구하고, 이미 낸 3.3%와 비교하는 절차입니다. 수입 ${manwon(FREELANCE_CASE)} 프리랜서를 예로 끝까지 계산했습니다.</p>
+${freelanceWalkthroughTable()}
+<p>${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).prepaid)}을 미리 냈는데 실제로 낼 세금은 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).due)}이라 <strong>${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).refund)}</strong>을 돌려받습니다. 수입의 3.3%를 냈는데 실제 부담은 ${pct(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).effectiveRate, 2)}로 끝나는 셈입니다. 차이는 세 군데서 생깁니다. 필요경비 ${manwon(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).expense)}이 소득에서 빠지고, 기본공제 150만원이 또 빠지고, 남은 과세표준 ${manwon(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).taxBase)}에는 최저세율 6%가 적용됩니다. 3.3%는 수입 전체에 일률로 매기지만, 실제 세금은 경비와 공제를 뺀 소득에만 누진으로 매기기 때문입니다.</p>
+<p>표준세액공제 7만원은 사업소득자가 보험료·의료비·교육비·기부금 같은 특별세액공제를 신청하지 않았을 때 받는 금액입니다(소득세법 제59조의4). 이 계산기는 이 7만원만 넣었습니다. 실제 신고에서는 여기에 부양가족, 국민연금, 노란우산, 연금계좌가 더해집니다.</p>
+
+<h2 id="range">3. 수입이 얼마까지면 환급이 나오나</h2>
+<p>같은 조건(단순경비율 940909, 본인 기본공제만, 다른 소득 없음)에서 연 수입만 바꿔 계산했습니다. 3.3%는 수입 전체에 붙고 실제 세금은 경비·공제 뒤 소득에만 붙기 때문에, 한 지점까지는 수입이 늘수록 환급도 늘어납니다.</p>
+${freelanceRefundTable()}
+<p>정점은 수입 ${manwon(40_000_000)}으로 ${won(simulateAnnualTax({ annualIncome: 40_000_000 }).refund)}입니다. 그 위로는 환급이 줄어 ${manwon(53_000_000)}에서 ${won(simulateAnnualTax({ annualIncome: 53_000_000 }).refund)}까지 내려가고, ${manwon(55_000_000)}이면 ${won(-simulateAnnualTax({ annualIncome: 55_000_000 }).refund)}을 <strong>더 내야</strong> 합니다. 손익분기는 ${manwon(53_000_000)} 언저리입니다.</p>
+<p>이 표는 <strong>단순경비율을 쓸 수 있다는 가정</strong>입니다. 직전 연도 수입이 3,600만원을 넘으면 이 가정이 깨지고, 같은 수입이라도 소득금액이 커져 추납으로 바뀝니다(7번 항목). 해가 바뀌어 수입이 늘면 단순경비율 자격부터 확인해야 하는 이유입니다.</p>
+
+<h2 id="cliff">4. 4,000만원에서 환급이 꺾이는 이유</h2>
+<p>두 장치가 같은 지점에서 겹칩니다. 첫째, 인적용역 단순경비율은 수입 4,000만원까지 기본율(940909 64.1%)을 쓰고, 넘는 부분에는 더 낮은 초과율(49.7%)을 씁니다. 수입이 늘어도 경비로 인정되는 비율이 떨어지니 소득금액이 빨리 커집니다. 둘째, 과세표준 1,400만원을 넘으면 6%가 아니라 15%가 붙습니다.</p>
+<p>계산기로 확인하면 경계가 보입니다. 수입 ${manwon(40_000_000)}의 과세표준은 ${won(simulateAnnualTax({ annualIncome: 40_000_000 }).taxBase)}으로 6% 구간 끝자락이고, ${manwon(43_000_000)}이면 ${won(simulateAnnualTax({ annualIncome: 43_000_000 }).taxBase)}으로 15% 구간에 들어섭니다. 그래서 환급은 ${won(simulateAnnualTax({ annualIncome: 40_000_000 }).refund)}에서 ${won(simulateAnnualTax({ annualIncome: 43_000_000 }).refund)}으로 꺾입니다. 수입이 ${manwon(53_000_000)}을 넘으면 3.3%로 낸 돈보다 실제 세금이 커집니다.</p>
+<p>여기서 나오는 실무 결론은 하나입니다. 수입이 4,000만원을 넘어서면 <strong>경비를 증빙으로 남기는 편</strong>이 낫습니다. 단순경비율은 4,000만원 초과분에 49.7%만 인정하지만, 장부로 실제 경비를 쓰면 그 이상도 인정될 수 있습니다.</p>
+
+<h2 id="job">5. 업종코드 하나로 환급이 갈린다</h2>
+<p>같은 수입 ${manwon(FREELANCE_CASE)}이라도 업종코드에 따라 경비율이 달라 환급이 ${won(simulateAnnualTax({ annualIncome: 30_000_000, baseRatePct: 58.7, excessRatePct: 42.2 }).refund)}에서 ${won(simulateAnnualTax({ annualIncome: 30_000_000, baseRatePct: 77.6, excessRatePct: 68.6 }).refund)}까지 벌어집니다. 국세청 고시의 2025년 귀속 인적용역 경비율로 계산했습니다.</p>
+${freelanceJobTable()}
+<p>940909는 다른 업종코드가 없을 때 쓰는 기타 인적용역 코드입니다. 고시 표에서 번호만 보고 고르지 말고 이름과 함께 확인하세요. 같은 인적용역이라도 <strong>기장의무는 7,500만원, 경비율은 3,600만원</strong>으로 판단 기준이 갈리는 점도 헷갈리기 쉽습니다. 2026년 귀속 경비율 고시는 2027년 3월에 나오므로, 2027년 5월 신고 때는 그 고시로 다시 계산해야 합니다.</p>
+
+<h2 id="deduction">6. 공제로 환급 늘리기 — 부양가족·노란우산·연금</h2>
+<p>공제는 신청주의입니다. 요건을 갖췄어도 신고서에 적지 않으면 반영되지 않습니다. 국세청이 미리 채워 보내는 모두채움 안내문도 추가 공제는 직접 넣으라고 안내합니다.</p>
+<h3>부양가족 기본공제</h3>
+<p>본인 150만원, 배우자·자녀·부모 등 부양가족 1명당 150만원입니다(소득세법 제50조). 부양가족의 연 소득이 100만원을 넘으면 대상에서 빠집니다. 수입 ${manwon(FREELANCE_CASE)} 프리랜서가 부양가족 수를 늘리면 이렇게 달라집니다.</p>
+${freelanceDependentsTable()}
+<h3>노란우산공제</h3>
+<p>사업소득이 있는 프리랜서도 사업자등록 없이 무등록 소상공인으로 가입할 수 있고, 낸 부금은 사업소득금액에서 빼 줍니다(조세특례제한법 제86조의3). 2026년 7월 1일부터 분기 300만원 한도가 사라지고 연 1,800만원(월 5만~150만원)까지 납입할 수 있게 바뀌었습니다. 소득공제 한도는 사업소득금액에 따라 달라집니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>사업소득금액</th><th>연 소득공제 한도</th></tr></thead>
+  <tbody>
+    <tr><td>4,000만원 이하</td><td class="val"><strong>600만원</strong></td></tr>
+    <tr><td>4,000만원 초과 ~ 6,000만원 이하</td><td class="val">500만원</td></tr>
+    <tr><td>6,000만원 초과 ~ 1억원 이하</td><td class="val">400만원</td></tr>
+    <tr><td>1억원 초과</td><td class="val">200만원</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">납입액과 위 한도 중 적은 금액을 공제합니다. 부동산임대업 소득은 공제 대상이 아니고, 소득공제 종합한도(2,500만원)에 함께 묶입니다.</p>
+<p>수입 ${manwon(FREELANCE_CASE)}(사업소득금액 ${manwon(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).businessIncome)})이면 600만원 한도까지 공제됩니다. 600만원을 넣으면 과세표준이 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).taxBase)}에서 ${won(freelanceWithExtraDeduction().taxBase)}으로 줄고, 환급은 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).refund)}에서 <strong>${won(freelanceWithExtraDeduction().refund)}</strong>으로 ${won(freelanceWithExtraDeduction().saved)} 늘어납니다. 다만 중도 해지하면 그동안 공제받은 금액이 기타소득으로 과세되므로, 끝까지 낼 수 있는 금액으로 정해야 합니다.</p>
+<h3>연금계좌 세액공제 — 소득이 낮으면 효과가 작습니다</h3>
+<p>프리랜서는 총급여가 아니라 <strong>종합소득금액 4,500만원</strong>이 공제율 기준입니다. 그 이하면 15%(지방세 포함 16.5%), 넘으면 12%(13.2%)이고, 연금저축 600만원·IRP 합산 900만원까지 공제됩니다(소득세법 제59조의3).</p>
+${freelancePensionTable()}
+<p>주의할 점은 세액공제가 <strong>산출세액을 넘을 수 없다</strong>는 것입니다. 수입 ${manwon(FREELANCE_CASE)}의 산출세액은 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).computedTax)}뿐이라, 900만원을 넣어 공제 한도 ${won(computePensionTax({ annualIncome: simulateAnnualTax({ annualIncome: FREELANCE_CASE }).businessIncome, incomeType: 'mixed', pensionSaving: 6_000_000, irp: 3_000_000 }).totalCredit)}을 채워도 실제로 줄어드는 소득세는 산출세액까지입니다. 환급은 이미 낸 ${won(simulateAnnualTax({ annualIncome: FREELANCE_CASE }).prepaid)}을 넘지 않습니다. 반대로 수입 ${manwon(60_000_000)}이면 산출세액이 ${won(simulateAnnualTax({ annualIncome: 60_000_000 }).computedTax)}이라 공제 한도를 온전히 쓸 수 있어, 추납이 환급으로 바뀝니다. 소득이 낮은 해에는 소득을 줄이는 공제(부양가족·노란우산)가, 높은 해에는 세액공제(연금계좌)가 유리합니다.</p>
+<h3>그 밖에 챙길 것</h3>
+<ul class="notes">
+  <li><strong>국민연금 연금보험료공제</strong> — 사업소득자 본인이 낸 국민연금 보험료 전액이 소득공제됩니다(소득세법 제51조의3).</li>
+  <li><strong>자녀세액공제</strong> — 종합소득이 있으면 받습니다. 1명 25만원, 2명 55만원, 3명 이상은 55만원 + 2명 초과 1명당 40만원(3명 95만원)입니다. 2026년 과세기간은 만 9세 이상이 대상입니다.</li>
+  <li><strong>기장세액공제</strong> — 간편장부대상자가 복식부기로 장부를 갖춰 신고하면 산출세액 × 사업소득 비율의 20%, 한도 100만원을 공제받습니다(소득세법 제56조의2). 개인지방소득세도 따로 10만원 한도로 있습니다.</li>
+  <li><strong>월세 세액공제는 해당 없음</strong> — 월세액 세액공제는 근로소득이 있는 거주자를 대상으로 하므로, 사업소득만 있는 프리랜서는 받지 못합니다.</li>
+</ul>
+
+<h2 id="who">7. 신고 대상인가, 단순경비율을 쓸 수 있나</h2>
+<p>2026년 귀속 종합소득세는 2027년 5월 1일부터 5월 31일(월)까지 신고·납부합니다(소득세법 제70조). 3.3%를 뗀 사업소득이 있으면 원칙적으로 신고 대상입니다.</p>
+<p>예외는 세 줄입니다. 독립된 자격으로 보험가입자를 모집하는 사람, 방문판매원, 사업장 없이 음료품을 계약배달하는 사람이 <strong>간편장부대상자이고 그 소득만 있을 때</strong>는 신고하지 않아도 됩니다(소득세법 제73조 제1항 제4호, 시행령 제137조). 개발자·디자이너·강사·작가는 이 목록에 없어 해당되지 않습니다. &ldquo;연 2,400만원 이하면 신고 안 해도 된다&rdquo;는 말도 신고 면제 규정이 아닙니다. 2,400만원은 다른 업종의 경비율 기준선입니다.</p>
+<h3>단순경비율 요건 — 직전 연도를 봅니다</h3>
+<p>장부가 없을 때 경비를 추정하는 단순경비율은 두 조건을 함께 봅니다. ① 이번 과세기간에 새로 사업을 시작했거나 직전 과세기간 수입금액이 3,600만원(인적용역) 미만이고 ② 이번 수입금액이 7,500만원 미만이어야 합니다(소득세법 시행령 제143조 제4항, 제208조 제5항). 작년에 3,800만원을 번 사람이 올해 2,000만원만 벌어도 단순경비율 대상이 아닙니다. 반대로 계속 사업자라도 직전 수입이 0원이면 요건을 채웁니다.</p>
+<p>전문직(의사·변호사·세무사 등)은 수입과 관계없이 복식부기의무자이고, 현금영수증가맹점에 가입해야 하는 사업자가 가입하지 않은 과세기간도 단순경비율에서 빠집니다.</p>
+<h3>기준경비율로 넘어가면</h3>
+<p>단순경비율을 못 쓰면 기준경비율(940909 17.4%)로 계산합니다. 매입비용·임차료·인건비를 증빙으로 빼고 남은 금액에 17.4%를 곱하는 방식이라, 증빙이 없으면 소득금액이 크게 뜁니다. 수입 6,000만원에 증빙 경비가 없으면 소득금액이 ${manwon(60_000_000 * (1 - 0.174))}까지 올라가 단순경비율일 때(${manwon(simulateAnnualTax({ annualIncome: 60_000_000 }).businessIncome)})의 두 배가 됩니다. 다만 기준경비율로 구한 소득금액이 단순경비율 소득금액의 2.8배(간편장부대상자, 복식부기의무자는 3.4배)를 넘으면 그 배율로 깎아 주는 상한이 2027년 12월 31일이 속하는 과세기간까지 적용됩니다(시행령 제143조 제3항 제1호 단서).</p>
+<h3>장부 없이 신고하면 가산세</h3>
+<p>직전 연도 수입금액이 4,800만원 이상인 간편장부대상자가 장부 없이 추계신고하면 무기장가산세가 붙습니다. 산출세액 × 무기장 소득금액 비율 × 20%입니다. 신규 개업자와 직전 수입 4,800만원 미만은 이 가산세에서 빠지고, 복식부기의무자가 장부 없이 신고하면 신고하지 않은 것으로 봅니다(소득세법 제70조 제4항).</p>
+<h3>3.3%가 안 떼인 돈, 3.3%가 아닌 소득</h3>
+<p>사업자가 아닌 개인에게 받은 용역비는 3.3%가 없습니다. 미리 낸 돈이 없으니 5월에 낼 세금 전부를 한 번에 냅니다. 환급이 없는 대신 부담이 5월에 몰립니다.</p>
+<p>일시적으로 한 강연료·원고료는 기타소득입니다. 받은 금액의 60%를 필요경비로 인정하고 남은 40%에 20%(지방세 포함 22%)를 매겨 결과적으로 8.8%를 뗍니다. 계속·반복하면 사업소득 3.3%입니다(소득세법 제19조·제21조). 기타소득금액이 연 300만원 이하면 분리과세를 선택해 종합소득에 합산하지 않고 끝낼 수 있습니다.</p>
+
+<h2 id="schedule">8. 2027년 5월 일정과 돈이 들어오는 날</h2>
+<p>2026년 귀속 신고 기간은 2027년 5월 1일부터 5월 31일(월)까지입니다. 5월 31일이 월요일이라 다음 날로 밀리지 않습니다. 성실신고확인서를 내는 사업자는 6월 30일(수)까지입니다. 개인지방소득세도 같은 기한까지 시·군·구에 따로 신고합니다.</p>
+<p>환급금은 정기신고분이 보통 6월 말에서 7월 초에 일괄 입금됩니다. 소득세 환급금이 지급되는 달의 다음 달에 그 10%인 개인지방소득세가 따로 들어옵니다(2026년 3월 회차 국세청 안내). 국세환급가산금은 연 3.1%(1,000분의 31)가 붙습니다.</p>
+<p>기한을 넘겼다면 기한후 신고입니다. 세무서가 세액을 결정해 통지하기 전까지 할 수 있고, 신고일부터 3개월 안에 결정한 뒤 결정일부터 30일 안에 지급합니다(국세기본법 제45조의3, 제51조). 이미 신고했는데 공제를 빠뜨렸다면 경정청구입니다. 법정신고기한이 지난 후 5년 안에 청구할 수 있고, 청구를 받은 날부터 2개월 안에 결정합니다. 국세청은 2026년 9월부터 기한후 환급 서비스로 2021~2025년 귀속분을 한 번에 조회·신청하게 했습니다.</p>
+<h3>11월 중간예납</h3>
+<p>직전 연도 종합소득세가 100만원 이상이면 11월 30일까지 그 절반을 중간예납으로 냅니다(소득세법 제65조). 세무서가 고지합니다. 신규 사업자, 상반기 휴·폐업자, 자영예술가·직업선수·보험모집인처럼 정해진 소득만 있는 사람, 중간예납세액이 50만원 미만인 사람은 빠집니다. 낸 중간예납은 5월 신고에서 기납부세액으로 차감됩니다. 중간예납은 소득세만 있고 개인지방소득세는 없어서, 소득세는 환급인데 지방소득세는 낼 세금이 남는 경우가 생깁니다.</p>
+<h3>국세청이 미리 계산해 주는 경우</h3>
+<p>수입이 단순한 프리랜서에게는 국세청이 수입금액과 환급세액을 채운 모두채움 안내문을 보냅니다. 홈택스·손택스에서 확인하거나 ARS(1544-9944)로 &ldquo;이대로 신고하기&rdquo;를 고를 수 있습니다. 다만 안내문은 부양가족·노란우산·연금 같은 추가 공제를 직접 넣으라고 안내하므로, 해당되면 고쳐서 신고해야 환급이 커집니다.</p>
+
+<h2 id="checklist">9. 신고 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>수입금액이 지급받은 돈과 맞는가</strong>
+    <p>3.3%를 떼기 전 금액이 수입금액입니다. 여러 곳에서 받았다면 모두 합칩니다. 지급한 회사가 이듬해 3월 10일까지 제출하는 지급명세서를 홈택스에서 조회해 대조하세요.</p>
+  </li>
+  <li>
+    <strong>업종코드와 경비율을 확인했는가</strong>
+    <p>코드에 따라 환급이 수십만원 갈립니다. 940909는 다른 코드가 없을 때 쓰는 기타 인적용역입니다. 2026년 귀속 고시는 2027년 3월에 나옵니다.</p>
+  </li>
+  <li>
+    <strong>단순경비율 자격이 되는가</strong>
+    <p>직전 연도 수입 3,600만원 미만, 이번 수입 7,500만원 미만입니다. 직전 연도 기준이라는 점이 가장 많이 걸리는 부분입니다.</p>
+  </li>
+  <li>
+    <strong>공제를 빠뜨리지 않았는가</strong>
+    <p>부양가족, 국민연금, 노란우산, 연금계좌, 자녀세액공제를 확인하세요. 신청하지 않으면 반영되지 않습니다.</p>
+  </li>
+  <li>
+    <strong>중간예납·원천징수를 모두 넣었는가</strong>
+    <p>기납부세액이 빠지면 환급이 줄어듭니다. 11월에 중간예납을 냈다면 홈택스 납부내역에서 확인하세요.</p>
+  </li>
+  <li>
+    <strong>지방소득세도 신고했는가</strong>
+    <p>종합소득세와 별개로 신고해야 하고, 환급도 따로 들어옵니다. 소득세만 신고하고 지방소득세를 빠뜨리는 경우가 흔합니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 계약금액으로 실수령액과 5월 환급 계산하기</strong>
+    <p>세전 계약금액을 넣으면 3.3%를 뗀 실수령액을, 연 수입을 넣으면 5월에 돌려받을 금액을 계산 과정과 함께 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}freelancer-tax/">프리랜서 3.3% 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}freelancer-tax/">프리랜서 3.3% 실수령·환급 계산기</a>
+  <a href="${UP}pension-tax/">연금저축·IRP 세액공제 계산기</a>
+  <a href="${UP}year-end/">연말정산 환급 계산기</a>
+  <a href="${UP}part-time-pay/">알바 주휴수당 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
-export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide, dsrGuide].map((g) => ({
+export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide, dsrGuide, freelanceGuide].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
   // 어긋나면 "최종 확인" 표시가 거짓이 된다.
