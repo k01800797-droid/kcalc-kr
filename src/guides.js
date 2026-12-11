@@ -17,6 +17,8 @@ import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
 import { computeDsr, maxPrincipalFor } from './calcs/dsr.js';
 import { simulateAnnualTax, withholdFreelance, grossFromNet } from './calcs/freelancer-tax.js';
+import { computeSeverance } from './calcs/severance.js';
+import { computeRetirementTax } from './calcs/retirement-tax.js';
 import { progressiveTax } from './lib/tax.js';
 import { INCOME_TAX_BRACKETS, BUSINESS_STANDARD_TAX_CREDIT, LOCAL_INCOME_TAX_RATE } from './data/rates.js';
 
@@ -1692,10 +1694,526 @@ ${freelancePensionTable()}
 `,
 };
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * 퇴직금·퇴직소득세 가이드 (2026-12-11)
+ *
+ * 표의 모든 금액은 계산기와 같은 함수(computeSeverance·computeRetirementTax)를
+ * 직접 호출해 만든다. 손으로 적은 숫자가 하나라도 섞이면 요율이 바뀔 때
+ * 글과 계산기가 어긋난다.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** 기준 사례 — 퇴직 전 3개월 임금 월 300만원, 그 3개월 92일. */
+const SEV_MONTHLY = 3_000_000;
+const SEV_DAYS = 92;
+
+function sev(daysWorked, extra = {}) {
+  return computeSeverance({
+    wageLast3Months: SEV_MONTHLY * 3,
+    daysInPeriod: SEV_DAYS,
+    daysWorked,
+    ...extra,
+  });
+}
+
+function rtax(severancePay, years) {
+  return computeRetirementTax({ severancePay, years });
+}
+
+/** 통상임금 일급 = 월 통상임금 ÷ 209시간 × 8시간 (근로기준법 시행령 제6조). */
+const MONTHLY_HOURS = 209;
+const ordinaryDaily = (monthly) => (monthly / MONTHLY_HOURS) * 8;
+
+function severanceTermTable() {
+  const rows = [1, 3, 5, 10, 15, 20].map((y) => {
+    const r = sev(y * 365);
+    return `<tr><td class="val">${y}년</td><td class="val">${num(y * 365)}</td><td class="val">${num(
+      r.averageDailyWage,
+    )}</td><td class="val"><strong>${num(r.severancePay)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>근속연수</th><th>재직일수</th><th>1일 평균임금</th><th>퇴직금(세전)</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 퇴직 전 3개월 임금 900만원(월 300만원)·그 3개월 92일 기준입니다. 상여금·연차수당이 없을 때의 값입니다.</p>`;
+}
+
+function averageWageTable() {
+  const base = sev(3650);
+  const withBonus = sev(3650, { annualBonus: 4_000_000, annualLeaveAllowance: 1_200_000 });
+  // 통상임금 일급을 3개월분으로 환산해 같은 함수에 넣는다 — 계산기와 같은 경로로 값이 나온다.
+  const ordinary = computeSeverance({
+    wageLast3Months: ordinaryDaily(SEV_MONTHLY) * SEV_DAYS,
+    daysInPeriod: SEV_DAYS,
+    daysWorked: 3650,
+  });
+  const rows = [
+    ['3개월 임금만 (기본급 300만원)', base, '상여·연차 없음'],
+    ['+ 상여 400만·연차 1,200만의 3/12', withBonus, '1,300,000원을 3개월 임금에 더함'],
+    ['평균임금이 통상임금보다 작을 때', ordinary, `통상임금 일급 ${num(ordinaryDaily(SEV_MONTHLY))}원 적용`],
+  ].map(
+    ([label, r, note]) =>
+      `<tr><td>${label}</td><td class="val">${num(r.averageDailyWage)}</td><td class="val"><strong>${num(
+        r.severancePay,
+      )}</strong></td><td class="note">${note}</td></tr>`,
+  );
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>평균임금 산정 기준</th><th>1일 평균임금</th><th>퇴직금(10년)</th><th>비고</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 모두 재직 3,650일(10년) 기준입니다. 세 번째 줄만 <a href="${UP}severance/">퇴직금 계산기</a>의 입력값을 통상임금 일급으로 바꿔 계산한 값입니다.</p>`;
+}
+
+function retirementStepsTable() {
+  const pay = 50_000_000;
+  const years = 10;
+  const r = rtax(pay, years);
+  const rows = [
+    ['퇴직급여 (세전)', pay, '비과세소득 없음'],
+    ['− 근속연수공제', -r.serviceYearDeduction, `${manwon(5_000_000)} + ${manwon(2_000_000)} × (${years} − 5)`],
+    ['환산급여', r.convertedSalary, `${num(r.afterDeduction)} ÷ ${years}년 × 12`],
+    ['− 환산급여공제', -r.convertedDeduction, `${manwon(8_000_000)} + (${manwon(r.convertedSalary)} − ${manwon(8_000_000)}) × 60%`],
+    ['= 과세표준', r.taxBase, '환산급여 − 환산급여공제'],
+    ['환산산출세액', r.convertedTax, '과세표준 × 6% (1,400만원 이하)'],
+    ['퇴직소득세', r.incomeTax, `${num(r.convertedTax)} ÷ 12 × ${years}년`],
+    ['지방소득세', r.localTax, '퇴직소득세 × 10%'],
+    ['실수령 퇴직금', r.netReceived, `${num(pay)} − ${num(r.totalTax)}`],
+  ]
+    .map(
+      ([label, value, note]) =>
+        `<tr${label.startsWith('= ') || label === '실수령 퇴직금' ? ' class="hl"' : ''}><td>${label.replace(
+          '= ',
+          '',
+        )}</td><td class="val">${value < 0 ? '−' : ''}${num(Math.abs(value))}</td><td class="note">${note}</td></tr>`,
+    )
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 퇴직금 5,000만원·근속 10년. <a href="${UP}retirement-tax/">퇴직소득세 계산기</a>에 같은 값을 넣으면 같은 표가 나옵니다.</p>`;
+}
+
+function retirementMatrix() {
+  const pays = [30_000_000, 50_000_000, 100_000_000];
+  const yearsList = [5, 10, 20];
+  const rows = [];
+  for (const pay of pays) {
+    for (const years of yearsList) {
+      const r = rtax(pay, years);
+      rows.push(
+        `<tr><td class="val">${eokwon(pay)}</td><td class="val">${years}년</td><td class="val">${num(
+          r.serviceYearDeduction,
+        )}</td><td class="val">${num(r.taxBase)}</td><td class="val"><strong>${num(
+          r.totalTax,
+        )}</strong></td><td class="val">${num(r.netReceived)}</td><td class="val">${pct(
+          r.effectiveRate,
+          2,
+        )}</td></tr>`,
+      );
+    }
+  }
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>퇴직금</th><th>근속</th><th>근속연수공제</th><th>과세표준</th><th>퇴직소득세+지방세</th><th>실수령액</th><th>실효세율</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 비과세소득이 없는 세전 퇴직금 기준이고, 지방소득세(퇴직소득세의 10%)를 포함한 금액입니다.</p>`;
+}
+
+function retirementYearsTable() {
+  const pay = 50_000_000;
+  const rows = [1, 3, 5, 7, 10, 15, 20].map((years) => {
+    const r = rtax(pay, years);
+    return `<tr><td class="val">${years}년</td><td class="val">${num(r.serviceYearDeduction)}</td><td class="val">${num(
+      r.convertedSalary,
+    )}</td><td class="val">${num(r.taxBase)}</td><td class="val"><strong>${num(r.totalTax)}</strong></td><td class="val">${pct(
+      r.effectiveRate,
+      2,
+    )}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>근속연수</th><th>근속연수공제</th><th>환산급여</th><th>과세표준</th><th>세금 합계</th><th>실효세율</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 퇴직금 5,000만원 고정, 근속연수만 바꾼 값입니다. 근속이 짧을수록 환산급여가 커져 높은 세율 구간에 걸립니다.</p>`;
+}
+
+function irpCompareTable() {
+  const cases = [
+    [30_000_000, 5],
+    [50_000_000, 10],
+    [100_000_000, 20],
+    [100_000_000, 10],
+  ];
+  const rows = cases.map(([pay, years]) => {
+    const r = rtax(pay, years);
+    return `<tr><td class="val">${eokwon(pay)} · ${years}년</td><td class="val">${num(
+      r.totalTax,
+    )}</td><td class="val">${num(r.totalTax * 0.7)}</td><td class="val">${num(
+      r.totalTax * 0.6,
+    )}</td><td class="val">${num(r.totalTax * 0.5)}</td><td class="val"><strong>${num(
+      r.totalTax * 0.5,
+    )}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>퇴직금 · 근속</th><th>일시금 (100%)</th><th>연금 10년 이하 (70%)</th><th>연금 11~20년차 (60%)</th><th>연금 21년차~ (50%)</th><th>가장 많이 아끼는 금액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 지방소득세 포함. 연금수령한도 안에서 인출한 금액에만 이 비율이 적용되고, 한도를 넘긴 금액은 100%입니다.</p>`;
+}
+
+function timingTable() {
+  const cases = [
+    [30_000_000, 5, 6],
+    [50_000_000, 10, 11],
+    [100_000_000, 20, 21],
+  ];
+  const rows = cases.map(([pay, before, after]) => {
+    const a = rtax(pay, before);
+    const b = rtax(pay, after);
+    return `<tr><td class="val">${eokwon(pay)}</td><td class="val">${before}년 (12월 31일)</td><td class="val">${num(
+      a.totalTax,
+    )}</td><td class="val">${after}년 (1월 1일)</td><td class="val">${num(b.totalTax)}</td><td class="val"><strong>${num(
+      a.totalTax - b.totalTax,
+    )}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>퇴직금</th><th>12월 31일 퇴직</th><th>세금</th><th>1월 1일 퇴직</th><th>세금</th><th>차이</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 퇴직금 금액은 두 경우가 같다고 두고, 근속연수가 1년 절상되는 효과만 계산했습니다. 실제로는 하루치 퇴직금이 더해집니다.</p>`;
+}
+
+const retirementGuide = {
+  slug: 'severance-retirement-tax-irp-2026',
+  category: '급여·연말정산',
+  h1: '퇴직금 계산과 퇴직소득세 — IRP 30~50% 절세',
+  title:
+    '퇴직금 계산법과 퇴직소득세 2026~2027 — 근속 5·10·20년 실수령액, IRP로 받으면 30~50% 절세',
+  description:
+    '퇴직금 산식(평균임금×30일×재직일수÷365)과 평균임금·통상임금 비교, 상여금·연차수당 3/12 반영, 근속 5·10·20년·퇴직금 3천만·5천만·1억원별 퇴직소득세와 실수령액 표, IRP 과세이연과 연금수령 30~50% 감면(2026년 3단계), 12월 말 퇴직과 1월 1일 퇴직의 차이까지 계산기와 같은 코드로 계산해 정리했습니다.',
+  summary:
+    '퇴직금 산식과 평균임금 함정, 근속 5·10·20년 실수령액 표, IRP로 받으면 30~50% 줄어드는 퇴직소득세와 12월 말·1월 1일 퇴직 차이를 계산기와 같은 숫자로 정리했습니다.',
+  keywords: [
+    '퇴직금 계산법',
+    '퇴직소득세 계산',
+    '퇴직금 실수령액',
+    'IRP 퇴직금 수령',
+    '퇴직소득세 30% 감면',
+    '근속연수공제',
+    '2026 퇴직소득세',
+  ],
+  related: ['severance', 'retirement-tax', 'pension-tax', 'year-end'],
+  faq: [
+    {
+      q: '퇴직금은 1년을 못 채우면 한 푼도 못 받나요?',
+      a: '법정 퇴직금은 4주 평균 주 소정근로시간 15시간 이상이면서 계속근로기간 1년 이상일 때 발생합니다(근로자퇴직급여 보장법 제4조). 1년을 하루 못 채우면 지급 의무가 없고 계산기도 0원으로 보여줍니다. 다만 취업규칙이나 근로계약이 더 넉넉한 기준을 정했다면 그 기준이 적용됩니다. 1년을 채우면 그때부터 전 기간이 반영되므로, 1년 하루 차이로 받는 금액이 크게 달라집니다.',
+    },
+    {
+      q: '상여금이 있는데 퇴직금에 얼마나 들어가나요?',
+      a: `퇴직 전 1년 동안 지급된 상여금의 3/12만 3개월 임금에 더합니다. 연 400만원이면 ${won(
+        1_000_000,
+      )}이 더해져 1일 평균임금이 ${won(
+        sev(3650, { annualBonus: 4_000_000 }).averageDailyWage - sev(3650).averageDailyWage,
+      )} 오르고, 10년 근속이면 퇴직금이 ${won(
+        sev(3650, { annualBonus: 4_000_000 }).severancePay - sev(3650).severancePay,
+      )} 늘어납니다. 지급 의무가 있는 상여여야 하고, 퇴직 전 1년 밖의 상여는 빠집니다.`,
+    },
+    {
+      q: '퇴직소득세가 0원이 될 수도 있나요?',
+      a: `됩니다. 근속 20년에 퇴직금 ${manwon(50_000_000)}이면 근속연수공제가 ${manwon(
+        rtax(50_000_000, 20).serviceYearDeduction,
+      )}으로 퇴직금의 80%를 덮고, 남은 ${manwon(
+        rtax(50_000_000, 20).afterDeduction,
+      )}을 1년치로 환산한 ${manwon(
+        rtax(50_000_000, 20).convertedSalary,
+      )}이 환산급여공제(800만원 이하 전액)에 걸려 과세표준이 0이 됩니다. 근속이 길고 퇴직금이 작을수록 0원에 가깝습니다. 같은 근속 20년이라도 퇴직금 ${eokwon(100_000_000)}이면 ${won(rtax(100_000_000, 20).totalTax)}입니다.`,
+    },
+    {
+      q: 'IRP로 받으면 실제로 얼마나 아끼나요?',
+      a: `퇴직금 ${manwon(50_000_000)}·근속 10년이면 일시금으로 받을 때 세금이 ${won(
+        rtax(50_000_000, 10).totalTax,
+      )}인데, IRP에서 연금으로 10년 이하로 나눠 받으면 70%인 ${won(
+        rtax(50_000_000, 10).totalTax * 0.7,
+      )}만 냅니다. 11~20년차에 받는 금액은 60%, 21년차부터는 50%(2026년 1월 1일 이후 수령분)입니다. 다만 이 감면은 연금수령한도 안에서 인출한 금액에만 붙고, 한도를 넘기거나 중도해지하면 100%를 냅니다.`,
+    },
+    {
+      q: 'IRP에 넣은 퇴직금을 중간에 뺄 수 있나요?',
+      a: '원칙적으로 안 됩니다. 무주택자가 본인 명의로 집을 살 때, 무주택자가 전세보증금을 부담할 때(사업장당 1회), 6개월 이상 요양이 필요한 의료비가 있을 때, 회생·파산, 천재지변 같은 법정 사유만 중도인출이 됩니다(근로자퇴직급여 보장법 시행령 제2조). 그 밖의 사유로 계좌를 깨면 이연됐던 퇴직소득세를 100% 내고, 세액공제를 받았던 개인 납입금과 운용수익에는 기타소득세 16.5%가 붙습니다.',
+    },
+    {
+      q: '12월 31일과 1월 1일 중 어느 쪽이 유리한가요?',
+      a: `근속연수 1년 미만을 1년으로 올리는 규칙 때문에, 하루 차이로 근속연수가 1년 늘어나는 구간이면 1월 1일 퇴직이 세금이 적습니다. 퇴직금 ${manwon(
+        50_000_000,
+      )}에서 근속 10년이 11년이 되면 ${won(
+        rtax(50_000_000, 10).totalTax - rtax(50_000_000, 11).totalTax,
+      )}, ${eokwon(100_000_000)}에서 20년이 21년이 되면 ${won(
+        rtax(100_000_000, 20).totalTax - rtax(100_000_000, 21).totalTax,
+      )} 줄어듭니다. 다만 퇴직금은 하루치 늘어나고(1일 평균임금 ${num(
+        sev(3650).averageDailyWage,
+      )}원이면 ${won((sev(3650).averageDailyWage * 30) / 365)}), 상여금 지급일·연말정산·건강보험 정산·다음 직장 입사일도 함께 봐야 합니다.`,
+    },
+  ],
+  body: () => `
+<p class="lead">퇴직금은 계산이 두 번입니다. <strong>얼마를 받는지</strong>와 <strong>그중 얼마를 떼는지</strong>입니다. 첫 번째는 법이 산식을 정해 두었고, 두 번째는 근속연수가 결과를 크게 바꿉니다. 같은 ${manwon(
+    50_000_000,
+  )}이라도 근속 20년이면 세금이 ${won(
+    rtax(50_000_000, 20).totalTax,
+  )}, 근속 5년이면 ${won(rtax(50_000_000, 5).totalTax)}입니다. 그리고 2026년 1월 1일부터는 IRP에서 연금으로 받는 기간이 20년을 넘는 금액의 원천징수율이 50%로 낮아졌습니다. 2026년 12월 11일 기준 법령(소득세법은 2025년 12월 23일 개정분까지 반영)과 <a href="${UP}severance/">퇴직금 계산기</a>·<a href="${UP}retirement-tax/">퇴직소득세 계산기</a>와 같은 코드로 계산한 숫자로 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#requirement">퇴직금 요건과 산식 — 1년, 주 15시간</a></li>
+    <li><a href="#average">평균임금과 통상임금 — 상여금은 3/12만</a></li>
+    <li><a href="#tax-steps">퇴직소득세 네 단계 — 연분연승</a></li>
+    <li><a href="#table">퇴직금·근속연수별 실수령액</a></li>
+    <li><a href="#irp">IRP로 받으면 30~50% — 과세이연과 연금 감면</a></li>
+    <li><a href="#timing">12월 말 퇴직 vs 1월 1일 퇴직</a></li>
+    <li><a href="#checklist">퇴직 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="requirement">1. 퇴직금 요건과 산식 — 1년, 주 15시간</h2>
+<p>법정 퇴직금은 두 조건을 모두 채운 근로자에게 발생합니다. 4주간을 평균해 1주 소정근로시간이 15시간 이상이고, 계속근로기간이 1년 이상이어야 합니다(근로자퇴직급여 보장법 제4조 제1항). 정규직만의 제도가 아닙니다. 계약직·아르바이트·수습기간도 이 두 조건을 채우면 똑같이 받습니다. 반대로 1년을 하루 못 채우면 법정 퇴직금은 없습니다.</p>
+<p>금액은 <strong>1일 평균임금 × 30일 × (재직일수 ÷ 365)</strong>입니다. 근로자퇴직급여 보장법 제8조 제1항이 &ldquo;계속근로기간 1년에 대하여 30일분 이상의 평균임금&rdquo;을 정하고, 고용노동부도 같은 식으로 안내합니다. 30일분이 1년치이고, 365로 나누는 것은 1년이 안 되는 재직일수를 일할로 반영하기 위해서입니다.</p>
+${severanceTermTable()}
+<p>재직일수는 입사일부터 퇴직일까지입니다. 퇴직일은 마지막으로 근무한 날의 다음 날이므로, 마지막 근무일이 12월 30일이면 퇴직일은 12월 31일이 되어 하루가 더 붙습니다. 이 하루가 근속연수를 1년 올리는 경우도 있습니다(6번 항목).</p>
+<h3>언제, 어떤 계좌로 받나</h3>
+<p>지급기한은 퇴직일부터 14일입니다(같은 법 제9조 제1항). 특별한 사정이 있으면 당사자 합의로 미룰 수 있지만, 합의해도 14일이 지난 다음 날부터 연 20%의 지연이자는 남습니다(근로기준법 제37조, 같은 법 시행령 제17조). 1,000만원이 30일 늦으면 약 ${won((10_000_000 * 0.2 * 30) / 365)}이 붙는 계산입니다.</p>
+<p>2022년 4월 14일부터는 퇴직금을 <strong>본인이 지정한 IRP 계정으로 이전하는 방법</strong>으로 지급해야 합니다(같은 법 제9조 제2항). 예외는 55세 이후 퇴직, 퇴직급여 300만원 이하, 사망, 취업 체류자격 외국인 근로자의 출국 등입니다(시행령 제3조의2 제1항). IRP로 받을지 말지를 고르는 문제가 아니라, 300만원을 넘으면 IRP로 들어가는 것이 원칙입니다. 선택은 그다음에 생깁니다(5번 항목).</p>
+
+<h2 id="average">2. 평균임금과 통상임금 — 상여금은 3/12만</h2>
+<p>평균임금은 퇴직 전 3개월에 지급된 임금 총액을 그 기간의 역일수(총 날짜 수)로 나눈 값입니다(근로기준법 제2조 제1항 제6호). 92일이면 92로, 2월이 끼어 89일이면 89로 나눕니다. 그래서 같은 3개월 임금이라도 <strong>2월이 낀 기간에 퇴직하면 평균임금이 커집니다</strong>. 3개월 900만원이면 92일 기준 1일 ${won(
+    sev(3650).averageDailyWage,
+  )}이지만, 89일 기준이면 ${won(
+    computeSeverance({ wageLast3Months: 9_000_000, daysInPeriod: 89, daysWorked: 3650 }).averageDailyWage,
+  )}이 되어 10년 근속 퇴직금이 ${won(
+    computeSeverance({ wageLast3Months: 9_000_000, daysInPeriod: 89, daysWorked: 3650 }).severancePay,
+  )}이 됩니다.</p>
+<p>산정기간에서 빼는 기간도 정해져 있습니다. 수습을 시작한 날부터 3개월, 사용자 귀책 사유의 휴업, 출산전후휴가, 업무상 재해 요양, 육아휴직, 쟁의행위, 병역 의무 기간 등은 그 기간과 그 기간에 지급된 임금을 모두 빼고 계산합니다(같은 법 시행령 제2조 제1항).</p>
+<h3>상여금·연차수당은 3개월분(3/12)만</h3>
+<p>연 단위로 지급되는 상여금과 연차수당은 지급된 달의 임금으로 넣지 않고, 퇴직 전 1년 동안 받은 금액의 3/12을 3개월 임금에 더합니다. 고용노동부 행정해석이 이 방식을 유지하고 있습니다. 여기에 함정이 하나 있습니다. <strong>퇴직 때문에 비로소 발생한 그해 연차수당은 평균임금에 넣지 않습니다.</strong> 퇴직 전에 이미 발생해 미사용으로 남아 있던 연차수당의 3/12만 반영합니다. 계산기의 &lsquo;연간 연차수당&rsquo; 칸에는 이 금액을 넣어야 합니다.</p>
+${averageWageTable()}
+<p>상여 400만원과 연차수당 120만원이 있으면 3/12인 ${won(
+    1_300_000,
+  )}이 3개월 임금에 더해져 1일 평균임금이 ${won(sev(3650).averageDailyWage)}에서 ${won(
+    sev(3650, { annualBonus: 4_000_000, annualLeaveAllowance: 1_200_000 }).averageDailyWage,
+  )}으로 오릅니다. 10년 근속이면 퇴직금 차이가 ${won(
+    sev(3650, { annualBonus: 4_000_000, annualLeaveAllowance: 1_200_000 }).severancePay - sev(3650).severancePay,
+  )}입니다. 상여를 받은 달에 퇴직하지 않아도 1년 안에 받은 것이면 반영된다는 점이 중요합니다.</p>
+<h3>평균임금이 통상임금보다 적으면 통상임금</h3>
+<p>계산한 평균임금이 통상임금보다 적으면 통상임금을 평균임금으로 씁니다(근로기준법 제2조 제2항). 통상임금은 정기적·일률적으로 소정근로의 대가로 지급하기로 정한 임금이고(시행령 제6조 제1항), 월급이면 209시간으로 나눠 시급을 구한 뒤 8시간을 곱해 일급으로 바꿉니다(같은 조 제2항·제3항).</p>
+<p>월 300만원을 기본급만 받는 사람이 상여 없이 퇴직하는 달이 대표적인 경우입니다. 평균임금은 1일 ${won(
+    sev(3650).averageDailyWage,
+  )}인데 통상임금 일급은 ${won(
+    ordinaryDaily(SEV_MONTHLY),
+  )}이라, 통상임금을 적용하면 퇴직금이 ${won(sev(3650).severancePay)}에서 ${won(
+    computeSeverance({
+      wageLast3Months: ordinaryDaily(SEV_MONTHLY) * SEV_DAYS,
+      daysInPeriod: SEV_DAYS,
+      daysWorked: 3650,
+    }).severancePay,
+  )}으로 ${won(
+    computeSeverance({
+      wageLast3Months: ordinaryDaily(SEV_MONTHLY) * SEV_DAYS,
+      daysInPeriod: SEV_DAYS,
+      daysWorked: 3650,
+    }).severancePay - sev(3650).severancePay,
+  )}(17.4%) 늘어납니다. 회사가 평균임금으로만 계산했다면 이 차이를 확인해 볼 만합니다.</p>
+
+<h2 id="tax-steps">3. 퇴직소득세 네 단계 — 연분연승</h2>
+<p>퇴직소득세는 다른 소득과 합산하지 않고 따로 매기는 <strong>분류과세</strong>입니다. 연말정산이나 5월 종합소득세 신고에 들어가지 않고, 회사가 퇴직금을 줄 때 원천징수하면 끝납니다. 계산은 소득세법 제48조와 제55조 제2항이 정한 순서를 그대로 따릅니다.</p>
+<ol>
+  <li><strong>퇴직소득금액</strong> — 퇴직급여에서 비과세소득을 뺍니다.</li>
+  <li><strong>근속연수공제</strong> — 5년 이하는 근속연수 × 100만원, 5~10년은 500만원 + 연 200만원, 10~20년은 1,500만원 + 연 250만원, 20년 초과는 4,000만원 + 연 300만원입니다(제48조 제1항 제1호).</li>
+  <li><strong>환산급여와 환산급여공제</strong> — (퇴직소득금액 − 근속연수공제) ÷ 근속연수 × 12로 1년치로 환산한 뒤, 800만원 이하는 전액, 7,000만원 이하는 800만원 + 초과분 60%, 1억원 이하는 4,520만원 + 55%, 3억원 이하는 6,170만원 + 45%, 3억원 초과는 1억5,170만원 + 35%를 뺍니다.</li>
+  <li><strong>기본세율 적용 후 되돌리기</strong> — 환산급여 과세표준에 기본세율을 적용해 환산산출세액을 구하고, 그 금액을 12로 나눈 뒤 근속연수를 곱합니다(제55조 제2항). 여기에 퇴직소득세의 10%인 개인지방소득세가 붙습니다.</li>
+</ol>
+<p>근속연수는 1년 미만의 기간이 있으면 1년으로 올립니다. 9년 11개월이면 10년, 10년 1일이면 11년입니다. 이 절상 규칙이 6번 항목의 연말·연초 차이를 만듭니다.</p>
+${retirementStepsTable()}
+<p>퇴직금 ${manwon(50_000_000)}·근속 10년이면 세금이 ${won(
+    rtax(50_000_000, 10).totalTax,
+  )}으로 세전의 ${pct(rtax(50_000_000, 10).effectiveRate, 2)}입니다. 이유는 세율을 퇴직금 전체에 바로 매기지 않기 때문입니다. 근속연수로 나눠 1년치(환산급여 ${manwon(
+    rtax(50_000_000, 10).convertedSalary,
+  )})로 만든 뒤 세율을 적용하므로, 10년치를 한꺼번에 받았는데도 1년치 소득처럼 낮은 구간에서 계산됩니다. 이것을 연분연승(年分年乘)이라고 합니다.</p>
+${retirementYearsTable()}
+<p>같은 ${manwon(50_000_000)}이 근속 3년이면 ${won(
+    rtax(50_000_000, 3).totalTax,
+  )}(${pct(rtax(50_000_000, 3).effectiveRate, 2)}), 근속 1년이면 ${won(
+    rtax(50_000_000, 1).totalTax,
+  )}(${pct(rtax(50_000_000, 1).effectiveRate, 2)})까지 뜁니다. 환산급여가 ${num(Math.round(rtax(50_000_000, 1).convertedSalary / 10_000))}만원으로 커져 높은 누진구간에 걸리기 때문입니다. 퇴직소득세가 &lsquo;오래 다닌 사람에게 유리한 세금&rsquo;인 이유가 여기에 있습니다.</p>
+
+<h2 id="table">4. 퇴직금·근속연수별 실수령액</h2>
+<p>실제로 많이 비교하는 세 금액(3천만·5천만·1억원)과 근속 5·10·20년을 조합해 계산했습니다. 표의 세금에는 지방소득세가 포함돼 있습니다.</p>
+${retirementMatrix()}
+<p>먼저 눈에 들어오는 줄은 근속 20년입니다. 퇴직금 ${manwon(50_000_000)}이면 근속연수공제 ${manwon(
+    rtax(50_000_000, 20).serviceYearDeduction,
+  )}이 퇴직금의 80%를 덮고, 남은 ${manwon(
+    rtax(50_000_000, 20).afterDeduction,
+  )}을 1년치로 환산한 ${manwon(
+    rtax(50_000_000, 20).convertedSalary,
+  )}이 800만원 이하 전액 공제에 걸려 과세표준이 0이 됩니다. 세금도 0원입니다. 근속 20년에 ${manwon(
+    30_000_000,
+  )}도 마찬가지입니다.</p>
+<p>반대로 근속이 짧으면 같은 금액이라도 세금이 확 올라갑니다. ${eokwon(100_000_000)}을 근속 5년으로 받으면 세금이 ${won(
+    rtax(100_000_000, 5).totalTax,
+  )}(${pct(rtax(100_000_000, 5).effectiveRate, 2)})인데, 근속 20년이면 ${won(
+    rtax(100_000_000, 20).totalTax,
+  )}(${pct(rtax(100_000_000, 20).effectiveRate, 2)})입니다. 같은 1억원이어도 장기근속자의 퇴직금과 단기근속자의 퇴직금은 다른 소득입니다. 이직이 잦다면 퇴직금을 중간에 정산하지 않고 다음 직장으로 이어가는 방식(퇴직연금제도)이 세금에 유리한 이유도 여기에 있습니다.</p>
+<p>임원의 퇴직금은 별도의 한도 규정이 있어 한도를 넘는 금액이 근로소득으로 과세될 수 있습니다. 이 계산기와 표에는 반영하지 않았습니다.</p>
+
+<h2 id="irp">5. IRP로 받으면 30~50% — 과세이연과 연금 감면</h2>
+<p>퇴직금이 IRP 계정으로 들어가면 세금을 바로 내지 않습니다. 소득세법 제146조 제2항은 퇴직일 현재 연금계좌에 있거나 연금계좌로 지급되는 퇴직소득, 그리고 지급받은 날부터 60일 안에 연금계좌에 입금한 퇴직소득에 대해 <strong>연금외수령하기 전까지 원천징수하지 않는다</strong>고 정합니다. 이게 과세이연입니다. 여기서 두 가지 이득이 겹칩니다.</p>
+<ul class="notes">
+  <li><strong>세금이 계좌에 남습니다.</strong> 당장 낼 세금을 떼지 않으니 그만큼이 운용 재원이 되고, 운용수익에도 세금이 붙지 않습니다.</li>
+  <li><strong>연금으로 받으면 세율이 깎입니다.</strong> 만 55세 이후 연금으로 인출하면 퇴직소득세의 70%만 냅니다(소득세법 제129조 제1항 제5호의3).</li>
+</ul>
+<p>이 감면이 2026년 1월 1일부터 3단계로 넓어졌습니다. 2025년까지는 연금 실제 수령연차 10년 이하 70%, 10년 초과 60%의 두 단계였는데, 20년을 넘겨 받는 금액은 50%로 낮아졌습니다(소득세법 일부개정법률 제21221호, 2025년 12월 23일 공포·2026년 1월 1일 시행). 그래서 지금은 &lsquo;30~40% 절세&rsquo;가 아니라 <strong>수령 기간에 따라 30~50% 절세</strong>입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연금 실제 수령연차</th><th>내는 퇴직소득세</th><th>절세</th></tr></thead>
+  <tbody>
+    <tr><td>10년 이하</td><td class="val"><strong>70%</strong></td><td class="val">30%</td></tr>
+    <tr><td>10년 초과 ~ 20년 이하</td><td class="val">60%</td><td class="val">40%</td></tr>
+    <tr><td>20년 초과 (2026년 1월 1일 이후 수령분)</td><td class="val">50%</td><td class="val">50%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 제129조 제1항 제5호의3. 2025년까지는 20년 초과분도 60%였습니다.</p>
+${irpCompareTable()}
+<p>퇴직금 ${eokwon(100_000_000)}·근속 10년을 일시금으로 받으면 세금이 ${won(
+    rtax(100_000_000, 10).totalTax,
+  )}인데, IRP에서 10년 이하로 나눠 받으면 ${won(rtax(100_000_000, 10).totalTax * 0.7)}만 냅니다. ${won(
+    rtax(100_000_000, 10).totalTax * 0.3,
+  )}이 줄어듭니다. 20년 넘게 받으면 ${won(
+    rtax(100_000_000, 10).totalTax * 0.5,
+  )}만 내므로 절세액이 ${won(rtax(100_000_000, 10).totalTax * 0.5)}까지 커집니다.</p>
+<h3>연금으로 인정받는 조건</h3>
+<p>① 만 55세 이후 연금수령 개시를 신청하고, ② 가입일부터 5년이 지난 뒤 인출해야 합니다. 다만 퇴직금 재원에는 5년 요건이 적용되지 않습니다(소득세법 시행령 제40조의2 제3항). ③ 한 해 인출액이 연금수령한도(<strong>평가액 ÷ (11 − 연금수령연차) × 120%</strong>) 안이어야 합니다. 11년차부터는 한도가 없어 전액이 연금으로 인정됩니다.</p>
+<p>한도를 넘겨 찾으면 초과분은 연금외수령이 되어 퇴직소득세 100%를 냅니다. 10년차까지 30% 감면으로 받은 돈이라도 한도를 넘긴 부분에는 감면이 없습니다. 연금수령연차는 실제로 연금을 받은 해로 세므로, 1만원이라도 매년 받으면 연차가 쌓입니다. 55세에 시작해 21년차까지 이어가면 76세 이후 인출분부터 50% 구간이 됩니다.</p>
+<h3>중간에 뺄 수는 없습니다</h3>
+<p>IRP는 원칙적으로 중도인출이 안 됩니다. 무주택자가 본인 명의로 주택을 사는 경우, 무주택자가 전세보증금을 부담하는 경우(사업장당 1회), 6개월 이상 요양이 필요한 의료비, 회생·파산, 천재지변 같은 법정 사유만 됩니다(근로자퇴직급여 보장법 시행령 제2조). 그 밖의 사정으로 계좌를 깨면 이연됐던 퇴직소득세를 전액 냅니다. <strong>55세까지 이 돈이 필요 없는지</strong>를 먼저 따져야 하는 이유입니다. 당장 목돈이 필요하면 IRP에서 연금외수령으로 꺼내는 편이 낫고, 그때는 일시금과 같은 세금을 냅니다.</p>
+<h3>이미 세후로 받았다면 60일</h3>
+<p>IRP를 거치지 않고 세금을 뗀 채 통장으로 받았더라도, 받은 날부터 60일 안에 연금계좌에 넣으면 그 퇴직소득은 이연퇴직소득이 되고 이미 낸 퇴직소득세를 환급 신청할 수 있습니다(소득세법 제146조 제2항). IRP에 입금하면서 <strong>과세이연계좌신고서</strong>를 내면 금융회사가 회사로 넘기고, 회사가 세무서에 환급을 신청합니다(시행령 제202조의3). 환급금은 통장이 아니라 IRP 계좌로 들어옵니다. 60일은 퇴직일이 아니라 퇴직금을 지급받은 날부터 세므로, 지급일을 확인해 두세요.</p>
+<div class="callout">
+  <strong>IRP에 넣은 퇴직금은 세액공제 대상이 아닙니다</strong>
+  <p>퇴직금을 IRP에 넣었다고 연말정산에서 연금계좌 세액공제(연금저축·IRP 합산 900만원 한도)를 받는 것은 아닙니다. 과세가 이연된 소득은 공제 대상 납입액에서 빠집니다(소득세법 제59조의3 제1항). 세액공제는 내 돈으로 새로 넣는 납입액에만 붙습니다. 내가 넣는 몫의 공제는 <a href="${UP}pension-tax/">연금저축·IRP 세액공제 계산기</a>에서 확인할 수 있습니다.</p>
+</div>
+
+<h2 id="timing">6. 12월 말 퇴직 vs 1월 1일 퇴직</h2>
+<p>퇴직일 하루 차이로 근속연수가 1년 늘어나는 구간이 있습니다. 근속연수는 1년 미만을 1년으로 올리므로, 10년을 채운 12월 31일 퇴직은 10년이지만 하루 뒤인 1월 1일 퇴직은 10년 1일이 되어 <strong>11년</strong>이 됩니다. 근속연수공제가 한 단계 올라가고 환산급여가 내려가 세금이 줄어듭니다.</p>
+${timingTable()}
+<p>퇴직금 ${manwon(50_000_000)}에서 10년이 11년이 되면 세금이 ${won(
+    rtax(50_000_000, 10).totalTax - rtax(50_000_000, 11).totalTax,
+  )} 줄고, ${eokwon(100_000_000)}에서 20년이 21년이 되면 ${won(
+    rtax(100_000_000, 20).totalTax - rtax(100_000_000, 21).totalTax,
+  )} 줄어듭니다. 근속 5년에서 6년으로 넘어가는 구간은 차이가 더 큽니다. ${manwon(
+    30_000_000,
+  )}에서 ${won(rtax(30_000_000, 5).totalTax - rtax(30_000_000, 6).totalTax)}입니다 — 환산급여가 1억원 아래로 내려오면서 환산급여공제율이 55%에서 60%로 올라가기 때문입니다.</p>
+<p>다만 1월 1일로 미루는 것이 언제나 답은 아닙니다. 퇴직금 자체는 하루치 늘어납니다. 1일 평균임금 ${won(
+    sev(3650).averageDailyWage,
+  )}이면 하루치 퇴직금은 ${won(
+    (sev(3650).averageDailyWage * 30) / 365,
+  )}이고, 이 금액에도 다시 세금이 붙습니다. 여기에 연말정산(그해 근로소득이 하루 줄어드는 효과는 거의 없습니다), 건강보험 정산, 다음 직장 입사일, 퇴직금을 받는 시점이 함께 걸립니다. 세금만 보고 날짜를 정하기보다 회사에 퇴직일을 확정하기 전에 두 경우의 원천징수액을 비교해 보는 편이 낫습니다.</p>
+<h3>상여금 지급일도 확인하세요</h3>
+<p>퇴직금을 늘리는 가장 확실한 방법은 상여금을 받은 뒤에 퇴직하는 것입니다. 연 400만원 상여를 받고 퇴직하면 3/12인 ${won(
+    1_000_000,
+  )}이 3개월 임금에 더해져 10년 근속 퇴직금이 ${won(
+    sev(3650, { annualBonus: 4_000_000 }).severancePay - sev(3650).severancePay,
+  )} 늘어납니다. 반대로 상여 지급일 직전에 퇴직하면 그 상여는 평균임금 산정에서 빠집니다. 회사의 상여 지급일과 퇴직일을 맞춰 볼 만한 이유입니다.</p>
+
+<h2 id="checklist">7. 퇴직 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>입사일과 퇴직일로 재직일수를 확정했는가</strong>
+    <p>퇴직일은 마지막 근무일의 다음 날입니다. 하루 차이로 근속연수가 1년 절상되기도 합니다. 수습·휴직·쟁의행위 기간 중 평균임금 산정에서 빠지는 기간도 확인하세요.</p>
+  </li>
+  <li>
+    <strong>3개월 임금 총액에 수당을 모두 넣었는가</strong>
+    <p>기본급뿐 아니라 직책수당·식대·연장·야간·휴일근로수당처럼 근로의 대가로 받은 금품이 모두 들어갑니다. 상여금과 연차수당은 3/12만 더합니다.</p>
+  </li>
+  <li>
+    <strong>연차수당은 퇴직 전 발생분인가</strong>
+    <p>퇴직 때문에 새로 발생한 그해 연차수당은 평균임금에서 빠집니다. 퇴직 전에 이미 발생해 남아 있던 연차수당의 3/12만 넣으세요.</p>
+  </li>
+  <li>
+    <strong>평균임금과 통상임금을 비교했는가</strong>
+    <p>상여 없이 기본급만 받는 달에 퇴직하면 통상임금이 더 클 수 있습니다. 월 300만원이면 1일 평균임금 ${won(
+      sev(3650).averageDailyWage,
+    )} vs 통상임금 일급 ${won(ordinaryDaily(SEV_MONTHLY))}입니다.</p>
+  </li>
+  <li>
+    <strong>퇴직소득세와 실수령액을 미리 계산했는가</strong>
+    <p>근속연수에 따라 세금이 몇 배씩 달라집니다. <a href="${UP}retirement-tax/">퇴직소득세 계산기</a>에 퇴직금과 근속연수를 넣으면 근속연수공제·환산급여·과세표준까지 한 줄씩 나옵니다.</p>
+  </li>
+  <li>
+    <strong>IRP에서 언제 꺼낼지 정했는가</strong>
+    <p>55세까지 기다릴 수 있으면 연금수령으로 30~50% 감면을 받습니다. 중간에 목돈이 필요하면 연금외수령이 되어 100%를 냅니다. 무주택 주택구입·전세보증금·6개월 요양 같은 중도인출 사유에 해당하는지도 확인하세요.</p>
+  </li>
+  <li>
+    <strong>IRP 계좌를 미리 열어 두었는가</strong>
+    <p>퇴직급여가 300만원을 넘으면 IRP 계정으로 지급해야 합니다. 계좌를 늦게 열면 14일 지급기한을 넘겨 회사가 지연이자를 부담하는 일이 생깁니다. 퇴직 전에 계좌를 만들어 두는 편이 안전합니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 임금으로 퇴직금과 세금 계산하기</strong>
+    <p>3개월 임금과 재직일수를 넣으면 평균임금과 퇴직금을, 퇴직금과 근속연수를 넣으면 근속연수공제·환산급여·퇴직소득세와 실수령액을 계산 과정과 함께 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}severance/">퇴직금 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}severance/">퇴직금 계산기</a>
+  <a href="${UP}retirement-tax/">퇴직소득세 계산기</a>
+  <a href="${UP}pension-tax/">연금저축·IRP 세액공제 계산기</a>
+  <a href="${UP}unemployment/">실업급여 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
-export const GUIDES = [salaryGuide, yearEndGuide, dividendGuide, overseasTaxGuide, dsrGuide, freelanceGuide].map((g) => ({
+export const GUIDES = [
+  salaryGuide,
+  yearEndGuide,
+  dividendGuide,
+  overseasTaxGuide,
+  dsrGuide,
+  freelanceGuide,
+  retirementGuide,
+].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
   // 어긋나면 "최종 확인" 표시가 거짓이 된다.
