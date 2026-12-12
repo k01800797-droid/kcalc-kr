@@ -19,6 +19,7 @@ import { computeDsr, maxPrincipalFor } from './calcs/dsr.js';
 import { simulateAnnualTax, withholdFreelance, grossFromNet } from './calcs/freelancer-tax.js';
 import { computeSeverance } from './calcs/severance.js';
 import { computeRetirementTax } from './calcs/retirement-tax.js';
+import { computeTransferTax, longTermDeductionRate } from './calcs/transfer-tax.js';
 import { progressiveTax } from './lib/tax.js';
 import { INCOME_TAX_BRACKETS, BUSINESS_STANDARD_TAX_CREDIT, LOCAL_INCOME_TAX_RATE } from './data/rates.js';
 
@@ -2202,6 +2203,477 @@ ${timingTable()}
 `,
 };
 
+/* ────────────────────────────────────────────────────────────────
+ * 부동산 양도소득세 — 1세대 1주택 비과세 가이드
+ *
+ * 계산기(/transfer-tax/)와 같은 computeTransferTax 를 그대로 호출한다.
+ * 표의 숫자를 손으로 적으면 요율이 바뀔 때 글만 옛 숫자로 남는다.
+ * ──────────────────────────────────────────────────────────────── */
+
+/** 기준 사례 — 15억원에 팔고 8억원에 산 1세대 1주택, 필요경비 3,000만원, 15년 보유·10년 거주. */
+const TRANSFER_CASE = {
+  salePrice: 1_500_000_000,
+  purchasePrice: 800_000_000,
+  expenses: 30_000_000,
+  holdingYears: 15,
+  residenceYears: 10,
+  householdType: 'one',
+};
+const tx = (over = {}) => computeTransferTax({ ...TRANSFER_CASE, ...over });
+
+/** 과세표준에 기본세율을 매긴 세액 — 기본공제를 2,500만원으로 바꿔 볼 때 쓴다. */
+function taxOn(taxable) {
+  const t = Math.max(0, Math.round(taxable));
+  const income = progressiveTax(t, INCOME_TAX_BRACKETS);
+  const local = Math.round(income * LOCAL_INCOME_TAX_RATE);
+  return { income, local, total: income + local };
+}
+
+/** 비과세 네 가지 조건 — 법 조문과 확인 서류를 함께 둔다. */
+function transferRequirementTable() {
+  const rows = [
+    ['1세대 1주택', '양도일 현재 세대 전체가 국내에 주택 1채(배우자 명의 포함)', '소득세법 제89조 제1항 제3호, 시행령 제154조 제1항', '주민등록등본·건축물대장'],
+    ['2년 이상 보유', '취득일부터 양도일까지 2년 이상', '같은 조', '등기사항전부증명서'],
+    ['2년 이상 거주', '취득 당시 조정대상지역 주택은 보유기간 중 2년 이상 거주', '시행령 제154조 제1항 제2호·제6항', '주민등록초본(전입·전출일)'],
+    ['양도가액 12억원 이하', '12억원을 넘으면 넘는 비율만큼 과세(비과세 제외)', '시행령 제156조 제1항, 제160조 제1항', '매매계약서·실거래가'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>요건</th><th>내용</th><th>근거</th><th>확인 서류</th></tr></thead>
+  <tbody>
+${rows.map(([a, b, c, d]) => `<tr><td><strong>${a}</strong></td><td>${b}</td><td class="note">${c}</td><td class="note">${d}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">2년 거주 요건은 2017년 8월 3일 이후 취득한 주택에 적용합니다. 취득일이 그 전이면 거주하지 않아도 비과세됩니다.</p>`;
+}
+
+/** 고가주택 한 건을 끝까지 푼 표 — 국세청 계산 사례와 같은 조건. */
+function transferHighValueWalk() {
+  const r = tx();
+  const rows = [
+    ['양도가액', r.sale, '실지거래가액'],
+    ['− 취득가액', -r.purchase, '취득 당시 실지거래가액'],
+    ['− 필요경비', -r.expenses, '취득세·중개수수료·자본적지출·양도비'],
+    ['양도차익', r.gain, `양도가액 ${num(r.sale)} − 취득가액 ${num(r.purchase)} − 필요경비 ${num(r.expenses)}`],
+    ['고가주택 과세 비율', 0, `(양도가액 ${num(r.sale)} − 12억원) ÷ 양도가액 ${num(r.sale)} = ${pct(r.highValueRatio, 2)}`, 'text'],
+    ['과세 양도차익', r.taxableGain, `양도차익 ${num(r.gain)} × ${pct(r.highValueRatio, 2)}`],
+    ['− 장기보유특별공제', -r.lthdAmount, `양도차익 ${num(r.gain)} × ${pct(r.deductionRate.totalRate, 0)} × ${pct(r.highValueRatio, 2)}`],
+    ['양도소득금액', r.gain * r.highValueRatio - r.lthdAmount, '과세 양도차익 − 장기보유특별공제'],
+    ['− 기본공제', -2_500_000, '연 250만원'],
+    ['과세표준', r.taxableIncome, '양도소득금액 − 기본공제'],
+    ['산출세액', r.incomeTax, `과세표준 ${num(r.taxableIncome)} × 15% − 누진공제 1,260,000`],
+    ['지방소득세', r.localTax, `산출세액 ${num(r.incomeTax)} × 10%`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>금액</th><th>계산식</th></tr></thead>
+  <tbody>
+${rows
+  .map(([label, value, formula, kind]) =>
+    kind === 'text'
+      ? `<tr><td>${label}</td><td class="val"><strong>${pct(r.highValueRatio, 2)}</strong></td><td class="note">${formula}</td></tr>`
+      : `<tr><td>${label}</td><td class="val">${value < 0 ? '-' : ''}${num(Math.abs(value))}</td><td class="note">${formula}</td></tr>`,
+  )
+  .join('\n')}
+  <tr class="hl"><td>총 납부세액</td><td class="val">${num(r.total)}</td><td class="note">양도소득세 ${num(r.incomeTax)} + 지방소득세 ${num(r.localTax)}</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 15억원 양도·8억원 취득·필요경비 3,000만원·15년 보유·10년 거주. 국세청이 안내하는 고가주택 계산 사례와 같은 순서입니다. <a href="${UP}transfer-tax/">계산기</a>에 같은 값을 넣으면 이 표가 그대로 나옵니다.</p>`;
+}
+
+/** 12억원 경계 — 1억원이 넘는 순간과 8억원 넘는 순간의 차이. */
+function transferHighValueTable() {
+  const sales = [1_200_000_000, 1_201_000_000, 1_300_000_000, 1_500_000_000, 2_000_000_000];
+  const rows = sales.map((sale) => {
+    const r = tx({ salePrice: sale, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 10, residenceYears: 10 });
+    const ratio = r.exempt ? '—' : pct(r.highValueRatio, 2);
+    return `<tr${r.exempt ? ' class="hl"' : ''}><td class="val">${eokwon(sale)}</td><td class="val">${ratio}</td><td class="val">${num(r.taxableGain)}</td><td class="val">${num(r.lthdAmount)}</td><td class="val">${num(r.taxableIncome)}</td><td class="val"><strong>${r.exempt ? '비과세 0' : num(r.total)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>양도가액</th><th>과세 비율</th><th>과세 양도차익</th><th>장특공제</th><th>과세표준</th><th>총 세액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 취득가액 6억원·필요경비 2,000만원·10년 보유·10년 거주. 12억원을 살짝 넘긴 12억 100만원은 과세표준이 0원이라 세금도 0원이지만, 신고 의무는 생깁니다.</p>`;
+}
+
+/** 보유 15년에서 거주기간만 바꾼 표 — 표2 80%가 얼마짜리인지. */
+function transferResidenceTaxTable() {
+  const rows = [0, 2, 5, 10].map((residenceYears) => {
+    const r = tx({ residenceYears });
+    return `<tr${residenceYears === 10 ? ' class="hl"' : ''}><td class="val">${residenceYears}년</td><td class="val">${r.deductionRate.table === '표2' ? '표2' : '표1'}</td><td class="val">${pct(r.deductionRate.totalRate, 0)}</td><td class="val">${num(r.lthdAmount)}</td><td class="val">${num(r.taxableIncome)}</td><td class="val"><strong>${num(r.total)}</strong></td></tr>`;
+  });
+  const zero = tx({ residenceYears: 0 }).total;
+  const full = tx({ residenceYears: 10 }).total;
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>거주기간</th><th>공제표</th><th>공제율</th><th>장특공제액</th><th>과세표준</th><th>총 세액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 15억원 양도·8억원 취득·필요경비 3,000만원·15년 보유. 거주 0년과 10년의 세액 차이는 ${won(zero - full)}입니다. 거주 2년을 못 채우면 표2가 아니라 표1(연 2%, 최대 30%)입니다.</p>`;
+}
+
+/** 공제율표 — 표1과 표2를 같은 줄에 놓는다. */
+function transferRateTable() {
+  const years = [3, 4, 5, 6, 7, 8, 9, 10, 15];
+  const rows = years.map((holding) => {
+    const one2 = longTermDeductionRate({ householdType: 'one', holdingYears: holding, residenceYears: 2 });
+    const oneSame = longTermDeductionRate({ householdType: 'one', holdingYears: holding, residenceYears: holding });
+    const general = longTermDeductionRate({ householdType: 'multi2', holdingYears: holding });
+    const label = holding >= 15 ? '15년 이상' : holding === 10 ? '10년 이상' : `${holding}년`;
+    return `<tr><td>${label}</td><td class="val">${pct(general.totalRate, 0)}</td><td class="val">${pct(one2.totalRate, 0)}</td><td class="val"><strong>${pct(oneSame.totalRate, 0)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>보유기간</th><th>표1 (보유만)</th><th>표2 (거주 2년)</th><th>표2 (보유·거주 같음)</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 제95조 제2항 표1·표2. 표2는 보유기간 연 4%(최대 40%)와 거주기간 연 4%(최대 40%)를 더합니다. 거주 2년 미만이면 표1로 내려가고, 3년 미만 보유면 공제가 없습니다.</p>`;
+}
+
+/** 조정대상지역에서 취득한 집의 거주요건 — 0원과 2억원을 가르는 2년. */
+function transferRegulatedTable() {
+  const rows = [0, 1, 2].map((residenceYears) => {
+    const r = tx({
+      salePrice: 1_200_000_000,
+      purchasePrice: 600_000_000,
+      expenses: 20_000_000,
+      holdingYears: 5,
+      residenceYears,
+      acquiredRegulated: 'yes',
+    });
+    return `<tr${r.exempt ? ' class="hl"' : ''}><td class="val">${residenceYears}년</td><td>${r.exempt ? '충족' : '미충족'}</td><td class="val">${pct(r.deductionRate.totalRate, 0)}</td><td class="val">${num(r.taxableIncome)}</td><td class="val"><strong>${num(r.total)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>거주기간</th><th>2년 거주요건</th><th>공제율</th><th>과세표준</th><th>총 세액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 12억원 양도·6억원 취득·필요경비 2,000만원·5년 보유·취득 당시 조정대상지역. 거주요건을 못 채우면 12억원 이하여도 전액 과세되고, 표2도 못 받아 표1(5년 10%)만 적용됩니다.</p>`;
+}
+
+/** 2년을 못 채우고 팔 때 — 단기보유 세율. */
+function transferShortTable() {
+  const cases = [
+    [0.8, '1년 미만'],
+    [1.5, '1년 이상 2년 미만'],
+    [2.5, '2년 이상'],
+  ];
+  const rows = cases.map(([holdingYears, label]) => {
+    const r = tx({ salePrice: 800_000_000, purchasePrice: 600_000_000, expenses: 10_000_000, holdingYears, residenceYears: holdingYears });
+    return `<tr${r.exempt ? ' class="hl"' : ''}><td>${label}</td><td class="val">${r.shortTerm ? pct(r.shortTerm.rate, 0) : '기본세율'}</td><td class="val">${r.exempt ? '—' : pct(r.deductionRate.totalRate, 0)}</td><td class="val"><strong>${r.exempt ? '비과세 0' : num(r.total)}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>보유기간</th><th>적용 세율</th><th>장특공제</th><th>총 세액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 8억원 양도·6억원 취득·필요경비 1,000만원. 양도차익 ${eokwon(190_000_000)}에 세율이 그대로 붙어, 2년을 채우지 못하면 세금이 양도차익의 60~76%까지 올라갑니다.</p>`;
+}
+
+/** 다주택 중과 — 2026년 5월 10일 재개 이후. */
+function transferSurchargeTable() {
+  const one = tx({ salePrice: 2_500_000_000, purchasePrice: 1_500_000_000, expenses: 50_000_000, holdingYears: 6, residenceYears: 6 });
+  const twoReg = tx({ salePrice: 2_500_000_000, purchasePrice: 1_500_000_000, expenses: 50_000_000, holdingYears: 6, householdType: 'multi2', regulated: 'yes' });
+  const twoFree = tx({ salePrice: 2_500_000_000, purchasePrice: 1_500_000_000, expenses: 50_000_000, holdingYears: 6, householdType: 'multi2', regulated: 'no' });
+  const rows = [
+    ['1세대 1주택', '표2 48%', one.total],
+    ['2주택 · 비조정대상지역', '표1 12%', twoFree.total],
+    ['2주택 · 조정대상지역', '중과 +20%p, 공제 배제', twoReg.total],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세대 구분</th><th>적용</th><th>총 세액</th></tr></thead>
+  <tbody>
+${rows.map(([a, b, v]) => `<tr><td>${a}</td><td class="note">${b}</td><td class="val"><strong>${num(v)}</strong></td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 25억원 양도·15억원 취득·필요경비 5,000만원·6년 보유·6년 거주. 같은 집이라도 조정대상지역 2주택이면 1주택의 ${(twoReg.total / one.total).toFixed(1)}배를 냅니다.</p>`;
+}
+
+/** 2027년부터 늘어나는 기본공제 — 2,500만원은 고가주택에서만 체감된다. */
+function transferBasicDeductionTable() {
+  const cases = [
+    [2_000_000_000, 1_000_000_000],
+    [3_000_000_000, 1_500_000_000],
+  ];
+  const rows = cases.map(([sale, purchase]) => {
+    const r = tx({ salePrice: sale, purchasePrice: purchase, expenses: 0, holdingYears: 20, residenceYears: 20 });
+    const incomeBefore = r.gain * r.highValueRatio - r.lthdAmount;
+    const now = taxOn(incomeBefore - 2_500_000);
+    const next = taxOn(incomeBefore - 25_000_000);
+    return `<tr><td class="val">${eokwon(sale)} (${eokwon(purchase)})</td><td class="val">${num(incomeBefore)}</td><td class="val">${num(now.total)}</td><td class="val"><strong>${num(next.total)}</strong></td><td class="val">-${num(now.total - next.total)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>양도가액(취득가액)</th><th>양도소득금액</th><th>현행 (250만원)</th><th>2027년 (2,500만원)</th><th>차이</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원, 지방소득세 포함. 20년 보유·20년 거주·장특공제 80%·필요경비 없음. 현행 열은 <a href="${UP}transfer-tax/">계산기</a> 결과와 같고, 2027년 열은 기본공제만 2,500만원으로 바꿔 같은 세율표로 계산했습니다.</p>`;
+}
+
+/** 2028년 장기거주 소득공제 — 5억원 차익이 공제율에 따라 어떻게 줄어드나. */
+function transferReformTable() {
+  const gain = 500_000_000;
+  const rows = [
+    ['2027년까지 (현행)', '보유 연 4% + 거주 연 4%', 0.48, 0.3],
+    ['2028년', '보유 연 2% + 거주 연 6%', 0.32, 0.15],
+    ['2029년부터', '거주 연 8%만', 0.16, 0],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>양도 시기</th><th>1세대 1주택 공제율</th><th>보유 10년·거주 2년</th><th>보유 15년·거주 0년</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([when, rule, rateLong, rateShort]) => `<tr><td>${when}</td><td class="note">${rule}</td><td class="val">${pct(rateLong, 0)} · ${num(gain * rateLong)}</td><td class="val">${pct(rateShort, 0)} · ${num(gain * rateShort)}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 양도차익 5억원 기준 장기거주 소득공제액입니다. 2026년 12월 2일 국회를 통과한 개정안(공포 전)의 공제율표를 그대로 적용했고, 계산기는 아직 현행법 기준이라 이 표는 반영돼 있지 않습니다.</p>`;
+}
+
+const transferGuide = {
+  slug: 'one-house-capital-gains-exemption-2026',
+  category: '세금·부동산',
+  h1: '1세대 1주택 양도세 비과세 조건',
+  title: '1세대 1주택 양도세 비과세 2026~2027 — 2년 보유·거주와 12억원, 장특공제 80%, 2028 장기거주 소득공제',
+  description:
+    '1세대 1주택 양도소득세 비과세 요건(주택 수·2년 보유·조정대상지역 2년 거주·12억원)과 고가주택 초과분 과세 계산, 장기보유특별공제 표2 80%와 거주 2년을 못 채웠을 때의 세액 차이, 조정대상지역 취득 주택의 거주요건, 단기보유 70%·60%, 일시적 2주택 2년·3년, 2027년 기본공제 2,500만원과 2028년 장기거주 소득공제 전환까지 계산기와 같은 코드로 계산해 정리했습니다.',
+  summary:
+    '거주 2년이 2억원을 가릅니다. 비과세 네 가지 요건과 80% 공제, 2028년 개편까지 계산기와 같은 숫자로 정리했습니다.',
+  keywords: [
+    '1세대 1주택 비과세',
+    '양도소득세 비과세 요건',
+    '12억 고가주택 양도세',
+    '장기보유특별공제 80%',
+    '양도세 거주요건 2년',
+    '일시적 2주택 비과세',
+    '장기거주 소득공제 2028',
+  ],
+  related: ['transfer-tax', 'acquisition-tax', 'property-tax', 'brokerage-fee'],
+  faq: [
+    {
+      q: '1세대 1주택인데 세금이 나왔습니다. 왜 그런가요?',
+      a: `가장 흔한 세 가지입니다. ① 양도가액이 12억원을 넘었다 ② 취득 당시 조정대상지역 주택인데 2년을 살지 않았다 ③ 양도일 현재 세대에 다른 주택이 있다. ②가 특히 큽니다. 12억원에 팔고 6억원에 산 조정대상지역 주택을 5년 보유하고 한 번도 살지 않았다면 세금이 ${eokwon(
+        tx({ salePrice: 1_200_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 5, residenceYears: 0, acquiredRegulated: 'yes' }).total,
+      )}이고, 2년을 살았다면 0원입니다.`,
+    },
+    {
+      q: '12억원을 넘으면 양도차익 전부에 세금이 붙나요?',
+      a: `아니요. 12억원을 넘는 비율만큼의 양도차익만 과세합니다. 15억원에 팔고 양도차익이 ${eokwon(
+        tx().gain,
+      )}이라면 (15억 − 12억) ÷ 15억 = ${pct(
+        tx().highValueRatio,
+        0,
+      )}인 ${eokwon(tx().taxableGain)}만 과세대상이고, 장기보유특별공제도 같은 비율로 줄어 ${eokwon(
+        tx().lthdAmount,
+      )}이 됩니다. 12억원 이하 부분의 양도차익은 그대로 비과세입니다.`,
+    },
+    {
+      q: '거주기간이 세액을 얼마나 바꾸나요?',
+      a: `15억원 양도·8억원 취득·15년 보유 기준으로, 한 번도 살지 않으면 ${won(
+        tx({ residenceYears: 0 }).total,
+      )}, 2년 살면 ${won(tx({ residenceYears: 2 }).total)}, 10년 살면 ${won(
+        tx().total,
+      )}입니다. 같은 집, 같은 보유기간인데 거주 2년을 채우는 것만으로 ${won(
+        tx({ residenceYears: 0 }).total - tx({ residenceYears: 2 }).total,
+      )}이 줄어듭니다. 표2(보유 연 4% + 거주 연 4%, 최대 80%)를 받으려면 3년 이상 보유와 2년 이상 거주가 모두 필요합니다.`,
+    },
+    {
+      q: '비과세면 신고하지 않아도 되나요?',
+      a: '네, 양도소득세가 비과세되는 1세대 1주택은 예정신고·확정신고 의무가 없습니다. 다만 12억원을 넘는 고가주택은 넘는 부분에 세금이 생기므로 신고해야 합니다. 12억원을 살짝 넘겨 과세표준이 0원이 되는 경우에도 신고 대상입니다 — 세금이 0원인 것과 신고 의무가 없는 것은 다릅니다.',
+    },
+    {
+      q: '부부 공동명의면 1세대 1주택인가요?',
+      a: '부부가 같은 주소에서 생계를 같이 하면 두 사람은 하나의 세대입니다. 부부 공동명의 1주택은 1세대 1주택으로 봅니다. 12억원 고가주택 판정도 지분과 관계없이 주택 전체 실지거래가액으로 합니다. 다만 양도소득세는 지분별로 각자 신고하므로, 12억원을 넘는 경우 부부 각자의 양도차익과 공제를 따로 계산합니다.',
+    },
+    {
+      q: '2028년 이후에 팔면 세금이 더 많아지나요?',
+      a: `거주기간에 따라 갈립니다. 1세대 1주택 장기보유특별공제는 2028년부터 장기거주 소득공제로 바뀌어, 2029년부터는 거주 연 8%만 인정합니다(2026년 12월 2일 국회 통과, 공포 전). 보유 10년·거주 10년이면 지금과 같은 80%지만, 보유 15년·거주 2년이면 양도차익 5억원 기준 공제가 ${eokwon(
+        500_000_000 * 0.48,
+      )}에서 ${eokwon(
+        500_000_000 * 0.16,
+      )}으로 줄어듭니다. 반대로 거주 10년 이상인 1세대 1주택은 2027년 양도분부터 기본공제가 2,500만원으로 늘어 유리해집니다.`,
+    },
+  ],
+  body: () => `
+<p class="lead">집을 팔 때 &ldquo;1세대 1주택이니 세금이 없다&rdquo;는 말은 네 가지 조건이 모두 맞을 때만 참입니다. 2년을 보유했는지, 그 집에 2년을 살았는지, 양도가액이 12억원을 넘지 않는지, 양도일 현재 세대가 정말 1주택인지입니다. 조건이 하나 어긋나면 12억원에 판 집도 0원이 아니라 ${eokwon(tx({ salePrice: 1_200_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 5, residenceYears: 0, acquiredRegulated: 'yes' }).total)}이 됩니다. 2026년 12월 12일 기준 법령(소득세법 시행령은 12월 3일 시행본)과 <a href="${UP}transfer-tax/">양도소득세 계산기</a>와 같은 코드로 계산한 숫자로 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#requirement">비과세 네 가지 조건</a></li>
+    <li><a href="#period">1세대와 보유·거주기간 계산</a></li>
+    <li><a href="#high-value">12억원 고가주택 — 초과분만 과세</a></li>
+    <li><a href="#lthd">장기보유특별공제 — 거주 2년이 80%를 만든다</a></li>
+    <li><a href="#fail">요건을 못 채웠을 때 — 조정지역 거주와 단기보유</a></li>
+    <li><a href="#special">일시적 2주택·상속·합가 특례</a></li>
+    <li><a href="#reform">2027~2029년에 달라지는 것</a></li>
+    <li><a href="#file">신고·납부 기한과 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="requirement">1. 비과세 네 가지 조건</h2>
+<p>근거는 소득세법 제89조 제1항 제3호와 같은 법 시행령 제154조 제1항입니다. 네 조건은 따로 판정하고, 하나라도 빠지면 비과세가 되지 않습니다. 네 조건을 다 채웠더라도 양도가액이 12억원을 넘으면 넘는 부분만큼은 과세됩니다.</p>
+${transferRequirementTable()}
+<h3>세대는 양도일 현재로 본다</h3>
+<p>세대는 거주자와 배우자, 그리고 같은 주소나 거소에서 생계를 같이 하는 직계존비속·형제자매로 구성됩니다(소득세법 제88조 제6호). 취학·질병 요양·근무상 형편으로 잠시 떨어져 사는 사람도 세대원으로 봅니다. 그래서 <strong>배우자 명의 주택이 하나라도 있으면 세대 전체로 2주택</strong>이 되어 1세대 1주택 비과세가 깨집니다. 반대로 부부 공동명의 1주택은 한 채로 봅니다. 부모를 모시고 사는 집이 따로 있으면 그 주택도 세대 주택 수에 들어갑니다.</p>
+<h3>2년 거주 요건은 조정대상지역 주택에만</h3>
+<p>보유 2년은 모든 주택에 붙지만, 거주 2년은 <strong>취득 당시 조정대상지역</strong>에 있던 주택에만 붙습니다(2017년 8월 3일 이후 취득분). 취득 뒤에 조정대상지역에서 빠졌더라도 취득 당시 지정돼 있었다면 2년 거주 요건이 그대로 적용됩니다. 반대로 취득 뒤에 조정대상지역으로 지정됐다면 거주 요건은 없습니다.</p>
+<p>2026년 12월 현재 조정대상지역은 서울 25개 구 전역과 경기 15곳입니다(국토교통부공고 제2026-882호). 서울 25개 구는 2025년 10월 16일 지정됐고, 경기 화성시 동탄구·용인시 기흥구·구리시가 2026년 7월 1일 추가됐습니다. 나머지 경기 12곳은 수원 장안·팔달·영통, 성남 수정·중원·분당, 안양 동안, 과천, 용인 수지, 광명, 하남, 의왕입니다. 지정 공고일 이전에 매매계약을 맺고 계약금을 지급한 사실이 증빙으로 확인되고 그때 세대가 무주택이었다면 거주 요건이 적용되지 않습니다(시행령 제154조 제1항 제5호).</p>
+<div class="callout">
+  <strong>지정은 수시로 바뀝니다</strong>
+  <p>조정대상지역은 반기마다 유지 필요성을 검토하고, 해제·추가 지정 공고가 나면 그날부터 효력이 생깁니다. 계약 전에 국토교통부 공고와 실거래가 공개시스템의 규제지역 정보로 해당 주소의 구·시가 목록에 있는지 직접 확인하세요.</p>
+</div>
+
+<h2 id="period">2. 1세대와 보유·거주기간 계산</h2>
+<p>보유기간은 취득일부터 양도일까지입니다(소득세법 제95조 제4항). 여기서 <strong>취득일과 양도일은 잔금을 치른 날</strong>이고, 잔금 전에 소유권이전등기를 먼저 했다면 등기접수일입니다(소득세법 제98조, 시행령 제162조 제1항). 계약일은 기간 계산에 들어가지 않습니다.</p>
+<p>이 규칙이 연말에 걸리면 연도가 바뀝니다. 2026년 12월에 계약하고 잔금을 2027년 1월에 받으면 양도일은 2027년이 되어, 2027년에 달라지는 기본공제(7번 항목)와 장기거주 소득공제 적용 시기를 함께 따져야 합니다. 반대로 잔금은 2027년인데 등기를 2026년 12월에 먼저 넘겼다면 양도일은 2026년입니다.</p>
+<ul class="notes">
+  <li><strong>상속</strong>은 상속개시일, <strong>증여</strong>는 증여일이 취득일입니다. 다만 배우자나 직계존비속에게 증여받은 뒤 10년 안에 팔면 이월과세가 적용되어(소득세법 제97조의2), 증여자가 취득한 날부터 보유기간을 셉니다.</li>
+  <li><strong>거주기간</strong>은 주민등록표의 전입일부터 전출일까지입니다(시행령 제154조 제6항). 전입신고만 하고 실제로 살지 않은 기간은 인정되지 않습니다.</li>
+  <li><strong>재개발·재건축 입주권</strong>은 관리처분계획 인가 전 권리 취득일을 기산점으로 보는 등 별도 규정이 있습니다. 이 계산기와 글은 일반 주택 매매만 다룹니다.</li>
+</ul>
+
+<h2 id="high-value">3. 12억원 고가주택 — 초과분만 과세</h2>
+<p>1세대 1주택 비과세는 양도가액이 12억원을 넘으면 적용되지 않습니다(소득세법 제89조 제1항 제3호). 다만 양도차익 전체에 세금이 붙는 것은 아닙니다. <strong>12억원을 넘는 비율만큼의 양도차익</strong>만 과세하고, 장기보유특별공제액도 같은 비율로 줄입니다(시행령 제160조 제1항).</p>
+<p>과세 양도차익 = 전체 양도차익 × (양도가액 − 12억원) ÷ 양도가액</p>
+<p>15억원에 팔고 8억원에 산 집(필요경비 3,000만원, 15년 보유·10년 거주)을 끝까지 계산하면 이렇습니다.</p>
+${transferHighValueWalk()}
+<p>양도차익 ${eokwon(tx().gain)} 가운데 ${pct(tx().highValueRatio, 0)}인 ${eokwon(tx().taxableGain)}만 과세되고, 여기서 장특공제 ${eokwon(tx().lthdAmount)}을 빼면 양도소득금액이 ${eokwon(tx().gain * tx().highValueRatio - tx().lthdAmount)}입니다. 기본공제 250만원을 빼고 15% 구간에 걸려 총 세액이 ${won(tx().total)}입니다. 12억원 이하 부분의 양도차익 ${eokwon(tx().gain * (1 - tx().highValueRatio))}은 비과세입니다.</p>
+${transferHighValueTable()}
+<p>표에서 눈에 띄는 줄이 두 개입니다. 12억 100만원은 과세표준이 0원이라 세금이 0원이고, 13억원은 ${won(tx({ salePrice: 1_300_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 10, residenceYears: 10 }).total)}입니다. 12억원 문턱을 넘으면 바로 큰 세금이 나오는 것이 아니라, 넘는 비율만큼 서서히 올라갑니다. 반대로 20억원이면 ${won(tx({ salePrice: 2_000_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 10, residenceYears: 10 }).total)}까지 뜁니다.</p>
+<p>고가주택 여부는 소유지분과 관계없이 주택과 부수토지 전체의 실지거래가액으로 판정합니다(국세청 안내). 부부 공동명의라도 집값이 12억원을 넘으면 각자 지분만큼 과세 대상이 됩니다.</p>
+
+<h2 id="lthd">4. 장기보유특별공제 — 거주 2년이 80%를 만든다</h2>
+<p>과세되는 양도차익에서 빼 주는 장기보유특별공제는 두 표로 나뉩니다. 일반 자산과 다주택은 <strong>표1</strong>로 3년 이상 보유 시 연 2%, 최대 30%입니다. 1세대 1주택은 <strong>표2</strong>로 보유 연 4%와 거주 연 4%를 각각 최대 40%씩, 합계 80%까지 받습니다(소득세법 제95조 제2항).</p>
+<p>표2에는 자격이 따로 있습니다. 양도일 현재 1세대 1주택이면서 <strong>3년 이상 보유하고 보유기간 중 2년 이상 거주</strong>해야 합니다(시행령 제159조의4). 비과세는 2년 보유로 되지만, 80% 공제는 3년 보유에 2년 거주까지 있어야 한다는 뜻입니다. 보유 2년짜리 1주택이 12억원을 넘으면 표2가 아니라 표1(그것도 3년 미만이면 0%)만 남습니다.</p>
+${transferRateTable()}
+<p>같은 15억원 양도·8억원 취득·15년 보유에서 거주기간만 바꿔 보면 차이가 분명해집니다.</p>
+${transferResidenceTaxTable()}
+<p>한 번도 살지 않으면 표1 30%로 세금이 ${won(tx({ residenceYears: 0 }).total)}이고, 2년을 살면 표2로 넘어가 ${won(tx({ residenceYears: 2 }).total)}이 됩니다. 10년을 살면 ${won(tx().total)}까지 내려갑니다. 거주 2년의 값이 ${won(tx({ residenceYears: 0 }).total - tx({ residenceYears: 2 }).total)}, 거주 10년의 값이 ${won(tx({ residenceYears: 0 }).total - tx().total)}인 셈입니다.</p>
+<p>집값이 클수록 차이는 더 커집니다. 20억원에 팔고 10억원에 산 집을 20년 보유했다면, 20년 거주 시 ${won(tx({ salePrice: 2_000_000_000, purchasePrice: 1_000_000_000, expenses: 50_000_000, holdingYears: 20, residenceYears: 20 }).total)}, 한 번도 살지 않았다면 ${won(tx({ salePrice: 2_000_000_000, purchasePrice: 1_000_000_000, expenses: 50_000_000, holdingYears: 20, residenceYears: 0 }).total)}입니다. 12억원을 넘는 고가주택에서 거주기간은 세율 조정보다 큰 절세 수단입니다.</p>
+<div class="callout">
+  <strong>거주 2년을 채울 수 없다면</strong>
+  <p>표2를 포기하고 표1로 계산해야 하니, 12억원에 가까운 집이라면 양도 시점을 조정해 2년을 채우는 편이 유리한지 먼저 계산해 보세요. 취득가액·필요경비 증빙이 부족해 <a href="${UP}transfer-tax/">환산취득가액</a>으로 계산해야 하는 경우에는 양도차익 자체가 커져 차이가 더 벌어집니다.</p>
+</div>
+
+<h2 id="fail">5. 요건을 못 채웠을 때 — 조정지역 거주와 단기보유</h2>
+<p>거주요건이 붙는 주택에서 2년을 살지 않으면 비과세가 아니라 <strong>전액 과세</strong>입니다. 12억원 이하라도 마찬가지입니다.</p>
+${transferRegulatedTable()}
+<p>12억원에 팔고 6억원에 산 조정대상지역 주택을 5년 보유하고 한 번도 살지 않았다면 세금이 ${eokwon(tx({ salePrice: 1_200_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 5, residenceYears: 0, acquiredRegulated: 'yes' }).total)}입니다. 2년을 살았다면 0원이었을 집입니다.</p> 표2 자격도 없어 표1(5년 10%)만 적용되는 것이 겹칩니다.</p>
+<h3>2년을 못 채우고 팔면 60~70%</h3>
+<p>보유 2년 미만 주택은 1년 미만 70%, 1년 이상 2년 미만 60%의 단기보유 세율이 적용되고 장기보유특별공제가 없습니다(소득세법 제104조 제1항).</p>
+${transferShortTable()}
+<p>8억원에 팔고 6억원에 산 집이면 양도차익이 ${eokwon(190_000_000)}인데, 2년을 넘기면 0원, 1년 반에 팔면 ${eokwon(tx({ salePrice: 800_000_000, purchasePrice: 600_000_000, expenses: 10_000_000, holdingYears: 1.5, residenceYears: 1.5 }).total)}, 1년을 못 채우면 ${eokwon(tx({ salePrice: 800_000_000, purchasePrice: 600_000_000, expenses: 10_000_000, holdingYears: 0.8, residenceYears: 0.8 }).total)}입니다. 취득세·중개수수료를 넣으면 남는 것이 거의 없습니다. 이사 일정이 있다면 잔금일을 몇 달 조정하는 것만으로 세금이 0원이 될 수 있습니다.</p>
+<h3>다주택이면 중과가 겹칩니다</h3>
+<p>조정대상지역 주택을 파는 1세대 2주택은 기본세율에 20%포인트, 3주택 이상은 30%포인트가 붙고 장기보유특별공제가 배제됩니다. 2022년 5월부터 이어진 중과 유예가 2026년 5월 9일로 끝나 <strong>5월 10일부터 다시 적용</strong>되고 있습니다.</p>
+${transferSurchargeTable()}
+<p>2026년 8월 3일 정부가 발표하고 12월 2일 국회를 통과한 개정안(공포 전)에는 이 중과세율을 2027년 2주택 +5%포인트·3주택 +10%포인트, 2028년 2주택 +10%포인트·3주택 +15%포인트로 낮추고 2029년부터 다시 +20·+30%포인트로 돌리는 내용이 담겼습니다. 완화 기간에도 장기보유특별공제는 배제됩니다. 공포와 시행령을 확인한 뒤 적용하세요.</p>
+
+<h2 id="special">6. 일시적 2주택·상속·합가 특례</h2>
+<p>세대에 주택이 2채여도 1주택으로 봐 주는 경우가 있습니다(소득세법 제89조 제1항 제3호 나목, 시행령 제155조). 대표적인 것이 일시적 2주택입니다.</p>
+<ol>
+  <li><strong>1년 요건</strong> — 종전 주택을 취득한 날부터 1년 이상 지난 뒤 신규 주택을 취득해야 합니다.</li>
+  <li><strong>처분기한</strong> — 신규 주택 취득일부터 3년 안에 종전 주택을 팔아야 합니다. 다만 <strong>2026년 8월 4일 이후</strong> 조정대상지역에 있는 신규 주택을 취득했고 종전 주택도 조정대상지역이라면 <strong>2년</strong>입니다(2026년 10월 1일 시행, 대통령령 제36737호). 두 주택 중 하나라도 조정대상지역이 아니면 3년입니다.</li>
+  <li><strong>종전 주택의 비과세 요건</strong> — 2년 보유, 취득 당시 조정대상지역이면 2년 거주도 채워야 합니다. 기한을 지켜도 이 요건이 빠지면 비과세가 아닙니다.</li>
+</ol>
+<p>기한이 지났더라도 한국자산관리공사에 매각을 의뢰했거나 경매·공매가 진행 중인 등 사유가 있으면 기한 안에 판 것으로 봅니다(시행령 제155조 제18항). 수도권 법인·공공기관이 지방으로 이전하면서 임직원 세대가 그 지역에 신규 주택을 취득했다면 3년이 5년으로 늘어납니다(같은 조 제16항).</p>
+<h3>상속주택과 동거봉양 합가</h3>
+<p>상속으로 주택을 받아 2주택이 된 세대가 <strong>상속주택이 아닌 일반주택</strong>을 팔면, 그 일반주택은 1주택으로 보아 비과세합니다(시행령 제155조 제2항). 상속개시일부터 소급해 2년 안에 피상속인에게 증여받은 주택은 이 특례에서 빠집니다. 부모를 모시려고 세대를 합쳐 2주택이 된 경우에는 60세 이상 직계존속을 동거봉양하기 위해 합친 것이고, 합치기 전부터 보유하던 주택이면 상속주택 특례와 같은 방식으로 봅니다.</p>
+<p>특례는 &ldquo;1세대 1주택으로 본다&rdquo;는 것뿐입니다. 2년 보유·2년 거주·12억원 요건은 그대로 적용되므로, 특례에 해당한다고 세금이 자동으로 0원이 되지는 않습니다.</p>
+
+<h2 id="reform">7. 2027~2029년에 달라지는 것</h2>
+<p>2026년 12월 2일 국회 본회의를 통과한 소득세법 개정안(공포 전)이 1세대 1주택 계산을 두 군데서 바꿉니다. 확정된 법률과 시행령이 나오면 달라질 수 있으니, 실제 신고 전에 다시 확인하세요.</p>
+<h3>2027년부터 기본공제 2,500만원 — 거주 10년이 조건</h3>
+<p>보유기간 중 <strong>10년 이상 거주</strong>하고 양도가액이 <strong>30억원 이하</strong>인 1세대 1주택을 2027년 1월 1일 이후 양도하면 기본공제가 연 250만원에서 2,500만원으로 늘어납니다(개정 소득세법 제103조 제1항 단서). 늘어난 2,250만원은 그 주택의 양도소득금액에서만 공제합니다. 특수관계인에게 파는 경우와 비거주자는 빠집니다.</p>
+<p>12억원 이하 주택은 비과세라 공제할 소득이 없으니, 실제로 혜택을 보는 것은 12억원 초과~30억원 이하 고가주택입니다.</p>
+${transferBasicDeductionTable()}
+<h3>2028년부터 장기거주 소득공제 — 보유는 빠지고 거주가 남습니다</h3>
+<p>장기보유특별공제는 2028년 1월 1일 이후 양도분부터 <strong>장기거주 소득공제</strong>로 바뀝니다. 1세대 1주택은 2028년에 보유 연 2% + 거주 연 6%, 2029년부터는 거주 연 8%(최대 80%)만 적용합니다. 공제액 한도도 새로 생겨 2028년 20억원, 2029년부터 10억원입니다. 취학·근무·질병 등 부득이한 사유로 다른 시·군으로 이주한 기간은 최대 4년까지 거주기간으로 인정하고, 어린이집으로 쓴 기간과 공동주택 리모델링 공사기간도 일부 인정합니다. 다만 이 인정은 공제율 계산에만 쓰이고, 비과세의 2년 거주 요건에는 쓰이지 않습니다.</p>
+${transferReformTable()}
+<p>정리하면 이렇습니다. <strong>12억원 이하 1세대 1주택</strong>은 지금과 2028년 이후가 같습니다. <strong>12억원을 넘는 고가주택</strong>은 거주기간이 길수록 지금이 유리하고, 거주 10년 이상이면 2027년 기본공제 확대가 이를 일부 상쇄합니다. <strong>보유만 길고 거주가 짧은 집</strong>은 2029년 이후 공제가 0에 가까워지므로, 2027년까지 파는 것과 2029년 이후 파는 것을 같은 조건으로 계산해 비교해 보는 편이 좋습니다. 계산기는 아직 2026년 현행법 기준이므로, 개정안 적용 세액은 세무사 확인이 필요합니다.</p>
+
+<h2 id="file">8. 신고·납부 기한과 체크리스트</h2>
+<p>비과세되는 1세대 1주택은 양도소득세 예정신고·확정신고 의무가 없습니다. 세금이 나오는 경우(고가주택, 요건 미충족, 다주택)는 <strong>양도일이 속한 달의 말일부터 2개월</strong> 안에 예정신고·납부해야 합니다(소득세법 제105조). 11월에 팔면 1월 31일, 12월에 팔면 2월 말이 기한입니다. 예정신고를 마쳤다면 원칙적으로 다음 해 5월 확정신고는 하지 않아도 되지만, 같은 해에 다른 부동산을 함께 팔아 합산해야 하면 5월 1~31일 확정신고를 해야 합니다.</p>
+<ul class="notes">
+  <li><strong>분납</strong> — 납부할 세액이 1,000만원을 넘으면 신고서에 적어 2개월 안에 나눠 낼 수 있습니다. 2,000만원 이하면 1,000만원 초과분, 2,000만원 초과면 절반 이하입니다(소득세법 제112조).</li>
+  <li><strong>가산세</strong> — 무신고 20%, 과소신고 10%, 부정행위는 40%에 납부지연 가산세가 하루 0.022%씩 붙습니다(국세기본법 제47조의2·제47조의4).</li>
+  <li><strong>홈택스 모의계산</strong> — 취득가액 평가(환산취득가·감정가), 감면, 같은 해 다른 양도소득과의 합산은 이 글과 계산기에 반영되지 않았습니다. 신고 전에 홈택스 모의계산으로 한 번 더 확인하세요.</li>
+</ul>
+<ol class="checklist">
+  <li>
+    <strong>양도일 현재 세대가 1주택인가</strong>
+    <p>배우자·자녀 명의까지 확인하세요. 부모를 모시고 있다면 그 주택도 세대 주택 수에 들어갑니다. 양도일은 잔금일과 등기접수일 중 빠른 날입니다.</p>
+  </li>
+  <li>
+    <strong>취득 당시 조정대상지역이었는가</strong>
+    <p>그렇다면 보유기간 중 2년 이상 실제로 살았는지 주민등록초본으로 확인하세요. 거주 2년을 못 채우면 12억원 이하여도 전액 과세됩니다.</p>
+  </li>
+  <li>
+    <strong>양도가액이 12억원을 넘는가</strong>
+    <p>넘으면 초과 비율만큼 과세되고 신고 의무가 생깁니다. 부수토지·주차장 등 실지거래가액을 합쳐 판정합니다.</p>
+  </li>
+  <li>
+    <strong>취득가액과 필요경비 증빙이 있는가</strong>
+    <p>취득세·중개수수료·자본적지출(확장·발코니 개조 등) 영수증을 모으세요. 증빙이 없으면 환산취득가액으로 계산해 양도차익이 커지고, 장특공제 효과도 줄어듭니다.</p>
+  </li>
+  <li>
+    <strong>보유·거주기간을 일 단위로 셌는가</strong>
+    <p>2년·3년 요건이 걸린 집은 잔금일과 전입일을 날짜로 확정하세요. 며칠 차이로 표1과 표2가 갈립니다.</p>
+  </li>
+  <li>
+    <strong>2027년 이후 양도 계획이 있는가</strong>
+    <p>기본공제 2,500만원(거주 10년·30억원 이하)과 2028년 장기거주 소득공제 전환을 함께 계산해 보세요. 잔금일을 어느 해로 둘지가 세액을 바꿉니다.</p>
+  </li>
+  <li>
+    <strong>신고 기한을 달력에 적었는가</strong>
+    <p>양도일이 속한 달의 말일부터 2개월입니다. 기한이 토요일·공휴일이면 다음 날까지 가능하지만, 미루면 무신고 20%와 납부지연 가산세가 붙습니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 집으로 양도세 계산하기</strong>
+    <p>양도가액·취득가액·필요경비와 보유·거주기간을 넣으면 비과세 판정부터 고가주택 안분, 장기보유특별공제, 세율, 지방소득세까지 계산 과정과 함께 보여줍니다. 취득세와 중개수수료도 <a href="${UP}acquisition-tax/">취득세 계산기</a>·<a href="${UP}brokerage-fee/">중개수수료 계산기</a>로 함께 확인하세요.</p>
+  </div>
+  <a class="btn" href="${UP}transfer-tax/">양도소득세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}transfer-tax/">양도소득세 계산기</a>
+  <a href="${UP}acquisition-tax/">취득세 계산기</a>
+  <a href="${UP}property-tax/">재산세 계산기</a>
+  <a href="${UP}brokerage-fee/">중개수수료 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -2213,6 +2685,7 @@ export const GUIDES = [
   dsrGuide,
   freelanceGuide,
   retirementGuide,
+  transferGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이

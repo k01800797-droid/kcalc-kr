@@ -61,10 +61,10 @@ src/
   lib/tax.js         누진세율·근로소득공제·세액공제 공통 산식
   lib/render.js      결과 렌더링 (빌드와 브라우저가 같은 코드를 씀)
   calcs/*.js         계산기 31종 — 산식 + 메타데이터 + FAQ 가 한 파일에
-  guides.js          실속 가이드 7편 — 본문 HTML + 메타데이터, 표는 계산 엔진에서 생성
+  guides.js          실속 가이드 8편 — 본문 HTML + 메타데이터, 표는 계산 엔진에서 생성
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/             482개 자동 테스트 (Node + 실제 Chrome)
+test/             488개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -81,13 +81,13 @@ docs/                생성 결과물 = 배포물
 - **Google Analytics 4**: 계정 `실속계산기` / 속성 `실속계산기`(a418778875p567538859) / 웹 스트림 `실속계산기` · 측정 ID **G-CSTXCW6DB1**(2026-12-07 연결). 측정 ID 는 `src/site.js` 의 `SITE.ga4` 한 곳에만 있고, 비우면 추적 스크립트가 나가지 않습니다.
 - **Google AdSense**: `ca-pub-4938403972568444` (`SITE.adsense`).
 - **개인정보처리방침** `/privacy/`: GA4 이용(수집 항목·거부 방법)과 AdSense 쿠키를 고지합니다. `SITE.ga4` 가 켜져 있는데 방침에 GA4 고지가 없으면 테스트가 실패합니다.
-- **실속 가이드** `/guides/`: 정보 글 7편. 본문은 `src/guides.js` 에 있고, 표·예시 숫자는 `computeSalary`·`evaluateDividend` 같은 계산 엔진을 빌드 때 호출해 만듭니다. 글을 추가하면 `src/guides.js` 의 `GUIDES` 배열에 넣고 `python3 scripts/og.py` 로 OG 카드를 구운 뒤 다시 배포하면 됩니다.
+- **실속 가이드** `/guides/`: 정보 글 8편. 본문은 `src/guides.js` 에 있고, 표·예시 숫자는 `computeSalary`·`evaluateDividend` 같은 계산 엔진을 빌드 때 호출해 만듭니다. 글을 추가하면 `src/guides.js` 의 `GUIDES` 배열에 넣고 `python3 scripts/og.py` 로 OG 카드를 구운 뒤 다시 배포하면 됩니다.
 - **캐시 쿼리**: `?v=` 값은 날짜가 아니라 `style.css`·`app.js`·`src/calcs|lib|data` 내용의 해시입니다(`build.mjs` 의 `hashAssets`). 같은 날 여러 번 배포해도 바뀐 파일은 새 URL 로 받습니다.
 
 ## 개발
 
 ```bash
-node --test        # 테스트 482개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 488개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```
