@@ -2585,7 +2585,7 @@ ${transferResidenceTaxTable()}
 <h2 id="fail">5. 요건을 못 채웠을 때 — 조정지역 거주와 단기보유</h2>
 <p>거주요건이 붙는 주택에서 2년을 살지 않으면 비과세가 아니라 <strong>전액 과세</strong>입니다. 12억원 이하라도 마찬가지입니다.</p>
 ${transferRegulatedTable()}
-<p>12억원에 팔고 6억원에 산 조정대상지역 주택을 5년 보유하고 한 번도 살지 않았다면 세금이 ${eokwon(tx({ salePrice: 1_200_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 5, residenceYears: 0, acquiredRegulated: 'yes' }).total)}입니다. 2년을 살았다면 0원이었을 집입니다.</p> 표2 자격도 없어 표1(5년 10%)만 적용되는 것이 겹칩니다.</p>
+<p>12억원에 팔고 6억원에 산 조정대상지역 주택을 5년 보유하고 한 번도 살지 않았다면 세금이 ${eokwon(tx({ salePrice: 1_200_000_000, purchasePrice: 600_000_000, expenses: 20_000_000, holdingYears: 5, residenceYears: 0, acquiredRegulated: 'yes' }).total)}입니다. 2년을 살았다면 0원이었을 집입니다. 표2 자격도 없어 표1(5년 10%)만 적용되는 것이 겹칩니다.</p>
 <h3>2년을 못 채우고 팔면 60~70%</h3>
 <p>보유 2년 미만 주택은 1년 미만 70%, 1년 이상 2년 미만 60%의 단기보유 세율이 적용되고 장기보유특별공제가 없습니다(소득세법 제104조 제1항).</p>
 ${transferShortTable()}
