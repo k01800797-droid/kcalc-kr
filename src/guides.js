@@ -2854,7 +2854,7 @@ const acquisitionGuide = {
   faq: [
     {
       q: '6억원과 6억 100만원의 취득세가 크게 차이 나나요?',
-      a: `아니요. 6억원 이하는 1%, 9억원을 넘으면 3%지만, 그 사이는 (취득가액 × 2/3 − 3)%로 가격에 따라 조금씩 올라갑니다. 6억원 취득세가 ${won(acq({ price: 600_000_000 }).acquisitionTax)}, 6억 100만원이 ${won(acq({ price: 600_100_000 }).acquisitionTax)}로 차이는 ${won(acq({ price: 600_100_000 }).acquisitionTax - acq({ price: 600_000_000 }).acquisitionTax)}입니다. 2020년 이전처럼 6억원을 넘는 순간 세율이 두 배로 뛰던 구조는 없어졌습니다.`,
+      a: `아니요. 6억원 이하는 1%, 9억원을 넘으면 3%지만, 그 사이는 (취득가액 × 2/3 − 3)%로 가격에 따라 조금씩 올라갑니다. 6억원 취득세가 ${won(acq({ price: 600_000_000 }).acquisitionTax)}이고, 6억 100만원은 ${won(acq({ price: 600_100_000 }).acquisitionTax)}입니다. 차이는 ${won(acq({ price: 600_100_000 }).acquisitionTax - acq({ price: 600_000_000 }).acquisitionTax)}뿐입니다. 2020년 이전처럼 6억원을 넘는 순간 세율이 두 배로 뛰던 구조는 없어졌습니다.`,
     },
     {
       q: '84㎡ 아파트인데 농어촌특별세가 나왔습니다. 왜인가요?',
