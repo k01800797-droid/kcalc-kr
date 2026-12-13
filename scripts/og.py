@@ -23,7 +23,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "assets" / "og"
-FONT = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
+# 이 환경에는 같은 글꼴의 .ttf 만 있고 .otf 가 빠져 있는 경우가 있다. 있는 것을 쓴다.
+FONT_CANDIDATES = [
+    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf",
+    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+]
+FONT = next((f for f in FONT_CANDIDATES if Path(f).exists()), FONT_CANDIDATES[0])
 
 W, H = 1200, 630
 BG = (15, 19, 25)

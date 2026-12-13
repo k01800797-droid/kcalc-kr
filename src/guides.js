@@ -20,6 +20,7 @@ import { simulateAnnualTax, withholdFreelance, grossFromNet } from './calcs/free
 import { computeSeverance } from './calcs/severance.js';
 import { computeRetirementTax } from './calcs/retirement-tax.js';
 import { computeTransferTax, longTermDeductionRate } from './calcs/transfer-tax.js';
+import { computeAcquisitionTax } from './calcs/acquisition-tax.js';
 import { progressiveTax } from './lib/tax.js';
 import { INCOME_TAX_BRACKETS, BUSINESS_STANDARD_TAX_CREDIT, LOCAL_INCOME_TAX_RATE } from './data/rates.js';
 
@@ -2674,6 +2675,349 @@ ${transferReformTable()}
 `,
 };
 
+/**
+ * 취득세 가이드 — 표와 본문 숫자는 computeAcquisitionTax 로 뽑는다.
+ * 생애최초 감면은 계산기 입력에 아직 없으므로, 같은 함수가 낸 취득세액에 감면 규칙
+ * (지방세특례제한법 제36조의3)만 얹어 계산한다.
+ */
+const ACQ_BASE = { price: 700_000_000, area: 84, homes: 1, regulated: false };
+const acq = (over = {}) => computeAcquisitionTax({ ...ACQ_BASE, ...over });
+
+/**
+ * 생애최초 감면 후 납부액.
+ *  - 감면은 산출 취득세액에서 한도(200만·300만)를 빼는 방식이다.
+ *  - 산출세액이 한도 이하면 전액 면제이고, 면제는 감면율 100%로 보아 지방교육세도 함께 면제된다
+ *    (지방세특례제한법 제182조 제1항, 지방세법 제151조 제1항 제1호 다목).
+ *  - 한도를 넘으면 지방교육세는 감면 전과 같다(금액 감면이라 감면율이 정해지지 않는다).
+ *  - 전용 85㎡ 초과 주택은 감면받은 세액의 20%가 농어촌특별세로 따로 붙는다
+ *    (농어촌특별세법 제5조 제1항 제1호).
+ */
+function firstHome(price, { area = 84, limit = 2_000_000 } = {}) {
+  const r = acq({ price, area });
+  const relief = Math.min(limit, r.acquisitionTax);
+  const exempted = r.acquisitionTax <= limit;
+  const education = exempted ? 0 : r.localEducationTax;
+  const rural = r.ruralRate > 0 ? r.ruralTax + Math.round(relief * 0.2) : 0;
+  const tax = r.acquisitionTax - relief;
+  const total = tax + education + rural;
+  return { r, relief, exempted, education, rural, tax, total, saved: r.total - total };
+}
+
+/** 취득세에 딸려 오는 세금 세 가지 — 6억원 84㎡ 1주택 한 건. */
+function acqPartsTable() {
+  const r = acq({ price: 600_000_000 });
+  const rows = [
+    ['취득세', '취득가액 × 1~3%', '1%', r.acquisitionTax, '지방세법 제11조 제1항 제8호'],
+    ['지방교육세', '취득세율의 1/2 × 20% (취득세액의 10%)', '0.1%', r.localEducationTax, '지방세법 제151조 제1항 제1호'],
+    ['농어촌특별세', '전용 85㎡ 초과만 · 표준세율 2%로 계산한 취득세액의 10%', '0.2%', r.ruralTax, '농어촌특별세법 제4조·제5조'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세목</th><th>계산 방법</th><th>6억원 기준 세율</th><th>금액</th><th>근거</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([name, how, rate, amount, law]) =>
+      `<tr><td><strong>${name}</strong></td><td>${how}</td><td class="val">${rate}</td><td class="val">${num(amount)}</td><td class="note">${law}</td></tr>`,
+  )
+  .join('\n')}
+  <tr class="hl"><td>합계</td><td>취득세 + 지방교육세 + 농어촌특별세</td><td class="val">1.1%</td><td class="val">${num(r.total)}</td><td class="note">85㎡를 넘으면 1.3%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 6억원·전용 84㎡·1주택. <a href="${UP}acquisition-tax/">취득세 계산기</a>에 같은 값을 넣으면 세목별로 이 금액이 그대로 나옵니다.</p>`;
+}
+
+/** 6억~9억 구간 — 고정 세율이 아니라 가액에 따라 오르는 산식. */
+function acqRateTable() {
+  const prices = [600_000_000, 650_000_000, 700_000_000, 750_000_000, 800_000_000, 850_000_000, 900_000_000];
+  const base = 6_000_000;
+  const rows = prices.map((price) => {
+    const r = acq({ price });
+    const formula = `(${(price / 100_000_000).toFixed(2).replace(/\.?0+$/, '')} × 2/3 − 3)%`;
+    const extra = r.acquisitionTax - base;
+    return `<tr${price === 750_000_000 ? ' class="hl"' : ''}><td class="val">${eokwon(price)}</td><td class="note">${formula}</td><td class="val">${pct(r.rate, 3)}</td><td class="val">${num(r.acquisitionTax)}</td><td class="val">${extra === 0 ? '—' : `+${num(extra)}`}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득가액</th><th>산식</th><th>적용 세율</th><th>취득세</th><th>6억원보다 더</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 6억원에서 1%, 9억원에서 3%가 되도록 만든 1차식이라 6억원을 넘는 순간 세금이 두 배로 뛰지 않습니다. 6억 100만원은 취득세 ${num(acq({ price: 600_100_000 }).acquisitionTax)}, 9억 100만원은 ${num(acq({ price: 900_100_000 }).acquisitionTax)}입니다.</p>`;
+}
+
+/** 가격대별 총액 — 84㎡와 85㎡ 초과를 나란히 둔다. */
+function acqPriceTable() {
+  const prices = [300, 500, 600, 700, 800, 900, 1_200, 1_500].map((x) => x * 1_000_000);
+  const rows = prices.map((price) => {
+    const small = acq({ price, area: 84 });
+    const big = acq({ price, area: 86 });
+    return `<tr><td class="val">${eokwon(price)}</td><td class="val">${pct(small.rate, 3)}</td><td class="val">${num(small.acquisitionTax)}</td><td class="val">${num(small.localEducationTax)}</td><td class="val">${num(big.ruralTax)}</td><td class="val"><strong>${num(small.total)}</strong></td><td class="val">${num(big.total)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득가액</th><th>세율</th><th>취득세</th><th>지방교육세</th><th>농특세<br>(85㎡ 초과)</th><th>84㎡ 총액</th><th>85㎡ 초과 총액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 1주택·매매(유상거래). 84㎡는 농어촌특별세가 없고, 85㎡를 넘으면 취득가액의 0.2%가 더 붙습니다.</p>`;
+}
+
+/** 다주택 중과 — 8억원 한 건으로 비교. */
+function acqMultiTable() {
+  const price = 800_000_000;
+  const cases = [
+    { homes: 1, regulated: false, label: '1주택', note: '지역 무관 1~3%' },
+    { homes: 2, regulated: false, label: '2주택 · 비조정', note: '일반세율' },
+    { homes: 2, regulated: true, label: '2주택 · 조정', note: '중과 8%' },
+    { homes: 3, regulated: false, label: '3주택 · 비조정', note: '중과 8%' },
+    { homes: 3, regulated: true, label: '3주택 · 조정', note: '중과 12%' },
+  ];
+  const rows = cases.map(({ homes, regulated, label, note }) => {
+    const r = acq({ price, homes, regulated });
+    const big = acq({ price, area: 86, homes, regulated });
+    return `<tr${regulated ? ' class="hl"' : ''}><td><strong>${label}</strong></td><td class="note">${note}</td><td class="val">${pct(r.rate, 2)}</td><td class="val">${num(r.acquisitionTax)}</td><td class="val">${num(r.localEducationTax)}</td><td class="val">${num(r.total)}</td><td class="val">${num(big.total)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득 후 주택 수</th><th>세율 구분</th><th>세율</th><th>취득세</th><th>지방교육세</th><th>총액 84㎡</th><th>총액 85㎡ 초과</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 취득가액 8억원. 중과되면 지방교육세는 취득세액의 10%가 아니라 취득가액의 0.4%로 고정되고, 농어촌특별세도 0.2%에서 0.6%(8% 중과)·1.0%(12% 중과)로 올라갑니다. 4주택 이상과 법인은 지역과 관계없이 12%입니다(계산기는 3주택까지 제공).</p>`;
+}
+
+/** 생애최초 감면 — 12억원 이하 84㎡, 한도 200만원. */
+function acqFirstHomeTable() {
+  const prices = [200, 250, 300, 500, 600, 700, 800, 900, 1_200].map((x) => x * 1_000_000);
+  const rows = prices.map((price) => {
+    const f = firstHome(price);
+    return `<tr${price === 600_000_000 ? ' class="hl"' : ''}><td class="val">${eokwon(price)}</td><td class="val">${num(f.r.acquisitionTax)}</td><td class="val">${f.exempted ? '전액 면제' : `− ${num(f.relief)}`}</td><td class="val">${num(f.tax)}</td><td class="val">${num(f.education)}</td><td class="val"><strong>${num(f.total)}</strong></td><td class="val">− ${num(f.saved)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득가액</th><th>취득세(감면 전)</th><th>감면</th><th>감면 후 취득세</th><th>지방교육세</th><th>총 납부액</th><th>줄어드는 돈</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 1주택·전용 84㎡·매매. 2억원 이하에서는 취득세가 한도(200만원) 이하라 전액 면제되고, 이때는 감면율 100%로 보아 지방교육세도 함께 면제됩니다. 2억원을 넘으면 지방교육세는 감면 전과 같습니다.</p>`;
+}
+
+/** 85㎡를 넘는 생애최초 — 감면액의 20%가 농어촌특별세로 돌아온다. */
+function acqFirstHomeRuralTable() {
+  const prices = [600, 800, 1_200].map((x) => x * 1_000_000);
+  const rows = prices.map((price) => {
+    const s = firstHome(price, { area: 84 });
+    const b = firstHome(price, { area: 101 });
+    return `<tr><td class="val">${eokwon(price)}</td><td class="val">${num(s.total)}</td><td class="val">${num(b.r.ruralTax)}</td><td class="val">${num(b.relief * 0.2)}</td><td class="val">${num(b.rural)}</td><td class="val"><strong>${num(b.total)}</strong></td><td class="val">− ${num(b.saved)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득가액</th><th>84㎡ 총액</th><th>농특세 0.2%</th><th>감면액의 20%</th><th>농특세 합계</th><th>101㎡ 총액</th><th>줄어드는 돈</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 전용 85㎡를 넘으면 감면으로 아낀 200만원 가운데 40만원이 농어촌특별세로 다시 나가, 실제로 줄어드는 돈은 160만원입니다.</p>`;
+}
+
+const acquisitionGuide = {
+  slug: 'apartment-acquisition-tax-2026',
+  category: '세금·부동산',
+  h1: '아파트 취득세 계산과 생애최초 감면',
+  title:
+    '아파트 취득세 계산 2026 — 6억·9억 세율과 생애최초 200만원 감면, 다주택 8%·12% 중과',
+  description:
+    '주택 취득세는 6억원 이하 1%, 6억~9억원 (가액 × 2/3 − 3)%, 9억원 초과 3%에 지방교육세 0.1~0.3%와 전용 85㎡ 초과 시 농어촌특별세 0.2%가 붙습니다. 가격대별 취득세·지방교육세·농어촌특별세 총액 표, 6억~9억 구간 산식과 경계 계산, 다주택 중과 8%·12%와 일시적 2주택 처분기한, 생애최초 주택 200만원(소형·인구감소지역 300만원) 감면 요건과 감면 후 납부액, 3년 내 매각 시 추징, 60일 신고·납부 기한까지 계산기와 같은 코드로 계산해 정리했습니다.',
+  summary:
+    '6억원과 9억원 사이는 고정 세율이 아닙니다. 가격대별 총액과 생애최초 200만원 감면 후 금액을 계산기와 같은 숫자로 정리했습니다.',
+  keywords: [
+    '아파트 취득세',
+    '취득세 계산',
+    '생애최초 취득세 감면',
+    '취득세 6억 9억',
+    '다주택 취득세 중과',
+    '농어촌특별세 85제곱미터',
+    '취득세 신고 60일',
+  ],
+  related: ['acquisition-tax', 'property-tax', 'transfer-tax', 'brokerage-fee'],
+  faq: [
+    {
+      q: '6억원과 6억 100만원의 취득세가 크게 차이 나나요?',
+      a: `아니요. 6억원 이하는 1%, 9억원을 넘으면 3%지만, 그 사이는 (취득가액 × 2/3 − 3)%로 가격에 따라 조금씩 올라갑니다. 6억원 취득세가 ${won(acq({ price: 600_000_000 }).acquisitionTax)}이고 6억 100만원은 ${won(acq({ price: 600_100_000 }).acquisitionTax)}로 ${won(acq({ price: 600_100_000 }).acquisitionTax - acq({ price: 600_000_000 }).acquisitionTax)} 차이입니다. 2020년 이전처럼 6억원을 넘는 순간 세율이 두 배로 뛰던 구조는 없어졌습니다.`,
+    },
+    {
+      q: '84㎡ 아파트인데 농어촌특별세가 나왔습니다. 왜인가요?',
+      a: `농어촌특별세는 전용면적 85㎡를 넘을 때만 붙습니다(농어촌특별세법 제4조 제11호). 84㎡는 국민주택 규모 이하라 비과세이고, 85㎡도 붙지 않습니다. 86㎡라면 6억원 기준 ${won(acq({ price: 600_000_000, area: 86 }).ruralTax)}이 붙습니다. 다만 수도권을 제외한 도시지역이 아닌 읍·면 지역은 100㎡까지 비과세라, 같은 90㎡라도 지역에 따라 갈립니다. 공급면적(24평·34평)이 아니라 전용면적으로 판단합니다.`,
+    },
+    {
+      q: '생애최초면 취득세가 0원인가요?',
+      a: `취득세만 0원이 되는 것은 2억원 이하 주택입니다. 그때는 취득세가 200만원 이하라 전액 면제되고 지방교육세도 함께 면제되어 정말 0원입니다. 2억원을 넘으면 취득세에서 200만원만 빠지고 지방교육세는 그대로 남습니다. 6억원 84㎡라면 취득세 ${won(firstHome(600_000_000).tax)}에 지방교육세 ${won(firstHome(600_000_000).education)}을 더해 ${won(firstHome(600_000_000).total)}입니다.`,
+    },
+    {
+      q: '2주택이 되면 무조건 8%인가요?',
+      a: `조정대상지역에서 2주택이 될 때 8%이고, 비조정지역 2주택은 1~3% 일반세율입니다. 3주택은 조정대상지역 12%, 비조정지역 8%입니다. 이사·학업·취업 때문에 잠깐 2주택이 된 경우(일시적 2주택)에는 종전 주택을 기한 안에 팔면 1주택으로 보아 일반세율을 적용합니다. 기한은 두 주택이 모두 조정대상지역이면 신규 주택 취득일부터 2년, 그 밖의 경우 3년입니다(지방세법 시행령 제28조의5, 2026년 10월 1일 이후 납세의무 성립분).`,
+    },
+    {
+      q: '감면받은 집을 3년 안에 팔면 어떻게 되나요?',
+      a: '감면받은 취득세를 다시 냅니다. 현행 조문은 취득일부터 3년 이내에 그 주택을 매각·증여하거나 임대 등 다른 용도로 사용하면 추징한다고 정합니다(지방세특례제한법 제36조의3 제4항). 배우자에게 지분을 넘기는 경우는 빠집니다. 세입자가 있는 집을 사서 임대인 지위를 승계했고 남은 임대차 기간이 1년 이내라면, 3년은 취득일이 아니라 임대차 만료일부터 셉니다.',
+    },
+    {
+      q: '취득세는 언제까지 내야 하나요?',
+      a: '취득한 날부터 60일 이내입니다(지방세법 제20조 제1항). 매매에서는 잔금을 치른 날이 취득일이고, 등기를 먼저 하면 등기 전까지 내야 합니다. 기한을 넘기면 무신고 가산세 20%(기한 후 1개월 안에 신고하면 10%)와 납부지연 가산세가 하루 0.022%씩 붙습니다. 위택스에서 신고하고 납부할 수 있습니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">집을 살 때 준비할 돈은 집값과 중개수수료만이 아닙니다. 잔금을 치른 날부터 60일 안에 취득세를 신고·납부해야 하고, 그 취득세에는 지방교육세가 따라붙고 전용 85㎡를 넘는 집에는 농어촌특별세가 또 붙습니다. 6억원짜리 84㎡ 아파트를 1주택으로 사면 세 가지를 합쳐 ${eokwon(acq({ price: 600_000_000 }).total)}이고, 같은 6억원이라도 전용면적이 85㎡를 넘으면 ${eokwon(acq({ price: 600_000_000, area: 86 }).total)}입니다. 생애최초로 사는 집이라면 취득세에서 200만원을 빼 줍니다. 2026년 12월 13일 기준 법령(지방세법 법률 제21308호, 지방세특례제한법 법률 제21738호)과 <a href="${UP}acquisition-tax/">취득세 계산기</a>가 쓰는 같은 코드로 계산한 숫자로 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#parts">취득세에 딸려 오는 세금 세 가지</a></li>
+    <li><a href="#rate">1주택 세율 — 6억과 9억 사이는 산식</a></li>
+    <li><a href="#price">가격대별 총액</a></li>
+    <li><a href="#area">85㎡ 경계와 오피스텔</a></li>
+    <li><a href="#multi">다주택 중과 8%·12%</a></li>
+    <li><a href="#first">생애최초 200만원 감면</a></li>
+    <li><a href="#limit">감면받아도 줄지 않는 세금</a></li>
+    <li><a href="#file">신고·납부와 다음에 내는 세금</a></li>
+  </ol>
+</nav>
+
+<h2 id="parts">1. 취득세에 딸려 오는 세금 세 가지</h2>
+<p>취득세는 하나의 세금이 아니라 세목 셋이 한꺼번에 나오는 구조입니다. 취득세 신고서 한 장에 지방교육세와 농어촌특별세가 함께 적혀 나오기 때문에, 처음 집을 사는 사람은 고지서를 보고 &ldquo;이런 세금이 또 있었나&rdquo; 하게 됩니다.</p>
+${acqPartsTable()}
+<p>취득세는 취득가액에 세율을 곱합니다. 세율은 취득 후 세대가 몇 주택이 되는지, 그 주택이 조정대상지역인지에 따라 1%에서 12%까지 달라집니다. 지방교육세는 취득세율의 절반에 20%를 곱한 비율, 다시 말해 취득세액의 10%입니다. 중과세율이 적용되면 이 계산이 아니라 취득가액의 0.4%로 고정됩니다. 농어촌특별세는 전용 85㎡를 넘는 주택에만 붙고, 표준세율 2%로 계산한 취득세액의 10%이므로 취득가액의 0.2%가 됩니다.</p>
+
+<h2 id="rate">2. 1주택 세율 — 6억과 9억 사이는 산식</h2>
+<p>주택을 매매로 취득할 때의 표준세율은 지방세법 제11조 제1항 제8호에 있습니다. 6억원 이하는 1%, 9억원을 넘으면 3%입니다. 문제는 그 사이입니다. 2020년 이전에는 6억원을 넘는 순간 세율이 1%에서 2%로 뛰어 &ldquo;1원 차이로 수백만원&rdquo;이 생겼습니다. 지금은 그 구간을 <strong>(취득가액[억원] × 2/3 − 3)%</strong> 산식으로 바꿔, 6억원에서 1%, 9억원에서 3%가 되도록 매끄럽게 이어 놓았습니다.</p>
+${acqRateTable()}
+<p>계산해 보면 7억 5,000만원이 정확히 2%가 되는 지점입니다. 그 아래로는 1%대, 위로는 2%대이고, 9억원을 넘으면 다시 3% 고정입니다. 9억원과 9억 100만원의 취득세 차이는 ${won(acq({ price: 900_100_000 }).acquisitionTax - acq({ price: 900_000_000 }).acquisitionTax)}뿐입니다.</p>
+<div class="callout">
+  <strong>세율은 반올림해서 씁니다</strong>
+  <p>법은 이 구간의 세율을 소수점 아래에서 반올림해 쓰도록 정하고 있습니다. 계산기는 세율을 0.001% 단위로 반영하므로, 반올림 자릿수에 따라 관할 구청 고지서와 2~3천원 차이가 날 수 있습니다. 금액이 크게 어긋난다면 세율이 아니라 <strong>주택 수나 전용면적</strong>을 먼저 확인하세요.</p>
+</div>
+
+<h2 id="price">3. 가격대별 총액</h2>
+<p>1주택으로 사는 경우를 가격대별로 끝까지 계산했습니다. 세목을 나눠 두고 마지막 두 열에 84㎡와 85㎡ 초과 총액을 나란히 두었습니다.</p>
+${acqPriceTable()}
+<p>눈에 익혀 둘 숫자가 두 개입니다. <strong>84㎡는 취득가액의 1.1%(6억원 이하) 또는 3.3%(9억원 초과)</strong>, <strong>85㎡를 넘으면 각각 1.3%와 3.5%</strong>입니다. 6억원 이하 구간에서는 취득가액이 얼마든 부담률이 같습니다. 9억원을 넘으면 취득세율이 3%로 고정되어, 12억원이든 15억원이든 부담률이 3.3%로 같습니다.</p>
+
+<h2 id="area">4. 85㎡ 경계와 오피스텔</h2>
+<p>농어촌특별세를 가르는 것은 공급면적이 아니라 <strong>전용면적 85㎡</strong>입니다. 흔히 말하는 24평·34평은 공급면적이라 기준이 되지 않고, 등기부등본과 건축물대장의 전용면적을 봐야 합니다. 84㎡(전용 25평 남짓)는 국민주택 규모 이하로 농어촌특별세가 없고, 86㎡면 6억원 기준 ${won(acq({ price: 600_000_000, area: 86 }).ruralTax)}이 붙습니다. 취득세와는 별개 세목이라, 6억원 86㎡의 부담률은 1%가 아니라 1.3%가 됩니다.</p>
+<p>예외가 하나 있습니다. 수도권을 제외한 도시지역이 아닌 읍·면 지역은 100㎡까지 국민주택 규모로 봅니다(농어촌특별세법 시행령 제4조 제5항). 지방의 넓은 단독주택을 살 때 해당됩니다. 반대로 오피스텔은 주택이 아니라 건축물로 보아 취득세 4%, 지방교육세 0.4%, 농어촌특별세 0.2%가 적용됩니다. 2억원 오피스텔이면 취득세만 800만원에 부대세를 더해 ${eokwon(200_000_000 * 0.046)}입니다. 건축물대장에 주택으로 올라 있지 않으면 1~3% 세율을 받을 수 없습니다.</p>
+<div class="callout">
+  <strong>84㎡와 85㎡ 사이</strong>
+  <p>전용 85㎡ 이하는 비과세, 85㎡를 넘으면 과세입니다. 85㎡ 딱 맞는 집은 붙지 않습니다. 계약 전에 건축물대장의 전용면적을 숫자로 확인하세요. 같은 단지에서 84㎡와 86㎡가 섞여 있는 경우가 많습니다.</p>
+</div>
+
+<h2 id="multi">5. 다주택 중과 8%·12%</h2>
+<p>취득세가 무서운 것은 다주택이 될 때입니다. 취득 후 세대 주택 수와 조정대상지역 여부로 세율이 정해집니다(지방세법 제13조의2).</p>
+${acqMultiTable()}
+<p>8억원 84㎡ 한 채를 사는데 1주택이면 ${eokwon(acq({ price: 800_000_000 }).total)}이지만, 조정대상지역 2주택이 되면 ${eokwon(acq({ price: 800_000_000, homes: 2, regulated: true }).total)}, 3주택이 되면 ${eokwon(acq({ price: 800_000_000, homes: 3, regulated: true }).total)}입니다. 같은 집인데 ${eokwon(acq({ price: 800_000_000, homes: 3, regulated: true }).total - acq({ price: 800_000_000, homes: 1 }).total)}이 더 나갑니다. 85㎡를 넘으면 농어촌특별세까지 올라 12% 중과에 1.0%가 붙어 13.4%가 됩니다.</p>
+<h3>일시적 2주택 — 기한 안에 팔면 1주택으로 본다</h3>
+<p>이사·학업·취업 때문에 새 집을 먼저 사고 종전 집을 나중에 파는 경우가 있습니다. 이때는 신규 주택에 중과세율을 적용하지 않고 1주택으로 봅니다(지방세법 시행령 제28조의5). 기한은 <strong>2026년 10월 1일 이후 납세의무가 성립하는 분부터, 두 주택이 모두 조정대상지역이면 신규 주택 취득일부터 2년, 그 밖의 경우는 3년</strong>입니다. 개정 전에 계약하고 계약금을 낸 사실이 증빙으로 확인되면 종전 3년이 적용되는 경과규정이 있습니다. 기한을 넘기면 중과세율과의 차액을 추가로 내야 합니다.</p>
+<h3>주택 수는 세대 단위로 센다</h3>
+<p>주택 수는 취득하는 사람과 주민등록표에 함께 있는 가족, 배우자를 합쳐 셉니다(지방세법 시행령 제28조의3). 배우자 명의 주택도 들어가고, 30세 미만 미혼 자녀는 따로 살아도 같은 세대로 봅니다. 분양권과 조합원입주권, 주거용 오피스텔도 주택 수에 포함됩니다(같은 영 제28조의4). 반대로 시가표준액이 수도권 1억원(비수도권 2억원) 이하인 주택은 중과 대상에서 빠집니다. 상속주택처럼 시행령이 따로 정한 주택도 있어, 주택 수 판단이 애매하면 계약 전에 관할 구청 세무과에 확인하는 편이 안전합니다. 2026년 12월 현재 조정대상지역 목록은 서울 25개 구와 경기 15곳이며, <a href="${UP}guides/one-house-capital-gains-exemption-2026/">1세대 1주택 양도세 글</a>에 정리해 두었습니다.</p>
+
+<h2 id="first">6. 생애최초 200만원 감면</h2>
+<p>본인과 배우자가 주택을 소유한 사실이 없고, 직접 살 목적으로 12억원 이하 주택을 매매로 사면 취득세를 줄여 줍니다(지방세특례제한법 제36조의3). 조건은 네 가지입니다. 대한민국 국민이고 미성년자가 아닐 것, 본인과 배우자가 주택을 가진 적이 없을 것, 본인이 거주할 목적일 것, 취득당시가액 12억원 이하 주택을 유상거래로 취득할 것(부담부증여 제외)입니다. <strong>소득 기준은 없습니다.</strong> 연봉이 높아도, 맞벌이여도 됩니다.</p>
+<p>세율을 낮추는 방식이 아니라 <strong>산출된 취득세액에서 정해진 금액을 빼는</strong> 방식입니다. 산출세액이 한도 이하면 취득세를 면제하고, 한도를 넘으면 한도만큼 공제합니다. 적용 기한은 2028년 12월 31일 취득분까지입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>한도</th><th>대상</th></tr></thead>
+  <tbody>
+    <tr><td class="val">300만원</td><td>전용 60㎡ 이하이면서 3억원(수도권 6억원) 이하인 <strong>아파트가 아닌</strong> 공동주택·도시형 생활주택, 같은 조건 다가구주택의 60㎡ 이하 호, 인구감소지역 주택(아파트 포함)</td></tr>
+    <tr><td class="val">200만원</td><td>위에 해당하지 않는 12억원 이하 주택 — 아파트는 면적과 가격이 작아도 여기입니다</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">지방세특례제한법 제36조의3 제1항. 2026년 1월 1일부터 인구감소지역 주택의 한도가 200만원에서 300만원으로 올랐습니다. 인구감소지역은 행정안전부 고시(제2026-61호, 2026년 10월 19일)로 92개 시·군·구가 지정돼 있습니다.</p>
+${acqFirstHomeTable()}
+<p>표에서 가장 중요한 줄은 2억원입니다. 취득세가 200만원이라 한도와 같고, 그래서 전액 면제됩니다. 이때는 감면율 100%로 보아 지방교육세도 함께 면제되므로 정말로 0원입니다. 2억원을 넘으면 취득세에서 200만원만 빠지고 지방교육세는 그대로 남아, &ldquo;200만원 감면&rdquo;이 그대로 체감되지 않습니다. 6억원 84㎡라면 ${eokwon(firstHome(600_000_000).r.total)}이 ${eokwon(firstHome(600_000_000).total)}이 됩니다.</p>
+<h3>같은 5억원, 59㎡ 아파트와 빌라는 다르다</h3>
+<p>한도는 집값이 아니라 주택의 종류가 정합니다. 전용 59㎡ 아파트 5억원은 200만원 한도라 취득세 ${eokwon(firstHome(500_000_000).tax)}에 지방교육세 ${eokwon(firstHome(500_000_000).education)}을 더해 ${eokwon(firstHome(500_000_000).total)}입니다. 같은 5억원의 59㎡ 연립·다세대는 300만원 한도라 취득세 ${eokwon(firstHome(500_000_000, { limit: 3_000_000 }).tax)}에 지방교육세 ${eokwon(firstHome(500_000_000, { limit: 3_000_000 }).education)}을 더해 ${eokwon(firstHome(500_000_000, { limit: 3_000_000 }).total)}입니다. 100만원 차이입니다. 공동명의로 사도 한도가 두 배가 되지 않고, 그 주택의 총 감면액이 200만원(300만원 대상은 300만원)을 넘을 수 없습니다.</p>
+<h3>받은 뒤 3년 — 지키지 않으면 토해낸다</h3>
+<p>감면은 조건부입니다. 취득일부터 <strong>3년 이내에 그 주택을 매각·증여하거나 임대 등 다른 용도로 사용하면 감면받은 취득세를 추징</strong>합니다(같은 조 제4항). 배우자에게 지분을 매각·증여하는 경우는 빠집니다. 세입자가 있는 집을 사서 임대인 지위를 승계했고 남은 임대차 기간이 1년 이내라면, 3년은 취득일이 아니라 임대차 만료일부터 셉니다.</p>
+<p>2025년 12월 31일 개정으로 요건이 완화됐습니다. 예전에는 3개월 안에 전입하지 않거나 3년 이상 상시 거주하지 않으면 추징했지만, 이제는 3년 안에 팔거나 세 놓는 경우만 봅니다. 다만 &ldquo;본인이 거주할 목적&rdquo;이라는 요건 자체는 그대로이므로, 전세를 끼고 사는 갭투자 방식으로는 감면을 받을 수 없습니다.</p>
+<div class="callout">
+  <strong>2027년에 바뀔 수 있습니다</strong>
+  <p>정부는 2026년 8월 26일 개편안에서 주거용 오피스텔을 감면 대상에 넣고, 40세 미만 청년의 한도를 300만원으로 올리며, 소형주택을 처분한 뒤 다시 살 때 한 번 더 감면하는 방안을 내놓았습니다. 2026년 12월 13일 현재 국회 심사 중이라 확정되지 않았습니다. 지금 사는 집에는 현행 기준이 적용됩니다.</p>
+</div>
+
+<h2 id="limit">7. 감면받아도 줄지 않는 세금</h2>
+<p>감면은 취득세 한 세목에만 적용됩니다. 지방교육세는 감면 전 취득세를 기준으로 계산되므로 그대로 남습니다. 전용 85㎡를 넘는 집은 한 가지가 더 있습니다. 감면받은 세액의 20%가 농어촌특별세로 다시 붙습니다(농어촌특별세법 제5조 제1항 제1호). 200만원을 감면받으면 40만원을 따로 내는 셈입니다.</p>
+${acqFirstHomeRuralTable()}
+<p>그래서 85㎡를 넘는 집의 생애최초 감면은 &ldquo;200만원 이득&rdquo;이 아니라 <strong>160만원 이득</strong>입니다. 85㎡ 이하라면 두 몫 모두 비과세이므로(같은 법 제4조 제9호·제11호) 감면액이 그대로 남습니다. 감면을 받을지 결정할 때 전용면적을 함께 보는 이유입니다.</p>
+
+<h2 id="file">8. 신고·납부와 다음에 내는 세금</h2>
+<p>취득세는 취득한 날부터 <strong>60일 이내</strong>에 신고·납부합니다(지방세법 제20조 제1항). 매매에서는 잔금을 치른 날이 취득일이고, 잔금 전에 등기를 먼저 넘겼다면 등기 접수일까지 내야 합니다. 상속은 상속개시일이 속한 달의 말일부터 6개월입니다. 기한을 넘기면 무신고 가산세 20%(기한 후 1개월 안에 신고하면 10%), 과소신고 10%, 납부지연 가산세 하루 0.022%가 붙습니다.</p>
+<p>신고는 위택스에서 하거나 잔금일이 정해지면 관할 구청에 문의해 준비할 수 있습니다. 취득세를 내야 등기를 넘길 수 있으므로, 잔금일과 등기일 사이에 며칠 여유를 두는 편이 좋습니다. 취득세를 냈다고 끝이 아닙니다. 보유하는 동안 매년 7월과 9월에 재산세를 절반씩 내고, 1세대 1주택자는 공시가격 9억원 이하일 때 표준세율보다 0.05%포인트 낮은 특례세율을 적용받습니다. 이 특례의 일몰이 2026년 12월 31일이라 연장 여부를 국회가 심사 중입니다. <a href="${UP}property-tax/">재산세 계산기</a>와 <a href="${UP}brokerage-fee/">중개수수료 계산기</a>로 함께 확인해 두면 잔금 당일 필요한 돈이 정리됩니다.</p>
+<ul class="notes">
+  <li><strong>취득가액</strong> — 유상거래는 실지거래가액(매매가)이 과세표준입니다. 시가표준액(공시가격)이 아닙니다.</li>
+  <li><strong>증여·상속</strong> — 세율이 다릅니다. 증여 3.5%(조정대상지역 공시가격 3억원 이상은 12%), 상속 2.8%입니다. 이 글과 계산기는 매매 기준입니다.</li>
+  <li><strong>지분 취득</strong> — 지분으로 사도 전체 주택 가액으로 세율을 정한 뒤 지분만큼 냅니다(지방세법 제11조 제1항 제8호 후단).</li>
+  <li><strong>분양권</strong> — 준공 뒤 취득할 때 다시 취득세를 냅니다. 분양권 상태에서는 취득세가 없지만 주택 수에는 들어갑니다.</li>
+</ul>
+<ol class="checklist">
+  <li>
+    <strong>취득 후 세대 주택 수가 몇인가</strong>
+    <p>배우자·자녀 명의와 분양권·입주권·주거용 오피스텔까지 셉니다. 여기서 1주택과 2주택이 갈리고, 8% 중과가 붙느냐가 결정됩니다.</p>
+  </li>
+  <li>
+    <strong>그 주택이 조정대상지역인가</strong>
+    <p>2주택 중과는 조정대상지역에만 붙습니다. 계약 전에 국토교통부 공고로 해당 구·시가 목록에 있는지 확인하세요. 계약금을 낸 날이 지정 고시일 전이면 지정 전 취득으로 봅니다.</p>
+  </li>
+  <li>
+    <strong>전용면적이 85㎡를 넘는가</strong>
+    <p>넘으면 농어촌특별세 0.2%가 붙고, 생애최초 감면을 받으면 감면액의 20%가 다시 나갑니다. 건축물대장의 전용면적으로 확인하세요.</p>
+  </li>
+  <li>
+    <strong>생애최초 요건에 맞는가</strong>
+    <p>본인과 배우자가 주택을 가진 적이 없어야 하고, 12억원 이하면 됩니다. 소득 기준은 없습니다. 과거 보유 이력이 있으면 대상이 아니므로, 무주택으로 봐 주는 예외(상속 지분 처분, 20㎡ 이하 주택 등)에 해당하는지 구청에 문의하세요.</p>
+  </li>
+  <li>
+    <strong>한도가 200만원인지 300만원인지</strong>
+    <p>아파트는 200만원입니다. 전용 60㎡ 이하 비아파트·도시형 생활주택, 인구감소지역 주택만 300만원입니다.</p>
+  </li>
+  <li>
+    <strong>3년 안에 팔거나 세 놓을 계획이 있는가</strong>
+    <p>있다면 감면을 받아도 추징됩니다. 임대를 계획하고 있다면 감면 없이 계산하는 편이 안전합니다.</p>
+  </li>
+  <li>
+    <strong>잔금일과 신고 기한을 달력에 적었는가</strong>
+    <p>잔금일부터 60일, 등기를 먼저 하면 등기 전까지입니다. 잔금일에 취득세를 함께 준비해 두면 등기 일정이 밀리지 않습니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 집으로 취득세 계산하기</strong>
+    <p>취득가액과 전용면적, 취득 후 주택 수, 조정대상지역 여부를 넣으면 취득세·지방교육세·농어촌특별세와 세율이 정해진 과정을 한 줄씩 보여줍니다. 생애최초 감면은 계산기 아래 안내를 보고 그만큼 빼면 됩니다. 85㎡ 경계와 다주택 중과도 같은 화면에서 비교할 수 있습니다.</p>
+  </div>
+  <a class="btn" href="${UP}acquisition-tax/">취득세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}acquisition-tax/">취득세 계산기</a>
+  <a href="${UP}property-tax/">재산세 계산기</a>
+  <a href="${UP}transfer-tax/">양도소득세 계산기</a>
+  <a href="${UP}brokerage-fee/">중개수수료 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -2686,6 +3030,7 @@ export const GUIDES = [
   freelanceGuide,
   retirementGuide,
   transferGuide,
+  acquisitionGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
