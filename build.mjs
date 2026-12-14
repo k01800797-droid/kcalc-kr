@@ -1058,7 +1058,7 @@ ${g.body()}
 
 ${renderFaq(g.faq)}
 
-    <p class="disclaimer">이 글의 세율·한도는 ${SITE.year}년 제도 기준이며 ${esc(SITE.updated)}에 확인했습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 개인의 공제·소득 구성에 따라 실제 금액은 달라질 수 있으니 신고 전에는 국세청 홈택스나 세무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+    <p class="disclaimer">${g.disclaimer || `이 글의 세율·한도는 ${SITE.year}년 제도 기준이며 ${esc(SITE.updated)}에 확인했습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 개인의 공제·소득 구성에 따라 실제 금액은 달라질 수 있으니 신고 전에는 국세청 홈택스나 세무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.`}</p>
 
     <h2 class="sec">이 글에서 쓰는 계산기</h2>
     <div class="related">${related}<a href="../">가이드 전체</a></div>

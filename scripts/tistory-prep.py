@@ -12,7 +12,7 @@ https://silsoocalc.com/tistory-copy-tmp.txt 를 새 탭에서 열어 Ctrl+A → 
 발행이 끝나면 그 파일을 git rm 으로 지우고 다시 배포해 404를 확인한다.
 
 사용법:
-  python3 scripts/tistory-prep.py <slug> "<H1 제목>" "<기준일 YYYY-MM-DD>" "<면책 문구>"
+  python3 scripts/tistory-prep.py <slug> "<H1 제목>" "<기준일 YYYY-MM-DD>"
 """
 import re
 import sys
@@ -65,10 +65,11 @@ def absolutize(html: str) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) < 5:
+    if len(sys.argv) < 3:
         print(__doc__)
         return 2
-    slug, title, as_of, disclaimer = sys.argv[1:5]
+    slug, title, as_of = sys.argv[1:4]
+    # 면책 문구는 글 본문(build.mjs 템플릿 + guides.js의 disclaimer)에 이미 들어 있으므로 여기서 넣지 않는다.
     page = (ROOT / 'docs' / 'guides' / slug / 'index.html').read_text(encoding='utf-8')
     start = page.index('<article class="article">') + len('<article class="article">')
     end = page.index('</article>', start)
@@ -83,7 +84,6 @@ def main() -> int:
         f'<a href="{BASE}/" target="_blank" rel="noopener">실속계산기</a>에서 내 조건으로 직접 바꿔 볼 수 있습니다.</p>',
         f'<p class="ogimg"><img src="{BASE}/og/{slug}.png" alt="{title}"></p>',
         body,
-        f'<p class="disclaimer">{disclaimer}</p>',
         # '이 글에서 쓰는 계산기' 목록은 글 본문 템플릿이 이미 넣고 있다(링크도 절대화됨).
         f'<p class="footer-note">원문: <a href="{url}" target="_blank" rel="noopener">{title} — 실속계산기</a> · '
         f'<a href="{BASE}/guides/" target="_blank" rel="noopener">가이드 전체 보기</a> · '
