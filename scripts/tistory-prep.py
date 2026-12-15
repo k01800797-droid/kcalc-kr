@@ -59,6 +59,8 @@ def absolutize(html: str) -> str:
     html = html.replace('href="../../"', f'href="{BASE}/"')
     # 가이드 페이지 기준 ../ 는 /guides/ 다 — 글 안의 '가이드 전체' 링크
     html = html.replace('href="../"', f'href="{BASE}/guides/"')
+    # ../<다른 가이드 slug>/ — 가이드끼리 잇는 링크
+    html = re.sub(r'href="\.\./([a-z0-9-]+)/"', rf'href="{BASE}/guides/\1/"', html)
     html = re.sub(r'href="\.\./\.\./([^"]+)"', rf'href="{BASE}/\1"', html)
     html = re.sub(r'src="\.\./\.\./([^"]+)"', rf'src="{BASE}/\1"', html)
     return html
