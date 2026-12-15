@@ -3,8 +3,8 @@ import {
   HEALTH_INSURANCE,
   LONG_TERM_CARE,
   EMPLOYMENT_INSURANCE,
-} from '../data/rates.js?v=204412d2dc';
-import { won, percent } from '../lib/money.js?v=204412d2dc';
+} from '../data/rates.js?v=fa224ea875';
+import { won, percent } from '../lib/money.js?v=fa224ea875';
 
 /**
  * 보수월액에서 근로자가 부담하는 4대보험료를 계산한다.

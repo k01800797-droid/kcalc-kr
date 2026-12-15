@@ -232,6 +232,22 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
+  test('회사별 성과급 페이지에서 본문 링크가 전부 살아 있다', async () => {
+    // 2026-12-15 Search Console 404: bonus.js 의 note 가 상대경로(../severance/)를 써서
+    // /bonus/<회사>/ 하위 페이지에서 5개 링크 × 4페이지 = 20개가 404 가 됐다.
+    // 회사별 페이지는 한 단계 더 들어가므로 계산기 본문 링크는 절대경로(/severance/)여야 한다.
+    for (const c of BONUS_COMPANIES) {
+      const html = await read(`bonus/${c.slug}/index.html`);
+      for (const m of html.matchAll(/href="([^"]+)"/g)) {
+        const href = m[1].split('#')[0].split('?')[0];
+        if (!href || /^(https?:|data:|mailto:|tel:|\/\/)/.test(href)) continue;
+        const base = href.startsWith('/') ? DOCS : join(DOCS, 'bonus', c.slug);
+        const target = join(base, href, href.endsWith('/') ? 'index.html' : '');
+        assert.ok(existsSync(target), `bonus/${c.slug}/ 의 링크 ${href} 가 없는 페이지를 가리킨다`);
+      }
+    }
+  });
+
   test('sitemap 에 회사별 페이지가 들어 있다', async () => {
     const xml = await read('sitemap.xml');
     for (const c of BONUS_COMPANIES) {

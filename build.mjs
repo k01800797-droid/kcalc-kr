@@ -1003,6 +1003,14 @@ function guidePage(g) {
     .map((slug) => `<a href="../../${slug}/">${esc(relatedLabel(slug))}</a>`)
     .join('');
 
+  // 가이드끼리 잇는 링크. 계산기로만 나가면 글이 서로 고립되어 크롤러가
+  // 새 글을 발견하지 못한다. 색인 보류가 잦은 글은 특히 여기서 받쳐준다.
+  const relatedGuides = (g.relatedGuides ?? [])
+    .map((slug) => byGuideSlug[slug])
+    .filter(Boolean)
+    .map((other) => `<a href="../${other.slug}/">${esc(other.h1)}</a>`)
+    .join('');
+
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -1062,6 +1070,13 @@ ${renderFaq(g.faq)}
 
     <h2 class="sec">이 글에서 쓰는 계산기</h2>
     <div class="related">${related}<a href="../">가이드 전체</a></div>
+
+    ${
+      relatedGuides
+        ? `<h2 class="sec">함께 읽으면 좋은 가이드</h2>
+    <div class="related">${relatedGuides}</div>`
+        : ''
+    }
 
     <nav class="guide-nav" aria-label="가이드 이동">
       <a href="../">← 가이드 목록</a>

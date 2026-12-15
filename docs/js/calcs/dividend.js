@@ -5,10 +5,10 @@ import {
   DIVIDEND_GROSS_UP_META,
   INCOME_TAX_BRACKETS,
   INCOME_TAX_META,
-} from '../data/rates.js?v=204412d2dc';
-import { progressiveTax } from '../lib/tax.js?v=204412d2dc';
-import { computeSalary } from './salary.js?v=204412d2dc';
-import { won, comma, percent } from '../lib/money.js?v=204412d2dc';
+} from '../data/rates.js?v=fa224ea875';
+import { progressiveTax } from '../lib/tax.js?v=fa224ea875';
+import { computeSalary } from './salary.js?v=fa224ea875';
+import { won, comma, percent } from '../lib/money.js?v=fa224ea875';
 
 /**
  * 배당금 실수령액 · 금융소득종합과세 시뮬레이터
@@ -226,10 +226,19 @@ export function solveForMonthlyTarget(params, { targetMonthly, dividendYield } =
 function scenarioTable(base) {
   const amounts = [10_000_000, 20_000_000, 21_000_000, 30_000_000, 50_000_000, 100_000_000];
   return {
-    title: '국내 배당만 있을 때 — 배당 규모별 세후 수령액',
+    title: '국내 배당만 있을 때(다른 소득 없음) — 배당 규모별 세후 수령액',
     columns: ['국내 배당(세전)', '원천징수', '5월 추가납부', '세후 수령', '실효세율'],
     rows: amounts.map((d) => {
-      const r = evaluateDividend({ ...base, domestic: d, foreign: 0, interest: 0, separateAmount: 0 });
+      // 제목이 '국내 배당만 있을 때'이므로 다른 종합소득(연봉)은 0으로 고정한다.
+      // 입력한 연봉을 물려받으면 종합과세 합산세율이 섞여 표 제목과 수치가 어긋난다.
+      const r = evaluateDividend({
+        ...base,
+        otherIncome: 0,
+        domestic: d,
+        foreign: 0,
+        interest: 0,
+        separateAmount: 0,
+      });
       return [
         `${comma(d)}원`,
         `${comma(r.domesticWithholding.total)}원`,

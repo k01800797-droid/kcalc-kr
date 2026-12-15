@@ -1,5 +1,5 @@
-import { INTEREST_TAX } from '../data/rates.js?v=204412d2dc';
-import { comma } from '../lib/money.js?v=204412d2dc';
+import { INTEREST_TAX } from '../data/rates.js?v=fa224ea875';
+import { comma } from '../lib/money.js?v=fa224ea875';
 
 /**
  * 예금·적금 만기 이자를 계산한다.

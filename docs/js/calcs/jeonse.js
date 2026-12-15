@@ -1,4 +1,4 @@
-import { won, comma } from '../lib/money.js?v=204412d2dc';
+import { won, comma } from '../lib/money.js?v=fa224ea875';
 
 /** 월세 → 보증금 역산: 월세 × 12 ÷ 전환율 */
 export function toDeposit(monthlyRent, conversionRate) {

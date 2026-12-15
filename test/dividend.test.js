@@ -216,6 +216,19 @@ describe('페이지 구성', () => {
     assert.equal(r.kind, 'comprehensive', '기본값은 2,000만원을 넘는 시나리오여야 한다');
   });
 
+  test('배당 규모별 표는 연봉을 물려받지 않는다(제목이 국내 배당만 있을 때)', () => {
+    // 2026-12-15 오류: scenarioTable 이 base 를 그대로 펼쳐 연봉이 있으면
+    // 표 제목('국내 배당만 있을 때')과 달리 종합과세 합산세율로 계산됐다.
+    const low = calc.compute({ ...base, otherIncome: 0, domestic: 10_000_000, foreign: 0, interest: 0 });
+    const high = calc.compute({ ...base, otherIncome: 200_000_000, domestic: 10_000_000, foreign: 0, interest: 0 });
+    assert.deepEqual(low.table.rows, high.table.rows, '연봉이 바뀌면 표 값도 바뀐다');
+
+    // 2,000만원 이하 국내 배당만 — 표에서도 원천징수로 끝나야 한다
+    const row = high.table.rows.find((r) => r[0] === '20,000,000원');
+    assert.ok(row, '2,000만원 행이 없다');
+    assert.equal(row[2], '0원', `5월 추가납부가 ${row[2]} 이다`);
+  });
+
   test('모든 입력 조합에서 계산이 터지지 않는다', () => {
     const grid = [
       { domestic: 0, foreign: 0, interest: 0 },

@@ -1,6 +1,6 @@
-import { PROPERTY_TAX } from '../data/rates.js?v=204412d2dc';
-import { progressiveTax } from '../lib/tax.js?v=204412d2dc';
-import { won, comma, percent } from '../lib/money.js?v=204412d2dc';
+import { PROPERTY_TAX } from '../data/rates.js?v=fa224ea875';
+import { progressiveTax } from '../lib/tax.js?v=fa224ea875';
+import { won, comma, percent } from '../lib/money.js?v=fa224ea875';
 
 /**
  * 재산세 — 주택 (지방세법 제110·111·111조의2·151조)

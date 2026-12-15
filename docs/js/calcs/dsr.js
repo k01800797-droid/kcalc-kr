@@ -1,13 +1,13 @@
-import { DSR, DSR_LAW } from '../data/rates.js?v=204412d2dc';
-import { comma, percent } from '../lib/money.js?v=204412d2dc';
-import { computeLoan } from './loan.js?v=204412d2dc';
+import { DSR, DSR_LAW } from '../data/rates.js?v=fa224ea875';
+import { comma, percent } from '../lib/money.js?v=fa224ea875';
+import { computeLoan } from './loan.js?v=fa224ea875';
 
 /** 만원 단위 절사 — 은행이 한도를 만원 단위로 내려 잡는 관행에 맞춘다. */
 const floorToManwon = (n) => Math.max(0, Math.floor(n / 10_000) * 10_000);
 
 /**
  * 스트레스 금리 가산폭.
- *   주택담보대출: 수도권·규제지역 3.0%p, 지방 1.5%p × 50% = 0.75%p (2026.12.31까지)
+ *   주택담보대출: 수도권·규제지역 3.0%p, 지방 1.5%p × 50% = 0.75%p (2027.6.30까지 — 금융위 2026.12.10 연장)
  *   신용대출·기타대출: 1.5%p (신용대출은 잔액 1억원 초과 시에만)
  * 변동금리 100% 적용을 가정한다. 5년 이상 고정금리는 0%, 혼합·주기형은 적용비율이 낮다.
  */
@@ -142,7 +142,7 @@ export default {
   title: 'DSR 대출한도 계산기 2026 — 은행 40%·2금융 50%, 스트레스 DSR',
   h1: 'DSR 대출한도 계산기',
   summary:
-    '연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2026년 하반기 스트레스 DSR 금리까지 반영합니다.',
+    '연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2027년 상반기 스트레스 DSR 금리까지 반영합니다.',
   keywords: [
     'DSR 계산기',
     'DSR 대출한도',
@@ -237,7 +237,7 @@ export default {
         { value: 'metro', label: '수도권·규제지역 — 스트레스 3.0%p' },
         { value: 'local', label: '지방 — 스트레스 0.75%p' },
       ],
-      hint: '지방 주담대는 2026년 12월 31일까지 2단계(1.5%p의 50%)가 적용됩니다.',
+      hint: '지방 주담대는 2027년 6월 30일까지 2단계(1.5%p의 50%)가 적용됩니다. 금융위원회가 2026년 12월 10일 2027년 상반기 운영 방안에서 한 차례 더 연장했습니다.',
     },
     {
       name: 'stress',
@@ -320,7 +320,7 @@ export default {
               ? '적용하지 않음'
               : v.loanType === 'mortgage'
                 ? v.region === 'local'
-                  ? '지방 주담대 1.5%p × 50% = 0.75%p (2026.12.31까지)'
+                  ? '지방 주담대 1.5%p × 50% = 0.75%p (2027.6.30까지)'
                   : '수도권·규제지역 주담대 3.0%p'
                 : `3단계 스트레스 금리 1.5%p${v.loanType === 'credit' ? ' (잔액 1억원 초과 시)' : ''}`,
           source: DSR_LAW.stress,

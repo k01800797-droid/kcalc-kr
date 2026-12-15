@@ -803,6 +803,8 @@ export const OVERSEAS_STOCK_TAX_LAW = {
  * 수도권·규제지역 주담대 3.0%p(100%), 지방 주담대 1.5%p의 50%(=0.75%p),
  * 신용대출·기타대출 1.5%p(신용대출은 잔액 1억원 초과 시에만)를 적용한다.
  * 스트레스 금리는 한도 심사에만 쓰고 실제 대출금리에는 붙지 않는다.
+ * 2026.12.10 금융위원회 가계부채 점검회의에서 지방 주담대의 2단계 적용을
+ * 2027.6.30까지 연장했다. 2027년 상반기 스트레스 금리 값은 12월 말 은행연합회 고시 예정.
  */
 export const DSR = {
   bankLimit: 0.4,
@@ -812,12 +814,12 @@ export const DSR = {
   stressRate: 0.015,
   /** 수도권·규제지역 주택담보대출 스트레스 금리 */
   metroMortgageStressRate: 0.03,
-  /** 지방 주택담보대출은 2단계 유지: 1.5%p의 50% */
+  /** 지방 주택담보대출은 2단계 유지(2027.6.30까지): 1.5%p의 50% */
   localMortgageStressRate: 0.015,
   localMortgageStressRatio: 0.5,
   source: 'https://fsc.go.kr/no010101/84617',
   sourceLabel: '금융위원회 3단계 스트레스 DSR 시행방안(2025.5.20)',
-  asOf: '2026년 하반기(2026.7.1~12.31)',
+  asOf: '2026.7.1~12.31 · 2027.1.1~6.30(지방 2단계 유지)',
 };
 
 export const DSR_LAW = {
@@ -829,7 +831,7 @@ export const DSR_LAW = {
   stress: {
     source: 'https://better.fsc.go.kr/fsc_new/file/displayFile.do?filePath=%2F2026%2F06%2F30&orgFileName=260701_3%EB%8B%A8%EA%B3%84+%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%8A%A4DSR+%ED%96%89%EC%A0%95%EC%A7%80%EB%8F%84+%EB%B3%80%EA%B2%BD%EC%8B%9C%ED%96%89.pdf&sysFileName=b80d2de1d3c34b3ea4ad057ec48aa7fc.pdf',
     sourceLabel: '금융위원회 2026년 하반기 3단계 스트레스 DSR 행정지도',
-    asOf: '2026.7.1~12.31',
+    asOf: '2026.7.1~12.31 · 2027.1.1~6.30(지방 2단계 유지)',
   },
 };
 
