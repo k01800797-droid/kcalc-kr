@@ -23,8 +23,11 @@ import { computeTransferTax, longTermDeductionRate } from './calcs/transfer-tax.
 import { computeAcquisitionTax } from './calcs/acquisition-tax.js';
 import { computeUnemployment, benefitDays } from './calcs/unemployment.js';
 import { employeePremiums } from './calcs/four-insurance.js';
+import { accruedDays, computeAnnualLeave } from './calcs/annual-leave.js';
+import { computeMinimumWage } from './calcs/minimum-wage.js';
 import { progressiveTax } from './lib/tax.js';
 import {
+  MINIMUM_WAGE,
   INCOME_TAX_BRACKETS,
   BUSINESS_STANDARD_TAX_CREDIT,
   LOCAL_INCOME_TAX_RATE,
@@ -3671,6 +3674,109 @@ ${rows.join('\n')}
 <p class="table-note">단위: 원. 2026년은 계산기와 같은 코드, 2027년은 확정 요율(국민연금 10%·건강보험 7.19% 동결·장기요양 13.90%·고용보험 1.8%)로 같은 구조를 계산한 값입니다. 기준소득월액 상한은 2027년 6월까지 659만원으로 두었습니다.</p>`;
 }
 
+/* ────────────────────────── 연차수당·주휴수당 ────────────────────────── */
+
+/**
+ * 2027년 최저임금 — 고용노동부고시 제2026-60호(2026. 8. 5.).
+ * 계산 엔진은 2026년 값(10,320원)만 갖고 있어, 2027년 비교표는 글에서만 이 값으로 계산한다.
+ */
+const MIN_WAGE_2027 = 10_700;
+
+/** 연차 발생 표에 쓰는 근속연수 — 1년 미만·가산이 시작되는 3년·한도에 닿는 21년을 넣는다. */
+const ACCRUAL_YEARS = [0, 1, 2, 3, 5, 7, 9, 11, 15, 19, 21];
+
+/** 근속연수별 발생 연차일수 — 계산기(accruedDays)와 같은 함수로 뽑는다. */
+function accrualTable() {
+  const rows = ACCRUAL_YEARS.map((y) => {
+    const days = accruedDays(y);
+    const rule =
+      y < 1
+        ? '1개월 개근 시 1일 (최대 11일)'
+        : y < 3
+          ? '1년간 80% 이상 출근'
+          : `15일 + (${y} − 1) ÷ 2 = ${days}일`;
+    return `<tr${y === 3 ? ' class="hl"' : ''}><td class="val">${y < 1 ? '1년 미만' : `${y}년`}</td><td class="val"><strong>${days}일</strong></td><td class="note">${rule}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계속근로</th><th>발생 연차</th><th>근거</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">1년 미만은 개근한 달마다 1일씩 최대 11일, 1년 이상 3년 미만은 15일, 3년 이상은 최초 1년을 넘는 2년마다 1일을 더해 최대 25일입니다(근로기준법 제60조 제1항·제2항·제4항). <a href="${UP}annual-leave/">연차수당 계산기</a>에 근속연수를 넣으면 같은 일수가 나옵니다.</p>`;
+}
+
+/** 연차수당 3단계 — 월 통상임금 300만원, 미사용 5일. */
+function allowanceStepsTable() {
+  const wage = 3_000_000;
+  const days = 5;
+  const r = computeAnnualLeave({ monthlyOrdinaryWage: wage, unusedDays: days });
+  const rows = [
+    ['① 시간급 통상임금', r.hourlyOrdinaryWage, `월 통상임금 ${num(wage)} ÷ 209시간`],
+    ['② 1일 통상임금', r.dailyOrdinaryWage, `① × 1일 소정근로 8시간`],
+    ['③ 연차수당', r.allowance, `② × 미사용 ${days}일`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, formula], i) =>
+      `<tr${i === rows.length - 1 ? ' class="hl"' : ''}><td>${label}</td><td class="val">${num(value)}</td><td class="note">${formula}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 통상임금 ${manwon(wage)}·미사용 ${days}일 기준입니다. 시간급에서 원 미만을 버리기 때문에 소수점을 끝까지 살려 계산하는 급여 프로그램과 몇 원 차이가 날 수 있습니다.</p>`;
+}
+
+/** 월 통상임금 × 미사용 일수 — 연차수당이 얼마인지 한눈에 보는 표. */
+const ALLOWANCE_WAGES = [2_500_000, 3_000_000, 4_000_000, 5_000_000, 6_000_000];
+const ALLOWANCE_DAYS = [3, 5, 10, 15];
+
+function allowanceTable() {
+  const rows = ALLOWANCE_WAGES.map((w) => {
+    const daily = computeAnnualLeave({ monthlyOrdinaryWage: w, unusedDays: 1 }).dailyOrdinaryWage;
+    const cells = ALLOWANCE_DAYS.map(
+      (d) => `<td class="val">${num(computeAnnualLeave({ monthlyOrdinaryWage: w, unusedDays: d }).allowance)}</td>`,
+    ).join('');
+    return `<tr${w === 3_000_000 ? ' class="hl"' : ''}><td class="val">${manwon(w)}</td><td class="val">${num(daily)}</td>${cells}</tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>월 통상임금</th><th>1일 통상임금</th>${ALLOWANCE_DAYS.map((d) => `<th>${d}일</th>`).join('')}</tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 주 40시간·1일 8시간 근무자의 통상임금입니다. <a href="${UP}annual-leave/">연차수당 계산기</a>에 같은 금액과 일수를 넣으면 같은 값이 나옵니다.</p>`;
+}
+
+/** 주 소정근로시간별 주휴수당 — 2026년·2027년 최저임금으로 각각 계산한다. */
+const HOLIDAY_WEEKS = [40, 35, 30, 25, 20, 15];
+
+function weeklyHolidayTable() {
+  const rows = HOLIDAY_WEEKS.map((h) => {
+    const a = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: h });
+    const b = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: h });
+    return `<tr${h === 20 ? ' class="hl"' : ''}><td class="val">${h}시간</td><td class="val">${a.weeklyHolidayHours}시간</td><td class="val">${num(a.weeklyHolidayPay)}</td><td class="val">${num(a.monthlyPay)}</td><td class="val">${num(b.weeklyHolidayPay)}</td><td class="val">${num(b.monthlyPay)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주 소정근로</th><th>주휴시간</th><th>2026년 주휴수당</th><th>2026년 월급</th><th>2027년 주휴수당</th><th>2027년 월급</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2026년 시급 ${num(MINIMUM_WAGE.hourly)}원, 2027년 시급 ${num(MIN_WAGE_2027)}원(고용노동부고시 제2026-60호) 기준입니다. 월급은 (주 소정근로 + 주휴) × 365 ÷ 12 ÷ 7로 환산한 월 소정근로시간에 시급을 곱한 값이라, 주 40시간이면 209시간·${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 40 }).monthlyPay)}원입니다.</p>`;
+}
+
 const fourInsuranceGuide = {
   slug: 'four-insurance-rates-2026-2027',
   category: '급여·노동',
@@ -3885,6 +3991,238 @@ ${rate2027DiffTable()}
 `,
 };
 
+const leaveAllowanceGuide = {
+  slug: 'annual-leave-allowance-weekly-holiday-pay-2026',
+  category: '급여·노동',
+  h1: '연차수당 계산과 주휴수당 조건 2026',
+  title:
+    '연차수당 계산 2026 — 미사용 연차 소멸·사용촉진, 주휴수당 조건(주 15시간)과 반차 시행일',
+  description:
+    '12월 31일에 사라지는 미사용 연차의 연차수당 계산법(월 통상임금 ÷ 209 × 8 × 남은 일수)과 사용촉진 요건, 소멸 뒤 3년 시효, 2027년 6월 10일부터 시행되는 반차 청구권, 주 15시간·개근 기준 주휴수당까지 계산기와 같은 코드로 정리했습니다. 시급 10,320원과 2027년 10,700원 기준 금액도 함께 담았습니다.',
+  summary:
+    '월 통상임금 300만원·5일이면 574,160원. 연차수당 계산 3단계와 사용촉진 요건, 주휴수당 조건을 정리했습니다.',
+  keywords: [
+    '연차수당 계산',
+    '미사용 연차수당',
+    '연차 소멸',
+    '연차 사용촉진',
+    '주휴수당 조건',
+    '주휴수당 계산',
+    '2027 최저임금',
+    '반차 연차',
+  ],
+  relatedGuides: [
+    'salary-take-home-pay-2026',
+    'four-insurance-rates-2026-2027',
+    'unemployment-benefit-conditions-2026',
+  ],
+  related: ['annual-leave', 'part-time-pay', 'minimum-wage', 'salary'],
+  // 노동·휴가 안내 글이라 기본(세무) 디스클레이머 대신 노무 안내를 쓴다.
+  disclaimer:
+    '이 글의 연차·주휴 규정과 최저임금은 2026년 12월 16일 확인 기준이며, 2026년 최저임금(시급 10,320원)과 2027년 최저임금(10,700원, 고용노동부고시 제2026-60호)으로 계산했습니다. 2027년 6월 10일 시행 예정인 연차 분할 청구의 단위·일수는 시행령 입법예고안(반일·연 5일)을 인용한 것으로 아직 확정되지 않았습니다. 계산 결과와 글의 숫자는 참고용이며 법률·노무 자문이 아닙니다. 취업규칙·근로계약과 사실관계에 따라 결론이 달라질 수 있으니 개별 사안은 고용노동부(1350)나 노무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  faq: [
+    {
+      q: '12월 31일에 연차가 정말 사라지나요?',
+      a: '회계연도(1월 1일~12월 31일) 기준으로 연차를 주는 회사라면 그렇습니다. 2026년 1월 1일에 생긴 연차의 사용기간이 2026년 12월 31일까지이고, 쓰지 못하면 소멸합니다(근로기준법 제60조 제7항, 2027년 6월 10일부터는 제8항). 다만 회사가 제61조의 사용촉진을 적법하게 하지 않았다면 휴가만 사라질 뿐 미사용수당 청구권은 남습니다. 입사일 기준 회사는 소멸일이 입사일 전날입니다.',
+    },
+    {
+      q: '회사가 연차를 안 써도 된다고 하면 수당을 받을 수 있나요?',
+      a: '받을 수 있습니다. 다만 회사가 사용기간이 끝나기 6개월 전에 근로자별 서면으로 촉구하고 2개월 전까지 시기를 서면으로 통보하는 두 단계를 모두 마쳤다면 보상 의무가 면제됩니다. 사내 공고·구두로 했거나 1차 없이 2차만 했다면 요건을 못 채운 것이므로 수당을 청구할 수 있습니다. 12월 중순에 처음 촉구하는 것으로는 올해 연차를 소멸시키지 못합니다.',
+    },
+    {
+      q: '연차수당은 얼마로 계산하나요?',
+      a: `1일 통상임금 × 남은 일수입니다. 월 통상임금 ${manwon(3_000_000)}이면 시간급 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 1 }).hourlyOrdinaryWage)}원(${num(3_000_000)} ÷ 209), 1일 통상임금 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 1 }).dailyOrdinaryWage)}원, 5일이면 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 5 }).allowance)}원입니다. 취업규칙에 정한 바가 없으면 통상임금이 기준이고, 휴가청구권이 살아 있던 마지막 달의 임금으로 계산합니다.`,
+    },
+    {
+      q: '1년만 일하고 그만두면 연차수당을 못 받나요?',
+      a: '15일분은 받기 어렵습니다. 15일 연차는 1년간의 근로를 마친 다음 날에도 근로관계가 남아 있어야 발생하기 때문입니다(대법원 2021다227100, 고용노동부 해석 변경). 대신 1년 미만 기간에 개근한 달마다 생긴 월 단위 연차(최대 11일)는 청구할 수 있습니다. 퇴사일을 며칠 늦추는 것만으로 정산 금액이 크게 달라집니다.',
+    },
+    {
+      q: '주휴수당은 5인 미만 사업장이나 주 15시간 미만 알바도 받나요?',
+      a: `5인 미만은 받습니다. 근로기준법 시행령 별표 1에 제55조 제1항(주휴일)이 들어 있기 때문입니다. 반면 연차(제60조)는 5인 미만에 적용되지 않습니다. 4주 평균 1주 소정근로시간이 15시간 미만이면 주휴·연차가 모두 적용되지 않습니다. 2026년 시급 ${num(MINIMUM_WAGE.hourly)}원으로 주 20시간 일하면 주휴수당은 ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).weeklyHolidayPay)}원입니다.`,
+    },
+    {
+      q: '반차나 시간 단위 연차는 언제부터 쓸 수 있나요?',
+      a: '법에 근거한 청구권은 2027년 6월 10일부터입니다(개정 근로기준법 제60조 제5항, 법률 제21784호). 단위와 일수는 시행령이 정하는데, 2026년 12월 16일 현재 반일·연 5일이라는 입법예고안(공고 제2026-361호)만 있고 공포되지 않았습니다. 그때까지는 취업규칙과 노사 합의에 따릅니다.',
+    },
+    {
+      q: '연차수당도 퇴직금에 들어가나요?',
+      a: '들어갑니다. 연차수당은 퇴직 전 3개월 임금에 포함되어 평균임금을 올리므로, 퇴직 직전에 정산받으면 퇴직금도 늘어납니다. 반대로 퇴직금 산정에서 연차수당을 빼고 정산하는 관행은 근로기준법에 어긋납니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">12월이면 회사와 직원 사이에 가장 자주 오가는 질문이 &lsquo;남은 연차 어떻게 되나&rsquo;입니다. 회계연도(1월 1일~12월 31일) 기준으로 연차를 주는 회사는 2026년 12월 31일이 2026년 연차의 마지막 날이고, 오늘(12월 16일)부터 15일 남았습니다. 월 통상임금 ${manwon(3_000_000)}인 사람이 5일을 못 쓰고 넘기면 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 5 }).allowance)}원이 연차수당으로 남습니다. 반대로 회사가 근로기준법 제61조의 사용촉진을 적법하게 마쳤다면 그 돈은 사라집니다. 이 글은 ① 12월 31일에 무엇이 사라지는지, ② 연차수당을 어떤 순서로 계산하는지, ③ 주휴수당은 누구에게 얼마가 붙는지를 2026년 12월 16일 확인한 법령과 <a href="${UP}annual-leave/">계산기</a>와 같은 코드로 정리했습니다. 2027년 6월 10일부터 시행되는 반차(분할) 청구권도 확정된 것과 아닌 것을 나눠 적었습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#dec31">12월 31일에 사라지는 연차</a></li>
+    <li><a href="#accrual">연차는 며칠 생기나</a></li>
+    <li><a href="#calc">연차수당 계산 3단계</a></li>
+    <li><a href="#ordinary">통상임금에 무엇이 들어가나</a></li>
+    <li><a href="#table">며칠 남았을 때 얼마</a></li>
+    <li><a href="#promotion">사용촉진 — 서면 절차를 밟았나</a></li>
+    <li><a href="#claim">소멸 뒤에 청구하기</a></li>
+    <li><a href="#y2027">2027년 6월 10일부터 반차</a></li>
+    <li><a href="#weekly">주휴수당 조건과 계산</a></li>
+    <li><a href="#scope">5인 미만·주 15시간 미만</a></li>
+    <li><a href="#checklist">체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="dec31">1. 12월 31일에 사라지는 연차</h2>
+<p>근로기준법은 연차를 &lsquo;1년간&rsquo; 쓰는 것으로 정합니다. 그 1년이 언제 시작하는지는 법에 없고 취업규칙이 정합니다. 직원마다 입사일을 기산일로 삼는 <strong>입사일 기준</strong>과 전 직원을 1월 1일~12월 31일로 묶는 <strong>회계연도 기준</strong> 두 가지가 쓰입니다. 고용노동부는 원칙이 입사일 기준이지만 노무관리 편의를 위해 취업규칙으로 회계연도를 쓸 수 있고, 그때도 근로자에게 불리하지 않아야 한다고 봅니다(임금근로시간정책팀-489, 2008. 2. 28.; 근로개선정책과-5352, 2011. 12. 19.).</p>
+<p>회계연도 기준 회사라면 <strong>2026년 1월 1일에 생긴 연차의 사용기간이 2026년 12월 31일까지</strong>입니다. 이 연차는 2025년 한 해 출근율로 생긴 것입니다. 2027년 1월 1일에는 2026년 출근율로 새 연차가 생기고, 쓰지 못한 지난 연차는 그날 사라집니다.</p>
+<p>입사일 기준이면 날짜가 다릅니다. 3월 1일 입사자는 3월 1일부터 이듬해 2월 말까지가 사용기간이라 소멸은 2월 말입니다. 자기 회사가 어느 쪽인지는 취업규칙(또는 취업규칙을 대신하는 인사규정·근로계약서)의 연차 조항에 &lsquo;회계연도&rsquo; 또는 &lsquo;1월 1일&rsquo;이 적혀 있는지로 확인합니다.</p>
+<p>중도 입사자는 회계연도 기준에서도 손해가 없어야 합니다. 입사 첫해는 근속기간에 비례해 다음 연도 1월 1일에 주고(15일 × 재직일수 ÷ 365), 1년 미만 기간의 월 단위 연차(최대 11일)는 입사일 기준으로 따로 줍니다. 퇴직할 때는 회계연도 기준으로 준 일수와 입사일 기준으로 계산한 일수를 비교해 <strong>부족하면 차액을 수당으로 정산</strong>해야 합니다.</p>
+<div class="callout">
+  <strong>쓰는 것이 대체로 유리합니다</strong>
+  <p>연차는 쓸 때 하루 통상임금만큼의 유급휴가이고, 못 쓰면 같은 금액이 수당으로 남습니다. 금액은 같아 보이지만 수당은 근로소득으로 과세되고, 회사가 사용촉진을 마쳤다면 아예 없어집니다. 12월 말에 몰아 쓰기 어렵다면 반차처럼 나눠 쓰는 편이 안전합니다.</p>
+</div>
+<p>쓰지 못한 연차를 다음 해로 넘기는 것은 근로자와 회사가 합의하면 가능하지만, 회사가 일방적으로 넘기거나 없앨 수는 없습니다(고용노동부 행정해석). 이월한 연차도 기한이 지나면 결국 수당으로 정산해야 합니다.</p>
+
+<h2 id="accrual">2. 연차는 며칠 생기나</h2>
+<p>근로기준법 제60조는 일수를 세 갈래로 정합니다. 1년간 80% 이상 출근하면 15일(제1항), 1년 미만이거나 출근율이 80%에 못 미치면 1개월 개근에 1일(제2항, 최대 11일), 3년 이상 계속 근로하면 최초 1년을 넘는 2년마다 1일을 더해 최대 25일(제4항)입니다.</p>
+${accrualTable()}
+<p>출근율을 셀 때 결근으로 치지 않는 기간도 있습니다. 업무상 부상·질병으로 쉰 기간, 출산전후휴가, 육아휴직, 육아기·임신기 근로시간 단축으로 줄인 시간은 출근한 것으로 봅니다(같은 조 제6항, 2027년 6월 10일부터는 제7항). 육아휴직을 다녀왔다고 그해 연차가 깎이지 않는 이유입니다.</p>
+<p>주의할 점이 하나 있습니다. <strong>1년 계약직으로 딱 1년만 일하고 퇴사하면 15일 연차는 생기지 않습니다.</strong> 15일은 1년간의 근로를 마친 다음 날에도 근로관계가 남아 있어야 발생하기 때문입니다. 대법원 2021다227100 판결 뒤 고용노동부 해석이 이렇게 바뀌었고, 그 경우 청구할 수 있는 것은 1년 미만 기간의 월 단위 연차(최대 11일)뿐입니다. 퇴사일을 며칠 늦추는 것만으로 정산 금액이 크게 달라지는 이유입니다.</p>
+
+<h2 id="calc">3. 연차수당 계산 3단계</h2>
+<p>공식은 한 줄입니다. <strong>연차수당 = 1일 통상임금 × 미사용 연차일수.</strong> 1일 통상임금을 만드는 데 두 단계가 더 필요합니다.</p>
+${allowanceStepsTable()}
+<p>209시간은 주 40시간 근무자의 월 통상임금 산정 기준시간 수입니다. (주 소정근로 40시간 + 유급주휴 8시간) × 365일 ÷ 7일 ÷ 12개월 = 208.57시간인데, 최저임금 월 환산액도 같은 209시간을 씁니다(근로기준법 시행령 제6조 제2항 제4호). 8시간은 1일 소정근로시간이고(같은 영 제6조 제3항), 1일 7시간 근무자라면 7시간을 곱합니다.</p>
+<p>기준이 되는 임금은 통상임금입니다. 취업규칙이 평균임금으로 정했다면 평균임금을 쓰지만, 정한 바가 없으면 통상임금이 원칙입니다(대법원 2018다239110). 그리고 <strong>언제의 임금인지</strong>가 중요합니다. 소멸한 뒤 월급이 올라도 소급되지 않고, 휴가청구권이 살아 있던 마지막 달의 통상임금으로 계산합니다(근로개선정책과-4218, 2013. 7. 18.). 올해 12월 31일에 소멸하는 연차는 12월 통상임금이 기준입니다.</p>
+
+<h2 id="ordinary">4. 통상임금에 무엇이 들어가나</h2>
+<p>통상임금은 &lsquo;정기적이고 일률적으로 소정근로 또는 총 근로에 대하여 지급하기로 정한&rsquo; 임금입니다(근로기준법 시행령 제6조 제1항). 정기성(정해진 시기에 매달·매분기), 일률성(모든 근로자에게 같은 조건으로), 고정성(근무일수·성과와 무관하게) 세 가지가 함께 필요합니다.</p>
+<ul class="notes">
+  <li><strong>들어가는 것</strong> — 기본급, 직책수당·자격수당·기술수당처럼 매달 고정으로 붙는 수당, 매월 일정액을 지급하기로 정한 식대·교통보조금(지급 조건과 실제 운용에 따라 판단이 갈립니다).</li>
+  <li><strong>빠지는 것</strong> — 실적에 따라 달라지는 성과급, 실제 근무일에 비례해 나오는 연장·야간·휴일근로수당, 실비 변상 성격의 출장비.</li>
+  <li><strong>하한선</strong> — 2026년 최저임금 월 환산액 ${num(MINIMUM_WAGE.monthly)}원이면 1일 통상임금이 ${num(computeAnnualLeave({ monthlyOrdinaryWage: MINIMUM_WAGE.monthly, unusedDays: 1 }).dailyOrdinaryWage)}원입니다. 여기에 15일을 곱한 ${num(computeAnnualLeave({ monthlyOrdinaryWage: MINIMUM_WAGE.monthly, unusedDays: 15 }).allowance)}원이 최저임금 근로자가 받을 수 있는 연차수당의 하한입니다. 2027년에는 1일 ${num(computeAnnualLeave({ monthlyOrdinaryWage: computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 40 }).monthlyPay, unusedDays: 1 }).dailyOrdinaryWage)}원, 15일 ${num(computeAnnualLeave({ monthlyOrdinaryWage: computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 40 }).monthlyPay, unusedDays: 15 }).allowance)}원이 됩니다.</li>
+</ul>
+<p>통상임금의 범위는 판례로 넓어져 왔습니다. 회사가 &lsquo;통상임금이 아니다&rsquo;라고 규정했다는 이유만으로 빠지지는 않으므로, 급여명세서의 고정 수당이 통상임금에서 빠져 있다면 고용노동부 상담(1350)이나 노무사에게 한 번 확인해 볼 만합니다.</p>
+
+<h2 id="table">5. 며칠 남았을 때 얼마</h2>
+<p>월 통상임금과 남은 일수만 알면 금액이 나옵니다. 아래 표는 계산기와 같은 코드로 계산했습니다.</p>
+${allowanceTable()}
+<p>같은 5일이라도 월 통상임금이 ${manwon(6_000_000)}이면 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 6_000_000, unusedDays: 5 }).allowance)}원으로 ${manwon(3_000_000)}의 두 배가 됩니다. 반대로 3일만 남았다면 ${manwon(3_000_000)} 기준 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 3 }).allowance)}원입니다. 남은 일수를 먼저 확인하고, 회사가 사용촉진을 했는지를 그다음에 확인하는 순서가 좋습니다.</p>
+
+<h2 id="promotion">6. 사용촉진 — 서면 절차를 밟았나</h2>
+<p>연차수당을 없앨 수 있는 길은 사용촉진뿐입니다. 근로기준법 제61조는 두 단계를 요구합니다. ① 사용기간이 끝나기 <strong>6개월 전</strong>을 기준으로 10일 이내에 남은 일수를 알려주고 사용 시기를 정해 통보하라고 <strong>근로자별 서면</strong>으로 촉구하고, ② 그래도 10일 안에 답이 없으면 끝나기 <strong>2개월 전까지</strong> 회사가 시기를 정해 서면으로 통보하는 것입니다. 두 단계를 모두 밟았는데도 근로자가 쓰지 않아 소멸하면 보상 의무가 면제됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>12월 31일 소멸 기준</th><th>기한</th><th>회사가 해야 할 일</th></tr></thead>
+  <tbody>
+    <tr><td>1차 촉구</td><td class="val">7월 1~10일</td><td class="note">남은 일수와 사용 시기 통보를 근로자별 서면으로 요구</td></tr>
+    <tr><td>2차 통보</td><td class="val">10월 31일까지</td><td class="note">근로자가 시기를 정하지 않으면 회사가 지정해 서면 통보</td></tr>
+    <tr class="hl"><td>휴가 사용</td><td class="val">12월 31일까지</td><td class="note">지정된 날에 나오지 않으면 소멸</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">1년 미만 근로자의 월 단위 연차는 기한이 다릅니다 — 1년이 끝나기 3개월 전 10일 이내에 1차 촉구, 1개월 전까지 2차 통보(제61조 제2항).</p>
+<p>실무에서 자주 어긋나는 지점이 여기입니다. <strong>사내 공고나 구두로 한 촉구는 효력이 없고</strong> 근로자별 서면이어야 하며, 1차 촉구 시기를 놓쳤다면 2차만 해서는 부족합니다. 요건이 하나라도 빠지면 사용촉진은 없던 것이 되고 연차수당 지급 의무가 그대로 남습니다. 그래서 지금(12월 중순)에 회사가 처음으로 &lsquo;남은 연차를 쓰라&rsquo;고 문서를 보내도, 7월 기한을 이미 넘겼으므로 올해 연차를 소멸시키지는 못합니다.</p>
+<p>또 하나. 회사가 지정한 휴가일에 근로자가 출근했는데 회사가 노무 제공을 받지 않는다는 뜻을 분명히 밝히지 않았다면, 그 휴가는 소멸한 것으로 보지 않습니다(대법원 2019다279283). 지정 통보만으로 끝나지 않는다는 뜻입니다. 반대로 적법한 사용촉진을 마친 뒤라도 <strong>퇴직하는 근로자의 잔여 연차는 수당으로 정산</strong>해야 합니다. 퇴직하면 촉구로 지정한 날을 쓸 수 없기 때문입니다.</p>
+
+<h2 id="claim">7. 소멸 뒤에 청구하기 — 3년, 14일</h2>
+<p>연차는 소멸하지만 그 임금까지 사라지지는 않습니다. 미사용 연차수당 청구권은 <strong>휴가청구권이 소멸한 날의 다음 날</strong>에 생깁니다(대법원 94다47155). 지급 시기는 취업규칙에 정한 바를 따르고, 정한 바가 없으면 소멸 뒤 첫 임금 정기지급일이 실무 기준입니다. 12월 31일에 소멸한 연차라면 1월 급여명세서에 들어왔는지 확인하세요.</p>
+<ul class="notes">
+  <li><strong>퇴직하면 14일</strong> — 퇴직일부터 14일 이내에 임금·퇴직금과 함께 지급해야 하고(근로기준법 제36조), 늦어지면 연 20%의 지연이자가 붙습니다(제37조, 시행령 제17조).</li>
+  <li><strong>청구 시효는 3년</strong> — 임금채권 소멸시효가 3년이라(제49조) 청구권이 생긴 날부터 3년이 지나면 받을 수 없습니다. 2023년에 소멸한 연차수당은 2026년이 마지막 해입니다.</li>
+  <li><strong>못 받으면 진정</strong> — 사용촉진 요건이 갖춰지지 않았는데도 지급을 거절하면 임금체불입니다. 관할 지방고용노동청에 진정을 넣을 수 있고, 촉구·통보 문서와 급여명세서, 연차 사용 내역을 모아 두면 판단이 빨라집니다.</li>
+  <li><strong>퇴직금에도 영향</strong> — 연차수당은 퇴직 전 3개월 임금에 포함되어 평균임금을 올립니다. 퇴직 직전에 연차수당을 정산받으면 퇴직금도 조금 늘어납니다. <a href="${UP}severance/">퇴직금 계산기</a>에서 확인할 수 있습니다.</li>
+</ul>
+
+<h2 id="y2027">8. 2027년 6월 10일부터 반차를 청구할 수 있다</h2>
+<p>지금은 연차가 &lsquo;일&rsquo; 단위입니다. 반차·반반차는 취업규칙이나 노사 합의로 운영하는 제도이고, 근로자가 법에 근거해 요구할 수는 없습니다. 고용노동부는 당사자 합의로 반일을 휴가로 쓰는 것은 위법이 아니라고 봅니다(근기 68207-1666, 1996. 12. 19.).</p>
+<p>2026년 6월 9일 공포된 개정 근로기준법(법률 제21784호)이 이 구조를 바꿉니다. <strong>2027년 6월 10일부터</strong> 근로자가 대통령령이 정한 시간단위·일수 범위에서 연차를 나눠 청구하면 사용자는 부여해야 하고(제60조 제5항 신설), 연차의 청구나 사용을 이유로 해고·불리한 처우를 하면 500만원 이하의 벌금 대상이 됩니다(제60조 제9항 신설, 제114조 제1호). 정당한 분할 청구를 거부하면 2년 이하 징역 또는 2천만원 이하 벌금입니다(제110조 제1호).</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>2027년 6월 9일까지</th><th>2027년 6월 10일부터</th></tr></thead>
+  <tbody>
+    <tr><td>반차·시간 단위 사용</td><td class="note">회사 규정·노사 합의에 따름</td><td class="note">시행령 범위 안 청구는 부여 의무(제60조 제5항)</td></tr>
+    <tr><td>시기 변경</td><td class="note">사업 운영에 막대한 지장이 있을 때만</td><td class="note">분할 청구에도 같은 기준(제60조 제6항)</td></tr>
+    <tr><td>불이익 금지</td><td class="note">명문 규정 없음</td><td class="note">해고·불리한 처우 금지, 500만원 이하 벌금(제60조 제9항)</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>반일·연 5일은 아직 확정이 아닙니다.</strong> 구체적인 단위와 일수는 시행령에 맡겨졌고, 고용노동부는 2026년 7월 13일부터 8월 24일까지 입법예고한 개정령안(공고 제2026-361호)에서 &lsquo;반일(半日)과 연 5일&rsquo;을 제시했습니다. 2026년 12월 16일 현재 이 시행령은 공포되지 않았으므로 확정되는 내용에 따라 달라질 수 있습니다. 개정령안대로면 회사가 반드시 받아줘야 하는 범위는 반일씩 1년에 10번이고, 1시간·2시간 단위나 연 5일을 넘는 청구는 회사 규정을 따릅니다. 회사가 이보다 넓게 허용하는 것은 언제든 가능합니다.</p>
+<p>조문 번호도 함께 움직입니다. 지금은 청구 시기가 제60조 제5항, 출근 간주가 제6항, 소멸이 제7항인데, 2027년 6월 10일부터 분할 청구가 제5항으로 들어가면서 각각 제6항·제7항·제8항으로 한 칸씩 밀립니다. 회사 규정이나 사내 자료가 &lsquo;제7항&rsquo;을 인용하고 있다면 어느 시행본의 조문인지 확인해야 합니다.</p>
+<p>같은 개정에 휴게시간 조항도 들어 있습니다. 근로시간이 4시간인 날 근로자가 휴게시간을 쓰지 않겠다고 명시적으로 요청하면 30분 휴게를 주지 않아도 되는데, 이쪽은 <strong>2026년 12월 10일부터 이미 시행</strong> 중입니다(제54조 제1항 단서). 반차를 써서 4시간만 일하는 날과 맞물리는 규정입니다.</p>
+
+<h2 id="weekly">9. 주휴수당 — 조건과 계산</h2>
+<p>주휴수당은 연차와 근거 조문이 다릅니다. 사용자는 근로자에게 1주에 평균 1회 이상 유급휴일을 주어야 하고(근로기준법 제55조 제1항), 그 휴일은 <strong>1주 동안의 소정근로일을 개근한</strong> 근로자에게 줍니다(시행령 제30조 제1항). 조건은 두 가지입니다 — 4주를 평균해 1주 소정근로시간이 15시간 이상(제18조 제3항), 그리고 그 주의 소정근로일 개근.</p>
+<p>개근은 결근이 없는 상태입니다. 지각·조퇴는 결근이 아니므로 그 주에 지각·조퇴를 합쳐 8시간을 못 채웠더라도 주휴수당은 나옵니다(근로기준과-5560, 2009. 12. 23.). 반대로 연차를 쓴 날은 소정근로일에서 빠지므로, 남은 날을 개근했다면 주휴수당이 발생합니다(근로조건지도과-3102, 2008. 8. 8.).</p>
+<p>금액은 <strong>1일 소정근로시간 × 시급</strong>입니다. 통상근로자가 주 5일·40시간이면 주휴시간은 <strong>주 소정근로시간 ÷ 40 × 8</strong>이고, 단시간근로자의 1일 소정근로시간은 4주 소정근로시간을 그 기간 통상근로자의 총 소정근로일 수로 나눠 구합니다(시행령 별표 2 제2호). 두 방식은 주 5일 근무 사업장에서 같은 값이 나옵니다.</p>
+${weeklyHolidayTable()}
+<p>주 20시간(하루 4시간 × 5일) 알바를 예로 들면 이렇습니다. 주 소정근로 20시간 × ${num(MINIMUM_WAGE.hourly)}원 = ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).weeklyPay - computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).weeklyHolidayPay)}원, 주휴 4시간 × ${num(MINIMUM_WAGE.hourly)}원 = ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).weeklyHolidayPay)}원, 합쳐 주 ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).weeklyPay)}원입니다. 월 소정근로시간 ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).monthlyHours)}시간으로 환산하면 월 ${num(computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 }).monthlyPay)}원입니다. 2027년 시급 ${num(MIN_WAGE_2027)}원이면 주휴수당이 ${num(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).weeklyHolidayPay)}원, 월급이 ${num(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).monthlyPay)}원이 됩니다. <a href="${UP}part-time-pay/">알바 급여 계산기</a>에 시급·하루 시간·주 근무일수를 넣으면 같은 값이 나옵니다.</p>
+<p>빠지기 쉬운 예외가 둘 있습니다. <strong>퇴직하는 주</strong>는 주를 개근했더라도 주휴수당이 발생하지 않습니다(고용노동부 상담). 그리고 4주 평균 15시간이 기준이라, 어느 한 주가 15시간을 밑돌아도 4주 평균이 넘으면 그 주의 주휴수당은 나옵니다.</p>
+
+<h2 id="scope">10. 5인 미만·주 15시간 미만</h2>
+<p>주휴수당과 연차는 적용 범위가 다릅니다. 상시 4명 이하 사업장에 적용하는 규정을 모은 근로기준법 시행령 별표 1(2026. 12. 7. 개정)에는 제55조 제1항(주휴일)은 있고 제60조(연차)는 없습니다. 그래서 <strong>5인 미만 사업장에서도 주휴수당은 받지만 연차·연차수당은 법으로 보장되지 않습니다.</strong> 관공서 공휴일을 유급으로 보장하는 제55조 제2항도 5인 미만에는 적용되지 않습니다.</p>
+<p>주 15시간 기준은 둘 다에 걸립니다. 4주를 평균해 1주 소정근로시간이 15시간 미만이면 주휴일 규정과 연차 규정이 함께 적용되지 않습니다(제18조 제3항). 4주 평균이 15시간을 넘으면 5인 미만이라도 주휴수당은 나옵니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>사업장·근로 형태</th><th>주휴수당</th><th>연차·연차수당</th></tr></thead>
+  <tbody>
+    <tr><td>5인 이상 · 주 15시간 이상</td><td class="val">있음</td><td class="val">있음</td></tr>
+    <tr><td>5인 미만 · 주 15시간 이상</td><td class="val">있음</td><td class="val">없음 (별표 1에 제60조 없음)</td></tr>
+    <tr><td>주 15시간 미만 (4주 평균)</td><td class="val">없음</td><td class="val">없음</td></tr>
+  </tbody>
+</table>
+</div>
+<p>&lsquo;상시 5인&rsquo;은 정규직 수가 아니라 계산으로 정합니다. 산정 사유가 생긴 날 이전 1개월 동안 사용한 근로자 연인원을 그 기간 가동일수로 나눈 값이고, 그 값이 5인에 못 미쳐도 일별 근로자 수가 5인 미만인 날이 절반 미만이면 5인 이상 사업장으로 봅니다(시행령 제7조의2). 연차는 여기에 조건이 하나 더 붙어, 사유 발생일 전 1년 동안 계속 5명 이상을 쓴 사업장에만 적용됩니다(같은 조 제3항). 5인 미만이라도 근로계약이나 취업규칙에서 연차를 주기로 정했다면 그 약정을 따라야 합니다(근로기준정책과-1937, 2023. 6. 16.).</p>
+
+<h2 id="checklist">11. 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>내 연차의 소멸일이 언제인지 확인했다</strong>
+    <p>취업규칙의 연차 조항에서 회계연도 기준인지 입사일 기준인지 봅니다. 회계연도라면 12월 31일, 입사일 기준이라면 입사일 전날이 사용기간의 끝입니다.</p>
+  </li>
+  <li>
+    <strong>남은 일수와 통상임금으로 금액을 계산했다</strong>
+    <p>월 통상임금 ÷ 209 × 8 × 남은 일수입니다. ${manwon(3_000_000)}·5일이면 ${num(computeAnnualLeave({ monthlyOrdinaryWage: 3_000_000, unusedDays: 5 }).allowance)}원입니다. <a href="${UP}annual-leave/">연차수당 계산기</a>에 넣으면 1일 통상임금까지 나옵니다.</p>
+  </li>
+  <li>
+    <strong>회사의 사용촉진 서면을 받은 적이 있는지 봤다</strong>
+    <p>근로자별 서면으로 남은 일수 통보와 사용 시기 촉구를 받았는지 확인합니다. 사내 공고·구두, 1차 없이 2차만 한 경우는 요건을 못 채운 것입니다.</p>
+  </li>
+  <li>
+    <strong>12월 31일 전에 쓸 수 있는 날을 먼저 잡았다</strong>
+    <p>수당은 임금으로 남지만 회사가 촉진을 마쳤다면 사라집니다. 반차·반일로 나눠 쓰는 것도 방법입니다.</p>
+  </li>
+  <li>
+    <strong>퇴직 예정이라면 14일 정산을 확인했다</strong>
+    <p>퇴직일부터 14일 안에 임금·퇴직금과 함께 지급해야 합니다(제36조). 늦으면 연 20% 지연이자가 붙습니다.</p>
+  </li>
+  <li>
+    <strong>알바·단시간이면 주 15시간과 개근을 확인했다</strong>
+    <p>4주 평균 15시간 이상이고 소정근로일을 개근했다면 주휴수당이 나옵니다. 지각·조퇴는 결근이 아닙니다.</p>
+  </li>
+  <li>
+    <strong>5인 미만 사업장이라면 받을 수 있는 것부터 정리했다</strong>
+    <p>주휴수당은 받고 연차는 법정 의무가 아닙니다. 근로계약에 연차 조항이 있다면 그 약정이 기준입니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 통상임금으로 연차수당 계산하기</strong>
+    <p>월 통상임금과 미사용 연차일수를 넣으면 1일 통상임금과 연차수당을 단계별로 보여주고, 근속연수별 발생 연차일수도 함께 계산합니다.</p>
+  </div>
+  <a class="btn" href="${UP}annual-leave/">연차수당 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}annual-leave/">연차수당 계산기</a>
+  <a href="${UP}part-time-pay/">알바 급여 계산기(주휴수당)</a>
+  <a href="${UP}minimum-wage/">최저임금·주휴수당 계산기</a>
+  <a href="${UP}salary/">연봉 실수령액 계산기</a>
+  <a href="${UP}severance/">퇴직금 계산기</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -3900,6 +4238,7 @@ export const GUIDES = [
   acquisitionGuide,
   unemploymentGuide,
   fourInsuranceGuide,
+  leaveAllowanceGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
