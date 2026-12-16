@@ -46,7 +46,7 @@ export const SITE = {
   upstream: 'https://github.com/sweetheart-dev/kcalc',
   locale: 'ko_KR',
   year: 2026,
-  updated: '2026-12-16',
+  updated: '2026-12-17',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
   testCount: 514,
   /**

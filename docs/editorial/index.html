@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운영·편집 원칙 — 실속계산기</title>
+<meta name="description" content="실속계산기가 누가 어떤 순서로 콘텐츠를 만들고 검증·정정하는지, AI 도구와 광고·제휴를 어떻게 다루는지 밝힙니다.">
+<link rel="canonical" href="https://silsoocalc.com/editorial/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="실속계산기">
+<meta property="og:title" content="운영·편집 원칙 — 실속계산기">
+<meta property="og:description" content="실속계산기가 누가 어떤 순서로 콘텐츠를 만들고 검증·정정하는지, AI 도구와 광고·제휴를 어떻게 다루는지 밝힙니다.">
+<meta property="og:url" content="https://silsoocalc.com/editorial/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://silsoocalc.com/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="운영·편집 원칙 — 실속계산기">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="운영·편집 원칙 — 실속계산기">
+<meta name="twitter:description" content="실속계산기가 누가 어떤 순서로 콘텐츠를 만들고 검증·정정하는지, AI 도구와 광고·제휴를 어떻게 다루는지 밝힙니다.">
+<meta name="twitter:image" content="https://silsoocalc.com/og/default.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css?v=8f76d20c62">
+<meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CSTXCW6DB1"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-CSTXCW6DB1');</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">실속<span class="dot">.</span>계산기</a>
+    <nav class="nav" aria-label="주요 계산기"><a href="../salary/">연봉 실수령액</a><a href="../year-end/">연말정산 환급금</a><a href="../property-tax/">재산세</a><a href="../guides/">실속 가이드</a><a href="../rates/">2026 요율표</a><a href="../about/">근거와 한계</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 운영·편집 원칙</nav>
+    <h1>운영·편집 원칙</h1>
+    <p class="summary">누가, 어떤 순서로, 무엇을 기준으로 콘텐츠를 만들고 고치는지 공개합니다.</p>
+  </div>
+
+  <h2 class="sec">운영 주체</h2>
+  <p>실속계산기는 <strong>개인이 혼자 운영하는 독립 서비스</strong>입니다. 정부·공공기관이나 어떤 회사와도 관련이 없고, 그들을 대리하지 않습니다. 운영자는 세무사·변호사·노무사 같은 전문 자격자가 아니므로 이 사이트의 계산 결과와 글은 <strong>참고용 정보</strong>이며 세무·법률 자문이 아닙니다.</p>
+  <p>문의는 <a href="../contact/">문의하기</a> 페이지의 이메일이나 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 받습니다.</p>
+
+  <h2 class="sec">콘텐츠를 만드는 순서</h2>
+  <ul class="notes">
+    <li><strong>1. 원문 확인</strong> — 법령(국가법령정보센터), 고시, 부처 보도자료, 국세청·고용노동부·금융위원회 등 공식 자료에서 요율과 제도를 확인합니다.</li>
+    <li><strong>2. 요율 등록</strong> — 확인한 값은 <code>src/data/rates.js</code>에 출처 주소와 적용 시점을 함께 기록합니다. 출처를 대지 못한 수치는 넣지 않습니다.</li>
+    <li><strong>3. 계산 엔진과 테스트</strong> — 계산 로직을 만들고 손 검산·외부 기준값·구조적 불변식으로 자동 테스트(514개)를 붙입니다. 테스트를 통과하지 못하면 배포하지 않습니다.</li>
+    <li><strong>4. 글과 계산기에 같은 코드 사용</strong> — 실속 가이드의 표와 예시 숫자도 계산기 엔진을 직접 호출해 만듭니다. 글과 계산 결과가 어긋나지 않게 하기 위해서입니다.</li>
+    <li><strong>5. 배포 후 확인</strong> — 라이브 페이지의 응답과 표시를 직접 확인하고, 변경 사항은 <a href="../updates/">업데이트 내역</a>에 기록합니다.</li>
+  </ul>
+
+  <h2 class="sec">수정과 정정</h2>
+  <p>계산 오류나 근거가 바뀐 내용을 발견하면 이메일·GitHub 이슈로 알려 주세요. 공식 자료로 확인한 뒤 계산 로직·요율·본문을 고치고, 고친 날짜와 내용을 <a href="../updates/">업데이트 내역</a>에 남깁니다. 요율이 바뀌면 전 페이지의 기준일과 계산 기준을 함께 갱신합니다.</p>
+
+  <h2 class="sec">AI 도구의 사용</h2>
+  <p>계산기 코드와 원고 작성에는 생성형 AI의 도움을 받습니다. 다만 <strong>게시하는 모든 수치와 법령 근거는 공식 자료와 계산 엔진 테스트로 확인한 것만</strong> 씁니다. 확인하지 못한 내용은 추정해서 채우지 않고, 한계와 반영하지 않은 항목은 <a href="../about/">계산 근거와 한계</a>에 적습니다.</p>
+
+  <h2 class="sec">광고와 제휴</h2>
+  <p>이 사이트는 무료로 운영되며 운영 비용을 광고 수익으로 충당할 수 있습니다. 광고의 유무나 광고주의 요청이 계산 결과나 순위에 영향을 주지 않습니다. 제휴·후원 링크가 있는 글에는 그 사실을 본문에 표시하고, 광고와 본문 콘텐츠를 구분해 배치합니다.</p>
+
+  <h2 class="sec">콘텐츠 범위</h2>
+  <p>급여·노동, 금융, 부동산, 세금, 생활 계산기와 그에 딸린 해설·가이드를 다룹니다. 모든 글은 2026년 제도 기준이며, 개인의 소득·공제·계약 조건에 따라 실제 금액은 달라질 수 있습니다. 신고·납부 전에는 국세청 홈택스나 세무사·노무사 등 전문가에게 확인하세요.</p>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
+    <div class="row">
+      <span>2026년 기준 · 최종 확인 2026-12-17</span>
+      <a href="../about/">계산 근거와 한계</a>
+      <a href="../editorial/">운영·편집 원칙</a>
+      <a href="../updates/">업데이트 내역</a>
+      <a href="../contact/">문의하기</a>
+      <a href="../privacy/">개인정보처리방침</a>
+      <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">소스코드 (GitHub)</a>
+      <a href="../llms.txt">llms.txt</a>
+    </div>
+    <div class="row"><span>실속계산기는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</span></div>
+    <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
+  </div>
+</footer>
+<script type="module" src="../js/app.js?v=8f76d20c62"></script>
+</body>
+</html>

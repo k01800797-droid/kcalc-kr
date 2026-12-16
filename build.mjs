@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 import { SITE, CALCULATORS, byCategory, bySlug, SEASONS, MOST_SEARCHED } from './src/site.js';
 import { layout } from './src/templates/layout.js';
 import { GUIDES, byGuideSlug, readingMinutes } from './src/guides.js';
+import { CALC_ARTICLES } from './src/content/calc-articles.js';
 import { renderResult } from './src/lib/render.js';
 import { comma } from './src/lib/money.js';
 import { computeSalary } from './src/calcs/salary.js';
@@ -146,6 +147,30 @@ function collectSources(result) {
   return [...seen.values()];
 }
 
+/**
+ * 계산기별 해설. 계산기 페이지 아래에 그 주제만의 활용법·주의점·예시를 붙인다.
+ * 주제별로 글이 겹치지 않도록 문장은 src/content/calc-articles.js 에 직접 써 두었다.
+ */
+function renderCalcArticle(slug) {
+  const a = CALC_ARTICLES[slug];
+  if (!a?.sections?.length) return '';
+  return `<div class="calc-article">
+${a.sections.map((s) => `<h2 class="sec">${esc(s.h)}</h2>\n${s.html}`).join('\n')}
+</div>`;
+}
+
+/** 계산기에서 관련 실속 가이드로 이어지는 내부 링크. */
+function renderRelatedGuides(slug, base = '../') {
+  const a = CALC_ARTICLES[slug];
+  const links = (a?.guides ?? [])
+    .map((g) => byGuideSlug[g])
+    .filter(Boolean)
+    .map((g) => `<a href="${base}guides/${g.slug}/">${esc(g.h1)}</a>`)
+    .join('');
+  if (!links) return '';
+  return `<h2 class="sec">더 읽으면 좋은 실속 가이드</h2>\n<div class="related">${links}</div>`;
+}
+
 function renderFaq(faq = []) {
   if (!faq.length) return '';
   return `<h2 class="sec">자주 묻는 질문</h2>
@@ -162,6 +187,10 @@ function calcPage(calc) {
   const values = defaultValues(calc);
   const result = calc.compute(values);
   const sources = collectSources(result);
+  // 계산기 자체 FAQ 뒤에 해설 쪽에 따로 쓴 Q&A 를 붙인다(같은 질문은 중복하지 않는다).
+  const baseFaq = calc.faq ?? [];
+  const extraFaq = (CALC_ARTICLES[calc.slug]?.faq ?? []).filter((f) => !baseFaq.some((b) => b.q === f.q));
+  const faq = [...baseFaq, ...extraFaq];
 
   const jsonLd = [
     {
@@ -187,11 +216,11 @@ function calcPage(calc) {
     },
   ];
 
-  if (calc.faq?.length) {
+  if (faq.length) {
     jsonLd.push({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: calc.faq.map((f) => ({
+      mainEntity: faq.map((f) => ({
         '@type': 'Question',
         name: f.q,
         acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/<[^>]+>/g, '') },
@@ -238,9 +267,13 @@ function calcPage(calc) {
           : ''
       }
 
-      ${renderFaq(calc.faq)}
+      ${renderCalcArticle(calc.slug)}
+
+      ${renderFaq(faq)}
 
       ${related ? `<h2 class="sec">함께 보면 좋은 계산기</h2><div class="related">${related}</div>` : ''}
+
+      ${renderRelatedGuides(calc.slug)}
 
       <p class="disclaimer">이 계산기는 ${SITE.year}년 기준 법령·고시를 반영한 <strong>참고용</strong> 도구입니다. ${esc(SITE.name)}는 개인이 운영하는 독립 서비스이며, 계산 결과는 세무·법률 자문이 아닙니다. 개인의 공제 항목과 사업장 사정에 따라 실제 금액은 달라질 수 있으며, 계산 결과에 법적 효력은 없습니다. 계산 로직 전체는 <a href="${SITE.repo}" target="_blank" rel="noopener">GitHub 에 공개</a>돼 있어 직접 검증할 수 있습니다.</p>
     </div>
@@ -345,6 +378,8 @@ function companyBonusPage(company) {
 
       <h2 class="sec">다른 회사</h2>
       <div class="related">${others}<a href="../">일반 성과급 계산기</a></div>
+
+      ${renderRelatedGuides('bonus', '../../')}
 
       <p class="disclaimer">이 페이지는 ${esc(company.name)}와 아무 관련이 없는 독립 계산기입니다. 제도 설명은 공개된 정보를 정리한 것이므로 정확한 내용은 회사 공식 발표를 확인하세요. 세금 계산 로직은 <a href="${SITE.repo}" target="_blank" rel="noopener">공개돼 있습니다</a>.</p>
     </div>
@@ -454,6 +489,8 @@ function homePage() {
       <span>✅ 자동 테스트 <b>${SITE.testCount}</b>개</span>
       <a href="${SITE.repo}" target="_blank" rel="noopener">⌨️ 계산 로직 전체 공개</a>
       <a href="about/">🔍 무엇을 반영하지 않았는지</a>
+      <a href="editorial/">📋 운영·편집 원칙</a>
+      <a href="updates/">🗓️ 업데이트 내역</a>
     </div>
   </div>
 
@@ -618,12 +655,12 @@ function aboutPage() {  const body = `
   </ul>
 
   <h2 class="sec">어떻게 검증했나</h2>
-  <p>계산 로직에는 400개가 넘는 자동 테스트가 붙어 있습니다. 세 종류로 짰습니다. ① 손으로 검산할 수 있는 값(예: 근로소득공제 구간별 금액), ② 외부에 공개된 기준값(예: 대출 1억·연 5%·30년 = 월 536,822원, 취득세 7.5억·85㎡ 이하 = 1,650만원), ③ 구조적 불변식(예: "연봉이 1만원 오르면 실수령액도 반드시 오른다"를 1,880개 구간에서 전수 확인). 여기에 더해 실제 Chrome 을 띄워 모든 계산기 페이지가 오류 없이 계산되는지도 매번 확인합니다.</p>
+  <p>계산 로직에는 500개가 넘는 자동 테스트가 붙어 있습니다. 세 종류로 짰습니다. ① 손으로 검산할 수 있는 값(예: 근로소득공제 구간별 금액), ② 외부에 공개된 기준값(예: 대출 1억·연 5%·30년 = 월 536,822원, 취득세 7.5억·85㎡ 이하 = 1,650만원), ③ 구조적 불변식(예: "연봉이 1만원 오르면 실수령액도 반드시 오른다"를 1,880개 구간에서 전수 확인). 여기에 더해 실제 Chrome 을 띄워 모든 계산기 페이지가 오류 없이 계산되는지도 매번 확인합니다.</p>
   <p>실제로 이 테스트가 버그를 잡았습니다. 고용보험료를 계산할 때 <code>3,000,000 × 0.009</code>가 부동소수점 때문에 26999.999…로 나와 절사하면 <strong>26,999원</strong>이 됐습니다. 정답은 27,000원입니다.</p>
 
   <h2 class="sec">한계</h2>
   <p class="disclaimer"><strong>${esc(SITE.name)}는 개인이 운영하는 독립 서비스입니다.</strong> 어떤 기관·회사와도 제휴하거나 그를 대리하지 않으며, 모든 계산 결과는 <strong>참고용</strong>으로 제공되는 것으로 <strong>세무·법률 자문이 아닙니다.</strong> 이 사이트는 법적 효력이 없으며, 실제 신고·납부는 국세청 홈택스, 4대사회보험 정보연계센터, 또는 세무사·노무사를 통해 확인하세요. 계산 결과로 인한 손해에 대해 책임지지 않습니다.</p>
-  <p>오류를 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요. 근거와 함께 알려주시면 빠르게 고칩니다. 계산기에 입력한 값이 어떻게 다뤄지는지는 <a href="../privacy/">개인정보처리방침</a>에 적었습니다.</p>
+  <p>오류를 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요. 근거와 함께 알려주시면 빠르게 고칩니다. 계산기에 입력한 값이 어떻게 다뤄지는지는 <a href="../privacy/">개인정보처리방침</a>에, 콘텐츠를 만들고 고치는 순서는 <a href="../editorial/">운영·편집 원칙</a>에 적었습니다.</p>
 </div>`;
 
   return layout({
@@ -1265,6 +1302,112 @@ function contactPage() {
   });
 }
 
+/** 운영·편집 원칙 — 누가 어떤 순서로 콘텐츠를 만들고 고치는지 공개한다. */
+function editorialPage() {
+  const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 운영·편집 원칙</nav>
+    <h1>운영·편집 원칙</h1>
+    <p class="summary">누가, 어떤 순서로, 무엇을 기준으로 콘텐츠를 만들고 고치는지 공개합니다.</p>
+  </div>
+
+  <h2 class="sec">운영 주체</h2>
+  <p>${esc(SITE.name)}는 <strong>개인이 혼자 운영하는 독립 서비스</strong>입니다. 정부·공공기관이나 어떤 회사와도 관련이 없고, 그들을 대리하지 않습니다. 운영자는 세무사·변호사·노무사 같은 전문 자격자가 아니므로 이 사이트의 계산 결과와 글은 <strong>참고용 정보</strong>이며 세무·법률 자문이 아닙니다.</p>
+  <p>문의는 <a href="../contact/">문의하기</a> 페이지의 이메일이나 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 받습니다.</p>
+
+  <h2 class="sec">콘텐츠를 만드는 순서</h2>
+  <ul class="notes">
+    <li><strong>1. 원문 확인</strong> — 법령(국가법령정보센터), 고시, 부처 보도자료, 국세청·고용노동부·금융위원회 등 공식 자료에서 요율과 제도를 확인합니다.</li>
+    <li><strong>2. 요율 등록</strong> — 확인한 값은 <code>src/data/rates.js</code>에 출처 주소와 적용 시점을 함께 기록합니다. 출처를 대지 못한 수치는 넣지 않습니다.</li>
+    <li><strong>3. 계산 엔진과 테스트</strong> — 계산 로직을 만들고 손 검산·외부 기준값·구조적 불변식으로 자동 테스트(${SITE.testCount}개)를 붙입니다. 테스트를 통과하지 못하면 배포하지 않습니다.</li>
+    <li><strong>4. 글과 계산기에 같은 코드 사용</strong> — 실속 가이드의 표와 예시 숫자도 계산기 엔진을 직접 호출해 만듭니다. 글과 계산 결과가 어긋나지 않게 하기 위해서입니다.</li>
+    <li><strong>5. 배포 후 확인</strong> — 라이브 페이지의 응답과 표시를 직접 확인하고, 변경 사항은 <a href="../updates/">업데이트 내역</a>에 기록합니다.</li>
+  </ul>
+
+  <h2 class="sec">수정과 정정</h2>
+  <p>계산 오류나 근거가 바뀐 내용을 발견하면 이메일·GitHub 이슈로 알려 주세요. 공식 자료로 확인한 뒤 계산 로직·요율·본문을 고치고, 고친 날짜와 내용을 <a href="../updates/">업데이트 내역</a>에 남깁니다. 요율이 바뀌면 전 페이지의 기준일과 계산 기준을 함께 갱신합니다.</p>
+
+  <h2 class="sec">AI 도구의 사용</h2>
+  <p>계산기 코드와 원고 작성에는 생성형 AI의 도움을 받습니다. 다만 <strong>게시하는 모든 수치와 법령 근거는 공식 자료와 계산 엔진 테스트로 확인한 것만</strong> 씁니다. 확인하지 못한 내용은 추정해서 채우지 않고, 한계와 반영하지 않은 항목은 <a href="../about/">계산 근거와 한계</a>에 적습니다.</p>
+
+  <h2 class="sec">광고와 제휴</h2>
+  <p>이 사이트는 무료로 운영되며 운영 비용을 광고 수익으로 충당할 수 있습니다. 광고의 유무나 광고주의 요청이 계산 결과나 순위에 영향을 주지 않습니다. 제휴·후원 링크가 있는 글에는 그 사실을 본문에 표시하고, 광고와 본문 콘텐츠를 구분해 배치합니다.</p>
+
+  <h2 class="sec">콘텐츠 범위</h2>
+  <p>급여·노동, 금융, 부동산, 세금, 생활 계산기와 그에 딸린 해설·가이드를 다룹니다. 모든 글은 ${SITE.year}년 제도 기준이며, 개인의 소득·공제·계약 조건에 따라 실제 금액은 달라질 수 있습니다. 신고·납부 전에는 국세청 홈택스나 세무사·노무사 등 전문가에게 확인하세요.</p>
+</div>`;
+
+  return layout({
+    title: `운영·편집 원칙 — ${SITE.name}`,
+    description: `${SITE.name}가 누가 어떤 순서로 콘텐츠를 만들고 검증·정정하는지, AI 도구와 광고·제휴를 어떻게 다루는지 밝힙니다.`,
+    path: 'editorial',
+    body,
+    ogSlug: 'default',
+  });
+}
+
+const SITE_UPDATES = [
+  {
+    date: '2026-12-17',
+    items: [
+      '계산기 31종에 주제별 해설과 계산 예시를 보강하고, 계산기에서 관련 실속 가이드로 이어지는 링크를 추가했습니다.',
+      '운영·편집 원칙과 업데이트 내역 페이지를 공개했습니다.',
+      '404 페이지에서 광고·분석 스크립트를 떼고 검색 색인에서 제외했습니다.',
+    ],
+  },
+  {
+    date: '2026-12-16',
+    items: [
+      '실속 가이드 12편 「연차수당 계산과 주휴수당 조건 2026」을 발행하고, 2026년 요율 기준일을 갱신했습니다.',
+    ],
+  },
+  {
+    date: '2026-12-15',
+    items: [
+      'DSR 지방 주담대 2단계 기한을 2027년 6월 30일로 바로잡고, 배당 실수령액 계산기의 연봉 혼입 오류를 고쳤습니다.',
+      'Search Console 404 알림의 원인(상대경로 링크 20건)을 수정하고 Cloudflare 이메일 난독화를 껐습니다.',
+    ],
+  },
+  {
+    date: '2026-12-10',
+    items: ['문의하기 페이지를 추가했습니다.'],
+  },
+  {
+    date: '2026-12-07',
+    items: [
+      'silsoocalc.com 도메인을 연결하고 계산기 31종·요율표·실속 가이드를 공개했습니다. GA4와 Search Console·네이버 서치어드바이저를 연결했습니다.',
+    ],
+  },
+];
+
+function updatesPage() {
+  const list = SITE_UPDATES.map(
+    (u) => `<h2 class="sec">${esc(u.date)}</h2>\n<ul class="notes">${u.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`,
+  ).join('\n');
+
+  const body = `
+<div class="wrap narrow">
+  <div class="calc-head">
+    <nav class="breadcrumb"><a href="../">홈</a> › 업데이트 내역</nav>
+    <h1>업데이트 내역</h1>
+    <p class="summary">요율·법령 변경 반영, 오류 수정, 새 콘텐츠 추가 기록입니다. 기준일은 모든 페이지에 함께 표시합니다.</p>
+  </div>
+
+  ${list}
+
+  <p class="disclaimer">가장 최근 확인일은 <strong>${esc(SITE.updated)}</strong>이며, 현재 기준 연도는 ${SITE.year}년입니다. 오류를 발견하면 <a href="../contact/">문의하기</a>로 알려 주세요.</p>
+</div>`;
+
+  return layout({
+    title: `업데이트 내역 — ${SITE.name}`,
+    description: `${SITE.name}의 요율·법령 반영, 오류 수정, 새 콘텐츠 추가 기록입니다.`,
+    path: 'updates',
+    body,
+    ogSlug: 'default',
+  });
+}
+
 function sitemap() {
   const urls = [
     '',
@@ -1275,6 +1418,8 @@ function sitemap() {
     'guides',
     ...GUIDES.map((g) => `guides/${g.slug}`),
     'about',
+    'editorial',
+    'updates',
     'contact',
     'privacy',
     'license',
@@ -1305,6 +1450,8 @@ ${SITE.description}
 - 최종 확인: ${SITE.updated}
 - 소스코드: ${SITE.repo}
 - 계산 근거와 한계: ${SITE.baseUrl}/about/
+- 운영·편집 원칙: ${SITE.baseUrl}/editorial/
+- 업데이트 내역: ${SITE.baseUrl}/updates/
 - 문의하기: ${SITE.baseUrl}/contact/
 - 개인정보처리방침: ${SITE.baseUrl}/privacy/
 - 실속 가이드(정보 글): ${SITE.baseUrl}/guides/
@@ -1375,11 +1522,15 @@ ${BONUS_COMPANIES.map((c) => `- ${c.name}: ${SITE.baseUrl}/bonus/${c.slug}/ (${c
 }
 
 function notFoundPage() {
+  // 404 는 게시자 콘텐츠가 없는 막다른 화면이다. 게시자 정책상 이런 화면에는 광고 코드를
+  // 넣지 않고, 검색 색인에서도 빼기 위해 noindex 로 둔다(AdSense·GA 스크립트도 제외).
   return layout({
     title: `페이지를 찾을 수 없습니다 — ${SITE.name}`,
     description: '요청한 페이지가 없습니다.',
     path: '',
-    body: `<div class="wrap narrow"><div class="hero"><h1>페이지를 찾을 수 없습니다</h1><p>주소를 다시 확인하시거나 <a href="/">홈으로</a> 돌아가세요.</p></div></div>`,
+    noindex: true,
+    adFree: true,
+    body: `<div class="wrap narrow"><div class="hero"><h1>페이지를 찾을 수 없습니다</h1><p>주소를 다시 확인하시거나 <a href="/">홈으로</a> 돌아가세요. 찾으시는 계산기가 있으면 <a href="/#calcs">계산기 전체 목록</a>이나 <a href="/guides/">실속 가이드</a>에서 확인할 수 있습니다.</p></div></div>`,
   });
 }
 
@@ -1431,6 +1582,8 @@ async function main() {
   await write('salary-table/index.html', salaryTablePage());
   await write('rates/index.html', ratesPage());
   await write('about/index.html', aboutPage());
+  await write('editorial/index.html', editorialPage());
+  await write('updates/index.html', updatesPage());
   await write('contact/index.html', contactPage());
   await write('privacy/index.html', privacyPage());
   await write('license/index.html', licensePage(await readFile(join(ROOT, 'LICENSE'), 'utf8')));
@@ -1519,7 +1672,7 @@ async function main() {
   // 커스텀 도메인. build 가 docs/ 를 통째로 지우고 다시 만들기 때문에 여기서 같이 써야 한다.
   if (SITE.domain) await write('CNAME', `${SITE.domain}\n`);
 
-  const pages = CALCULATORS.length + 5 + GUIDES.length + 1;
+  const pages = CALCULATORS.length + 7 + GUIDES.length + 1;
   console.log(`✓ ${pages}개 페이지 생성 완료 → docs/`);
   console.log(`  계산기 ${CALCULATORS.length}종 · 가이드 ${GUIDES.length}편 · sitemap.xml · llms.txt · robots.txt`);
   console.log(`  assetVersion=${SITE.assetVersion}`);

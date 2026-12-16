@@ -1,5 +1,5 @@
-import { CAR_TAX } from '../data/rates.js?v=fa224ea875';
-import { won, comma } from '../lib/money.js?v=fa224ea875';
+import { CAR_TAX } from '../data/rates.js?v=8f76d20c62';
+import { won, comma } from '../lib/money.js?v=8f76d20c62';
 
 /**
  * 자동차세 (지방세법 제127조).

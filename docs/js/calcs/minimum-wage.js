@@ -1,5 +1,5 @@
-import { MINIMUM_WAGE } from '../data/rates.js?v=fa224ea875';
-import { comma } from '../lib/money.js?v=fa224ea875';
+import { MINIMUM_WAGE } from '../data/rates.js?v=8f76d20c62';
+import { comma } from '../lib/money.js?v=8f76d20c62';
 
 /** 주휴수당 지급 기준: 1주 소정근로시간 15시간 이상 */
 const WEEKLY_HOLIDAY_THRESHOLD = 15;

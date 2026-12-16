@@ -42,7 +42,7 @@ function analyticsTag() {
  * @param {object[]} [o.jsonLd] 구조화 데이터
  * @param {string} [o.calcSlug] 계산기 페이지면 슬러그
  */
-export function layout({ title, description, path = '', body, jsonLd = [], calcSlug, ogSlug }) {
+export function layout({ title, description, path = '', body, jsonLd = [], calcSlug, ogSlug, noindex = false, adFree = false }) {
   const depth = path ? path.split('/').length : 0;
   const rel = depth === 0 ? '' : '../'.repeat(depth);
   const canonical = `${SITE.baseUrl}${path ? `/${path}` : ''}/`;
@@ -73,8 +73,8 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${canonical}">
-<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+${noindex ? '' : `<link rel="canonical" href="${canonical}">`}
+<meta name="robots" content="${noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:title" content="${esc(title)}">
@@ -95,8 +95,8 @@ export function layout({ title, description, path = '', body, jsonLd = [], calcS
 <link rel="stylesheet" href="${rel}style.css?v=${assetV}">
 ${verificationTags()}
 ${ld}
-${adsenseTag()}
-${analyticsTag()}
+${adFree ? '' : adsenseTag()}
+${adFree ? '' : analyticsTag()}
 </head>
 <body${calcSlug ? ` data-calc="${esc(calcSlug)}"` : ''}>
 <header class="site-header">
@@ -114,6 +114,8 @@ ${body}
     <div class="row">
       <span>${SITE.year}년 기준 · 최종 확인 ${SITE.updated}</span>
       <a href="${rel}about/">계산 근거와 한계</a>
+      <a href="${rel}editorial/">운영·편집 원칙</a>
+      <a href="${rel}updates/">업데이트 내역</a>
       <a href="${rel}contact/">문의하기</a>
       <a href="${rel}privacy/">개인정보처리방침</a>
       <a href="${SITE.repo}" target="_blank" rel="noopener">소스코드 (GitHub)</a>
