@@ -12,7 +12,7 @@ import { comma, won as truncate } from './lib/money.js';
 import { SITE } from './site.js';
 import { computeSalary } from './calcs/salary.js';
 import { computePensionTax } from './calcs/pension-tax.js';
-import { cardDeduction } from './calcs/year-end.js';
+import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
 import { computeDsr, maxPrincipalFor } from './calcs/dsr.js';
@@ -25,12 +25,13 @@ import { computeUnemployment, benefitDays } from './calcs/unemployment.js';
 import { employeePremiums } from './calcs/four-insurance.js';
 import { accruedDays, computeAnnualLeave } from './calcs/annual-leave.js';
 import { computeMinimumWage } from './calcs/minimum-wage.js';
-import { progressiveTax } from './lib/tax.js';
+import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
   INCOME_TAX_BRACKETS,
   BUSINESS_STANDARD_TAX_CREDIT,
   LOCAL_INCOME_TAX_RATE,
+  STANDARD_TAX_CREDIT,
   UNEMPLOYMENT_BENEFIT,
   NATIONAL_PENSION,
   HEALTH_INSURANCE,
@@ -4223,6 +4224,398 @@ ${weeklyHolidayTable()}
 `,
 };
 
+/**
+ * 소득공제 vs 세액공제 가이드 — 표 숫자는 전부 계산기와 같은 순서로 뽑는다.
+ *
+ * 계산기(/year-end/)에는 "임의의 소득공제 100만원" 같은 입력칸이 없으므로, 기준선(공제
+ * 항목 0)은 computeYearEnd 에서 받고 세액 단계만 다시 계산하는 yeSolve()를 둔다.
+ * 기준선의 결정세액은 computeYearEnd 와 같다(2026-12-17 대조). 특별세액공제 100만원처럼
+ * 계산기에 없는 값도 이 함수로만 만든다.
+ */
+const YE_STD = { dependents: 1, children: 0 };
+
+function yeSolve({ gross, extraDeduction = 0, extraSpecialCredit = 0 }) {
+  const base = computeYearEnd({ grossSalary: gross, ...YE_STD });
+  const taxBase = Math.max(0, base.taxBase - extraDeduction);
+  const computedTax = progressiveTax(taxBase, INCOME_TAX_BRACKETS);
+  const earnedCredit = earnedIncomeTaxCredit(computedTax, gross);
+  // 표준세액공제 13만원은 '특별세액공제'를 신청하지 않았을 때만 준다(소득세법 §59의4①).
+  // 연금계좌·자녀 세액공제는 여기에 걸리지 않으므로 extraSpecialCredit 에만 반응한다.
+  const standardCredit = extraSpecialCredit > 0 ? 0 : STANDARD_TAX_CREDIT;
+  const credits = earnedCredit + base.childCredit + extraSpecialCredit + standardCredit;
+  const determinedTax = Math.max(0, computedTax - credits);
+  return { base, taxBase, computedTax, earnedCredit, credits, determinedTax };
+}
+
+/** 소득공제 amount 원이 줄여 주는 세금(지방소득세 포함). */
+function yeDeductionValue(gross, amount = 1_000_000) {
+  const a = yeSolve({ gross });
+  const b = yeSolve({ gross, extraDeduction: amount });
+  return Math.round((a.determinedTax - b.determinedTax) * (1 + LOCAL_INCOME_TAX_RATE));
+}
+
+/** 특별세액공제 amount 원이 줄여 주는 세금(지방소득세 포함). */
+function yeCreditValue(gross, amount = 1_000_000) {
+  const a = yeSolve({ gross });
+  const b = yeSolve({ gross, extraSpecialCredit: amount });
+  return Math.round((a.determinedTax - b.determinedTax) * (1 + LOCAL_INCOME_TAX_RATE));
+}
+
+/** 그 총급여의 과세표준이 놓인 구간의 한계세율. */
+function yeMarginalRate(gross) {
+  const { taxBase } = yeSolve({ gross });
+  return INCOME_TAX_BRACKETS.find((b) => taxBase <= b.upTo).rate;
+}
+
+/** 그 총급여·항목으로 계산기와 같은 방식으로 계산한다. */
+const ye = (gross, over = {}) => computeYearEnd({ grossSalary: gross, ...YE_STD, ...over });
+
+/** 그 항목을 넣었을 때 줄어드는 세금(지방소득세 포함). */
+const yeSaving = (gross, over) =>
+  Math.round((ye(gross).determinedTax - ye(gross, over).determinedTax) * (1 + LOCAL_INCOME_TAX_RATE));
+
+/** 카드 사용액을 바꿨을 때의 절세 — 총급여 25% 문턱을 신용카드로 이미 채운 상태와 비교한다. */
+const yeCardSaving = (gross, spend) =>
+  Math.round(
+    (ye(gross, { creditCard: 12_500_000 }).determinedTax -
+      ye(gross, { creditCard: 12_500_000, ...spend }).determinedTax) *
+      (1 + LOCAL_INCOME_TAX_RATE),
+  );
+
+/** 총급여 5,000만원·본인 1명의 결정세액까지 가는 과정. */
+function yeFlowTable() {
+  const r = computeYearEnd({ grossSalary: 50_000_000, ...YE_STD });
+  const rows = [
+    ['총급여액', r.earnedIncomeAmount + r.earnedDeduction, '비과세(식대 등)를 뺀 연봉', ''],
+    ['− 근로소득공제', -r.earnedDeduction, '소득세법 §47, 한도 2,000만원', ''],
+    ['= 근로소득금액', r.earnedIncomeAmount, '', 'sub'],
+    ['− 기본공제', -r.personalDeduction, '본인 1명 × 150만원(§50)', ''],
+    ['− 연금보험료공제', -r.pensionInsurance, '국민연금 본인부담 연액 전액(§51)', ''],
+    ['− 보험료 특별소득공제', -r.otherInsurance, '건강·장기요양·고용보험 본인부담 연액(§52)', ''],
+    ['= 과세표준', r.taxBase, '여기까지가 소득공제', 'hl'],
+    ['산출세액', r.computedTax, '과세표준 × 15% − 누진공제 126만원(§55)', ''],
+    ['− 근로소득세액공제', -r.earnedCredit, '산출세액의 55%·30%, 총급여별 한도(§59)', ''],
+    ['− 표준세액공제', -r.standardCredit, '특별세액공제를 안 쓸 때 13만원(§59의4)', ''],
+    ['= 결정세액', r.determinedTax, '여기서 빼는 것이 세액공제', 'hl'],
+    ['지방소득세', r.localTax, '결정세액의 10%', ''],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 순서</th><th>금액(원)</th><th>근거</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, note, cls]) =>
+      `<tr${cls === 'hl' ? ' class="hl"' : ''}><td>${label}</td><td class="val">${value < 0 ? '-' : ''}${num(Math.abs(value))}</td><td class="note">${note}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 총급여 5,000만원·부양가족 본인 1명 기준. 같은 조건을 <a href="${UP}year-end/">연말정산 환급금 계산기</a>에 넣으면 같은 값이 나옵니다.</p>`;
+}
+
+/** 같은 사람에게 항목을 하나씩 붙였을 때 결정세액이 얼마나 줄어드는지. */
+function yeItemTable() {
+  const base = computeYearEnd({ grossSalary: 50_000_000, ...YE_STD });
+  const cases = [
+    ['신용카드만 2,000만원', { creditCard: 20_000_000 }],
+    ['신용 1,250만 + 체크 750만', { creditCard: 12_500_000, debitCard: 7_500_000 }],
+    ['의료비 300만원', { medical: 3_000_000 }],
+    ['월세 720만원(월 60만)', { monthlyRent: 7_200_000 }],
+    ['연금저축 600만 + IRP 300만', { pensionAccount: 9_000_000 }],
+    ['교육비 300만원', { education: 3_000_000 }],
+    ['보장성보험료 100만원', { insurance: 1_000_000 }],
+    ['기부금 50만원', { donation: 500_000 }],
+    ['기부금 100만원', { donation: 1_000_000 }],
+  ];
+  const rows = cases.map(([label, v]) => {
+    const r = computeYearEnd({ grossSalary: 50_000_000, ...YE_STD, ...v });
+    const credits =
+      r.medicalCredit + r.educationCredit + r.insuranceCredit + r.donationCredit + r.rentCredit + r.pensionCredit;
+    const saving = Math.round((base.determinedTax - r.determinedTax) * (1 + LOCAL_INCOME_TAX_RATE));
+    return `<tr><td>${label}</td><td class="val">${r.cardDeduction ? num(r.cardDeduction) : '—'}</td><td class="val">${credits ? num(credits) : '—'}</td><td class="val"><strong>${saving < 0 ? '-' : ''}${num(Math.abs(saving))}</strong></td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>항목(하나만 넣었을 때)</th><th>소득공제</th><th>세액공제</th><th>세금이 줄어드는 액수</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 총급여 5,000만원·본인 1명, 다른 공제는 하나도 없는 상태에서 계산했습니다. &lsquo;세금이 줄어드는 액수&rsquo;는 소득세와 지방소득세를 합친 값입니다. 표준세액공제 13만원을 잃는 항목은 그만큼 깎여, 보험료 100만원과 기부금 50만원은 오히려 마이너스가 됩니다.</p>`;
+}
+
+/** 소득공제 100만원의 값 — 한계세율이 결정한다. */
+function yeDeductionTable() {
+  const grosses = [25_000_000, 30_000_000, 35_000_000, 40_000_000, 50_000_000, 60_000_000, 80_000_000, 150_000_000];
+  const rows = grosses.map((g) => {
+    const { taxBase } = yeSolve({ gross: g });
+    const rate = yeMarginalRate(g);
+    const value = yeDeductionValue(g);
+    return `<tr><td class="val">${g >= 100_000_000 ? eokwon(g) : manwon(g)}</td><td class="val">${manwon(taxBase)}</td><td class="val">${pct(rate, 0)}</td><td class="val"><strong>${num(value)}</strong></td><td class="val">${pct(value / 1_000_000, 2)}</td></tr>`;
+  });
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>총급여</th><th>과세표준</th><th>한계세율</th><th>소득공제 100만원의 절세</th><th>100만원 대비</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 부양가족 본인 1명·다른 공제 없음. 절세액은 소득세와 지방소득세를 합친 값입니다. 총급여 2,500만·3,000만원 줄이 3~7%로 뚝 떨어지는 이유는 본문 3번에 있습니다 — 산출세액이 130만원 미만이면 근로소득세액공제가 산출세액의 55%라, 소득공제로 세금을 줄이면 그 공제도 함께 줄어듭니다.</p>`;
+}
+
+/** 세액공제 100만원의 값 — 종류와 상황에 따라 갈린다. */
+function yeCreditTable() {
+  const rows = [
+    ['연금계좌·자녀 세액공제', '표준세액공제와 무관', num(1_100_000)],
+    ['특별세액공제(의료비·월세 등)', '이미 다른 특별공제를 쓰고 있음', num(1_100_000)],
+    ['특별세액공제(의료비·월세 등)', '그해 처음 써서 표준세액공제 13만원을 포기', num(yeCreditValue(50_000_000))],
+    ['특별세액공제(의료비·월세 등)', '산출세액이 모자람(총급여 2,500만원)', num(yeCreditValue(25_000_000))],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세액공제 종류</th><th>조건</th><th>세액공제 100만원의 절세</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="val"><strong>${r[2]}</strong></td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 지방소득세 포함. 마지막 줄은 산출세액이 72만 4,241원뿐이라 그 이상은 빼지 못하고 사라진 값입니다.</p>`;
+}
+
+/** 내 돈 100만원을 어디에 넣을 때 가장 많이 돌아오는가 — 총급여 5,000만원(15% 구간). */
+function yeSpendTable() {
+  const rate = yeMarginalRate(50_000_000);
+  const rows = [
+    ['신용카드', '소득공제', 150_000, '공제율 15%'],
+    ['체크카드·현금영수증', '소득공제', 300_000, '공제율 30%'],
+    ['대중교통·전통시장', '소득공제', 400_000, '공제율 40%'],
+    ['연금저축·IRP', '세액공제', 150_000, '납입액의 15%(총급여 5,500만원 이하)'],
+    ['월세', '세액공제', 170_000, '월세액의 17%(총급여 5,500만원 이하)'],
+    ['의료비', '세액공제', 150_000, '총급여 3% 초과분의 15%'],
+    ['기부금', '세액공제', 150_000, '1,000만원 이하 15%'],
+  ];
+  const body = rows
+    .map(([label, kind, amount, note]) => {
+      const saving = Math.round(amount * (kind === '소득공제' ? rate : 1) * (1 + LOCAL_INCOME_TAX_RATE));
+      return `<tr><td>${label}</td><td class="val">${kind}</td><td class="val">${num(amount)}</td><td class="val"><strong>${num(saving)}</strong></td><td class="note">${note}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>100만원을 넣는 곳</th><th>공제 종류</th><th>공제액</th><th>돌아오는 세금</th><th>계산</th></tr></thead>
+  <tbody>
+${body}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 총급여 5,000만원(한계세율 15%)·지방소득세 포함. 카드 항목은 총급여 25%를 이미 넘겨 쓴 상태의 추가 100만원입니다. 특별세액공제는 이미 다른 특별공제를 쓰고 있어 표준세액공제 13만원을 포기한 상태를 기준으로 했습니다.</p>`;
+}
+
+const deductionVsCreditGuide = {
+  slug: 'income-deduction-vs-tax-credit-2026',
+  category: '급여·연말정산',
+  h1: '소득공제 vs 세액공제, 뭐가 유리한가',
+  title: '소득공제 vs 세액공제 차이 — 공제 1원의 값과 100만원당 환급액 비교(2026년 귀속)',
+  description:
+    '소득공제 1원은 최대 0.495원, 세액공제 1원은 1.1원의 세금을 줄입니다. 같은 금액이면 언제나 세액공제가 유리한데도 “고소득자는 소득공제”라는 말이 도는 이유, 표준세액공제 13만원 함정, 산출세액 한도, 내 돈 100만원을 어디에 넣을 때 가장 많이 돌아오는지를 2026년 귀속 기준 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '공제 1원의 값은 소득공제 0.066~0.495원, 세액공제 1.1원. 같은 금액이면 언제나 세액공제가 이깁니다. 그런데 내 돈 100만원으로 비교하면 이야기가 달라집니다.',
+  keywords: [
+    '소득공제 세액공제 차이',
+    '소득공제 세액공제 뭐가 유리',
+    '연말정산 소득공제',
+    '표준세액공제 13만원',
+    '한계세율 소득공제',
+    '연금저축 세액공제 900만원',
+    '2026년 귀속 연말정산',
+  ],
+  relatedGuides: [
+    'year-end-tax-refund-checklist-2026',
+    'salary-take-home-pay-2026',
+    'four-insurance-rates-2026-2027',
+  ],
+  related: ['year-end', 'pension-tax', 'salary', 'freelancer-tax'],
+  faq: [
+    {
+      q: '소득공제 항목이 많은 사람이 세금을 더 돌려받나요?',
+      a: '공제액이 같다면 아닙니다. 소득공제 100만원은 6% 구간에서 6만 6,000원, 35% 구간에서 38만 5,000원을 줄이지만, 세액공제 100만원은 어느 구간에서든 110만원(지방소득세 포함)을 줄입니다. 소득이 높을수록 유리해지는 것은 &lsquo;같은 소득공제의 값&rsquo;이지, 소득공제가 세액공제를 앞지른다는 뜻이 아닙니다. 다만 연금계좌 세액공제는 총급여 5,500만원을 넘으면 15%에서 12%로 내려가므로, 그 구간에서는 소득공제 쪽이 상대적으로 나아집니다.',
+    },
+    {
+      q: '세액공제가 13만원보다 적으면 정말 손해인가요?',
+      a: '특별세액공제(의료비·교육비·보장성보험료·기부금·월세)라면 그렇습니다. 하나라도 신청하면 표준세액공제 13만원을 받지 못하므로, 합계가 13만원을 넘지 못하면 오히려 세금이 늘어납니다. 보장성보험료 100만원(공제 12만원)과 기부금 50만원(공제 7만 5,000원)이 그런 경우입니다. 반면 연금계좌·자녀 세액공제는 표준세액공제와 별개라 13만원을 잃지 않습니다.',
+    },
+    {
+      q: '연금저축 900만원과 카드 900만원, 어느 쪽이 유리한가요?',
+      a: `총급여 5,000만원이라면 연금계좌 900만원은 세액공제 135만원으로 세금이 ${num(yeSaving(50_000_000, { pensionAccount: 9_000_000 }))}원 줄고, 같은 900만원을 체크카드로 더 쓰면(총급여 25% 문턱을 이미 넘긴 상태) 공제 270만원에 세율 15%가 붙어 ${num(yeCardSaving(50_000_000, { debitCard: 9_000_000 }))}원입니다. 신용카드라면 ${num(yeCardSaving(50_000_000, { creditCard: 21_500_000 }))}원으로 더 적습니다. 세 배에서 여섯 배 차이입니다.`,
+    },
+    {
+      q: '세액공제를 많이 받으면 세금이 0원이 되나요?',
+      a: '산출세액까지입니다. 세액공제는 계산된 세금에서 빼는 것이라, 공제 합계가 산출세액을 넘으면 넘는 부분은 사라집니다(환급되지 않습니다). 기부금 2,000만원이면 세액공제가 450만원이지만, 총급여 5,000만원의 산출세액이 344만 8,702원이라 결정세액은 0원이고 실제로 아낀 세금은 292만 4,572원입니다. 소득이 낮아 산출세액이 작으면 연금·월세를 아무리 채워도 일부는 쓰이지 않습니다.',
+    },
+    {
+      q: '소득공제 2,500만원 한도에 신용카드도 들어가나요?',
+      a: '들어갑니다. 조세특례제한법 제132조의2의 소득공제 종합한도 2,500만원은 주택자금공제·청약저축·소기업·소상공인 공제부금·우리사주 출연금·신용카드 사용액 등을 합쳐 적용하고, 넘는 금액은 과세표준에 다시 더합니다. 카드 공제는 한도가 300만~400만원이라 종합한도에 걸리는 일은 드물지만, 주택자금공제가 큰 사람은 함께 봐야 합니다.',
+    },
+    {
+      q: '2027년에 하는 연말정산(2026년 귀속)은 무엇이 달라졌나요?',
+      a: '9세 미만 또는 초등 2학년 이하 자녀의 예능학원·체육시설 수강료가 교육비 세액공제(15%)에 들어왔고, 대학생 자녀의 소득요건이 폐지됐습니다. 주소지가 다른 무주택 맞벌이 주말부부는 각각 월세 세액공제를 받을 수 있고(부부 합산 1,000만원), 신용카드 소득공제 기본한도는 자녀 수에 따라 350만·400만원으로 올라갔습니다. 2027년 1월 1일 이후분부터 적용되는 월세 1,400만원·대중교통 40% 폐지 같은 개정은 2028년 초 연말정산에서 처음 반영됩니다.',
+    },
+  ],
+  body: () => `
+<p class="lead">연말정산에서 가장 자주 나오는 질문이 &lsquo;소득공제와 세액공제 중 어느 쪽을 늘려야 하나&rsquo;입니다. 답부터 적으면 <strong>같은 금액이면 언제나 세액공제</strong>입니다. 소득공제 1원은 내 한계세율만큼(0.066~0.495원) 세금을 줄이지만, 세액공제 1원은 지방소득세까지 1.1원을 줄입니다. 그런데도 &lsquo;고소득자는 소득공제가 유리하다&rsquo;는 말이 도는 이유는, 그 비교가 서로 다른 돈을 놓고 이루어지기 때문입니다. 이 글은 2026년 귀속(2027년 1~2월 정산) 기준으로 두 제도가 어디서 갈리는지, 내 돈 100만원을 어디에 넣을 때 가장 많이 돌아오는지를 <a href="${UP}year-end/">연말정산 환급금 계산기</a>와 같은 코드로 계산해 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#diff">한 줄 구조 — 줄이는 곳이 다릅니다</a></li>
+    <li><a href="#order">계산 순서 — 5,000만원으로 끝까지</a></li>
+    <li><a href="#deduction">소득공제 100만원의 값</a></li>
+    <li><a href="#credit">세액공제 100만원의 값</a></li>
+    <li><a href="#spend">내 돈 100만원의 값</a></li>
+    <li><a href="#traps">계산이 어긋나는 지점 3가지</a></li>
+    <li><a href="#next">2026년 귀속과 2027년의 차이</a></li>
+    <li><a href="#checklist">채우는 순서</a></li>
+  </ol>
+</nav>
+
+<h2 id="diff">1. 한 줄 구조 — 줄이는 곳이 다릅니다</h2>
+<p>소득공제는 <strong>세금을 매기는 기준(과세표준)</strong>을 낮추고, 세액공제는 <strong>이미 계산된 세금(산출세액)</strong>에서 뺍니다. 작동하는 순서가 정해져 있어서, 소득공제가 세액공제보다 항상 앞에서 움직입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th></th><th>소득공제</th><th>세액공제</th></tr></thead>
+  <tbody>
+    <tr><td>어디서 빼나</td><td>과세표준</td><td>산출세액</td></tr>
+    <tr><td>대표 항목</td><td>근로소득공제·기본공제·연금보험료공제·보험료 특별소득공제·신용카드</td><td>연금계좌·자녀·의료비·교육비·보장성보험료·기부금·월세·표준세액공제·혼인</td></tr>
+    <tr><td>공제 1원의 값</td><td class="val">한계세율 × 1.1 = 0.066~0.495원</td><td class="val">1.1원</td></tr>
+    <tr><td>한도</td><td class="note">카드 250만~400만원(총급여·자녀 수), 소득공제 종합한도 2,500만원</td><td class="note">연금 900만원, 월세 1,000만원, 의료비 700만원(일반), 기부 1,000만원 기준</td></tr>
+    <tr><td>무엇이 필요한가</td><td class="note">근로소득·부양가족·보험료·카드 사용액</td><td class="note">납입·지출 사실을 증명하는 영수증</td></tr>
+  </tbody>
+</table>
+</div>
+<p>대부분의 근로자는 이미 소득공제를 받고 있습니다. 근로소득공제·기본공제 150만원·국민연금과 건강보험료 공제는 신청하지 않아도 붙습니다. 총급여 5,000만원이면 이 네 가지로 과세표준이 1,860만원 넘게 줄어듭니다(2번 표). 내가 선택해서 늘릴 수 있는 것은 <strong>카드·연금계좌·의료비·월세</strong>처럼 쓴 돈으로 만드는 공제입니다.</p>
+
+<h2 id="order">2. 계산 순서 — 5,000만원으로 끝까지</h2>
+<p>두 제도가 어디서 갈리는지 보려면 숫자를 끝까지 따라가는 편이 빠릅니다. 부양가족 없이 총급여 5,000만원을 받는 근로자를 계산기에 그대로 넣으면 이렇게 나옵니다.</p>
+${yeFlowTable()}
+<p>소득공제 단계에서 과세표준이 3,775만원에서 3,139만원으로 내려갔고, 세액공제 단계에서 산출세액 344만 8,702원이 결정세액 265만 8,702원이 됐습니다. 실효세율은 5.32%입니다.</p>
+<p>같은 사람에게 항목을 하나씩 붙이면 결정세액이 이렇게 움직입니다.</p>
+${yeItemTable()}
+<p>두 가지가 눈에 띕니다. 2,000만원을 신용카드로만 쓰면 세금이 ${num(yeSaving(50_000_000, { creditCard: 20_000_000 }))}원 줄지만, 같은 2,000만원을 신용 1,250만원과 체크 750만원으로 나누면 ${num(yeSaving(50_000_000, { creditCard: 12_500_000, debitCard: 7_500_000 }))}원으로 두 배가 됩니다. 반대로 보장성보험료 100만원과 기부금 50만원은 <strong>세금이 오히려 늘어납니다</strong>. 세액공제 12만원·7만 5,000원이 표준세액공제 13만원보다 작아서, 13만원을 버리고 더 작은 것을 얻는 셈이기 때문입니다(4번).</p>
+
+<h2 id="deduction">3. 소득공제 100만원의 값 — 한계세율이 정합니다</h2>
+<p>소득공제는 과세표준을 낮추고, 낮아진 과세표준에는 <strong>그 구간의 세율</strong>이 매겨집니다. 그래서 100만원을 줄였을 때 아끼는 세금은 &lsquo;100만원 × 그 구간 세율&rsquo;이고, 소득세의 10%인 지방소득세도 함께 줄어 1.1을 곱합니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>과세표준</th><th>세율</th><th>소득공제 1원의 값</th><th>100만원이면</th></tr></thead>
+  <tbody>
+${INCOME_TAX_BRACKETS.map(
+  (br) =>
+    `<tr><td class="val">${br.upTo === Infinity ? '10억원 초과' : `≤ ${eokwon(br.upTo)}`}</td><td class="val">${(br.rate * 100).toFixed(0)}%</td><td class="val">${(br.rate * 1.1).toFixed(4).replace(/\.?0+$/, '')}원</td><td class="val">${num(Math.round(1_000_000 * br.rate * 1.1))}원</td></tr>`,
+).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 세율은 소득세법 제55조, 2026년 귀속. 지방소득세 10%를 포함한 값입니다.</p>
+<p>그런데 실제 근로자가 체감하는 값은 이 표보다 낮은 구간이 있습니다. 소득공제액을 그때마다 계산기에 넣어 뽑으면 이렇습니다.</p>
+${yeDeductionTable()}
+<p>6% 구간인데 실효가 2.97%로 나오는 것은 계산 실수가 아닙니다. 산출세액이 130만원 미만이면 근로소득세액공제가 <strong>산출세액의 55%</strong>입니다(소득세법 제59조 제1항). 소득공제로 산출세액을 100만원 줄이면 이 공제도 55만원 함께 줄어, 손에 남는 절세는 45%뿐입니다. 총급여 3,000만원도 같은 이유로 15%가 아니라 7.4%입니다. 3,500만원부터는 근로소득세액공제가 한도(74만원)에 걸려 더 줄지 않으므로 소득공제의 값이 15%로 돌아옵니다.</p>
+<div class="callout">
+  <strong>&lsquo;고소득자는 소득공제&rsquo;는 절반만 맞습니다</strong>
+  <p>한계세율이 높을수록 같은 소득공제의 값이 커지는 것은 사실입니다(6% 6만 6,000원 → 35% 38만 5,000원). 하지만 세액공제 1원의 값은 소득과 무관하게 1.1원이므로, 두 제도의 &lsquo;1원당 값&rsquo;을 그대로 견주면 어떤 구간에서도 세액공제가 앞섭니다. 소득이 높아서 유리해지는 것은 공제액 자체가 아니라, 카드처럼 <strong>이미 쓴 돈에 붙는 소득공제</strong>입니다. 그 비교는 5번에서 따로 합니다.</p>
+</div>
+
+<h2 id="credit">4. 세액공제 100만원의 값 — 종류와 상황에 따라</h2>
+<p>세액공제 100만원을 받으면 소득세 100만원에 지방소득세 10만원이 따라 붙어 110만원이 줄어듭니다. 다만 세 가지 조건이 붙습니다.</p>
+${yeCreditTable()}
+<p><strong>① 표준세액공제 13만원과 맞바꿉니다.</strong> 특별세액공제(의료비·교육비·보장성보험료·기부금·월세)를 하나라도 신청하면 표준세액공제 13만원은 받지 못합니다(소득세법 제59조의4). 그래서 합계가 13만원을 넘지 못하면 세금이 오히려 늘어납니다. 반면 연금계좌 세액공제(제59조의3)와 자녀세액공제(제59조의2)는 별도 조항이라 13만원을 잃지 않습니다.</p>
+<p><strong>② 산출세액을 넘으면 사라집니다.</strong> 세액공제는 계산된 세금에서 빼는 것이라, 공제 합계가 산출세액보다 크면 넘는 부분은 환급되지 않고 소멸합니다. 기부금 2,000만원을 예로 들면 1,000만원까지 15%, 넘는 1,000만원에 30%가 붙어 세액공제가 450만원인데, 총급여 5,000만원의 산출세액은 344만 8,702원뿐입니다. 결정세액은 0원이 되고 실제로 아낀 세금은 ${num(yeSaving(50_000_000, { donation: 20_000_000 }))}원입니다. 총급여 3,000만원이라면 아무 공제도 넣지 않은 상태의 산출세액이 111만 5,219원이라, 그보다 큰 세액공제는 처음부터 쓰이지 않습니다.</p>
+<p><strong>③ 공제율이 총급여에 따라 갈립니다.</strong> 연금계좌는 총급여 5,500만원(종합소득 4,500만원) 이하면 15%, 넘으면 12%입니다. 월세는 5,500만원 이하 17%, 8,000만원 이하 15%입니다. 기부금은 1,000만원까지 15%, 넘는 금액 30%로 반대 방향입니다. 같은 100만원짜리 항목이라도 내 총급여가 어디에 있는지에 따라 돌아오는 금액이 다릅니다.</p>
+
+<h2 id="spend">5. 내 돈 100만원의 값 — 결정은 여기서 갈립니다</h2>
+<p>두 제도를 &lsquo;공제 1원당 값&rsquo;으로 비교하면 세액공제가 언제나 이깁니다. 그런데 실제로 우리가 정하는 것은 공제액이 아니라 <strong>얼마를 어디에 넣을지</strong>입니다. 같은 100만원을 쓸 때 돌아오는 세금으로 바꿔 보면 판단이 쉬워집니다.</p>
+${yeSpendTable()}
+<p>신용카드 100만원은 ${num(Math.round(150_000 * yeMarginalRate(50_000_000) * 1.1))}원, 연금저축 100만원은 ${num(Math.round(150_000 * 1.1))}원입니다. 6배가 넘습니다. 카드는 총급여의 25%를 넘겨 쓴 금액부터 계산되므로, 총급여 5,000만원이면 1,250만원까지는 한 푼도 공제되지 않습니다. 그 문턱을 넘긴 뒤에도 신용카드(15%)보다 체크카드·현금영수증(30%), 전통시장·대중교통(40%)이 두 배 이상 유리합니다.</p>
+<p>&lsquo;고소득자는 소득공제&rsquo;가 사실이 되는 지점도 여기서 보입니다. 전통시장·대중교통(공제율 40%)은 과세표준 1억 5,000만원(38% 구간)을 넘으면 1원당 0.167원으로, 연금저축 15%(0.165원)를 아주 조금 앞섭니다. 그 아래 구간에서는 어떤 소득공제도 연금계좌를 이기지 못하고, 최고 구간(45%)에서도 체크카드(공제율 30%)는 0.149원으로 연금계좌에 미치지 못합니다.</p>
+<div class="callout">
+  <strong>이미 쓸 돈인지, 새로 넣을 돈인지</strong>
+  <p>카드 공제는 어차피 쓸 돈에서 나오므로 &lsquo;추가 부담 0원&rsquo;이고, 연금계좌는 당장 쓰지 않을 돈을 묶어야 합니다. 여유 자금이 없다면 카드·의료비·월세처럼 이미 발생한 지출을 빠짐없이 챙기는 것이 먼저이고, 여유 자금이 있다면 연금계좌 900만원을 채우는 쪽이 훨씬 남습니다.</p>
+</div>
+
+<h2 id="traps">6. 계산이 어긋나는 지점 3가지</h2>
+<p><strong>① 소득공제에도 종합한도 2,500만원이 있습니다.</strong> 주택자금공제·청약저축·소기업·소상공인 공제부금·우리사주 출연금·신용카드 사용액 등을 합쳐 2,500만원을 넘으면, 넘는 금액은 과세표준에 다시 더해집니다(조세특례제한법 제132조의2). 카드 공제만으로는 걸리기 어렵지만 주택자금공제가 큰 사람은 함께 봐야 합니다.</p>
+<p><strong>② 세액공제 합계가 산출세액을 넘으면 그만큼 버립니다.</strong> 총급여 5,000만원인 사람이 카드 2,000만원(신용 1,250만원 + 체크 750만원), 의료비 300만원, 월세 720만원, 연금계좌 900만원을 모두 채우면 세액공제 합계가 345만 9,000원인데 산출세액은 311만 1,202원입니다. 결정세액은 0원이 되고 ${num(347_798)}원은 쓰이지 못합니다. 같은 항목을 총급여 3,000만원에 넣으면 ${num(2_542_460)}원이 사라집니다. 항목을 더 채우기 전에 산출세액을 먼저 확인하는 이유입니다.</p>
+<p><strong>③ 12월 31일이 지나면 되돌릴 수 없습니다.</strong> 연금계좌 납입, 월세 이체, 기부금, 의료비 결제는 그해 귀속으로 인정되는 마지막 날이 12월 31일입니다. 2026년 안에 혼인신고를 하면 1인 50만원의 혼인세액공제를 받을 수 있지만, 이 제도는 2026년 신고분이 마지막입니다(조세특례제한법 제92조). 낼 세금이 50만원보다 적으면 그만큼만 줄어드는 점도 함께 보세요.</p>
+
+<h2 id="next">7. 2026년 귀속과 2027년의 차이</h2>
+<p>2026년 귀속분부터 달라진 것은 대부분 <strong>늘어나는</strong> 쪽입니다. 9세 미만 또는 초등 2학년 이하 자녀의 예능학원·체육시설 수강료가 교육비 세액공제에 들어왔고(국세청 2026년 12월 16일 안내), 대학생 자녀의 소득요건이 폐지됐습니다. 주소지가 다른 무주택 맞벌이 주말부부는 각각 월세 세액공제를 받을 수 있고, 카드 소득공제 기본한도가 자녀 수에 따라 올라갔습니다.</p>
+<p>2027년 1월 1일 이후분부터 적용되는 개정은 2028년 초 연말정산에서 처음 반영됩니다. 2026년 12월 2일 국회 본회의를 통과했고, 12월 16일 확인 기준 아직 공포 전입니다. 시행령에 따라 세부 기준이 달라질 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>항목</th><th>2026년 귀속(2027년 1~2월 정산)</th><th>2027년 이후(2028년 초부터)</th></tr></thead>
+  <tbody>
+    <tr><td>월세 세액공제</td><td class="val">한도 1,000만원, 17%·15%</td><td class="val">한도 1,400만원, 청년(15~34세)은 17%</td></tr>
+    <tr><td>신용카드 대중교통</td><td class="val">40% 별도, 추가한도 300만·200만원</td><td class="val">40% 폐지 → 15%·30%, 추가한도 200만·100만원</td></tr>
+    <tr><td>카드 문화체육 30%</td><td class="note">총급여 7,000만원 이하만</td><td class="note">소득 제한 폐지</td></tr>
+    <tr><td>부양가족 소득요건</td><td class="val">소득금액 100만원</td><td class="val">300만원(총급여 750만원)</td></tr>
+    <tr><td>연금계좌 세액공제</td><td class="val">15%·12%</td><td class="val">청년 IRP 15%(연금저축은 그대로)</td></tr>
+    <tr><td>자녀세액공제 나이</td><td class="val">만 9세 이상</td><td class="val">만 10세 이상</td></tr>
+    <tr><td>혼인·출산 세액공제</td><td class="val">있음(마지막 해)</td><td class="val">폐지</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">2026년 12월 2일 국회 본회의 의결 내용(소득세법·조세특례제한법 개정안)과 국세청 2026년 12월 16일 보도참고자료를 기준으로 정리했습니다. 공포 전이라 조문과 시행령이 달라질 수 있습니다.</p>
+
+<h2 id="checklist">8. 채우는 순서</h2>
+<ol class="checklist">
+  <li>
+    <strong>자동으로 붙는 소득공제부터 확인</strong>
+    <p>부양가족 수(1인당 150만원), 국민연금·건강보험료 공제가 제대로 들어갔는지 봅니다. 소득이 있는 가족을 올리면 나중에 가산세를 물 수 있으니 요건(소득금액 100만원 이하)을 함께 확인합니다.</p>
+  </li>
+  <li>
+    <strong>여유 자금이 있으면 연금계좌 900만원</strong>
+    <p>연금저축 600만원 + IRP 300만원, 총급여 5,500만원 이하면 세액공제 135만원(지방세 포함 148만 5,000원)입니다. 12월 31일 입금분까지 그해 귀속입니다.</p>
+  </li>
+  <li>
+    <strong>특별세액공제는 합계 13만원을 넘기는지 보고 고르기</strong>
+    <p>의료비·교육비·월세·기부금·보장성보험료는 합쳐서 표준세액공제 13만원과 맞바꿉니다. 합계가 13만원을 못 넘으면 신청하지 않는 편이 낫습니다.</p>
+  </li>
+  <li>
+    <strong>카드는 25%까지 신용, 그 위는 체크·전통시장·대중교통</strong>
+    <p>총급여의 25%까지는 어차피 공제에서 빠지므로 그 구간은 혜택이 큰 신용카드로 채우고, 넘는 지출부터 공제율이 높은 수단으로 옮깁니다.</p>
+  </li>
+  <li>
+    <strong>산출세액을 넘지 않는지 확인</strong>
+    <p>공제를 다 채웠는데 결정세액이 0원에 가깝다면, 더 넣어도 돌아오지 않습니다. <a href="${UP}year-end/">연말정산 환급금 계산기</a>에 항목을 하나씩 넣어 어느 지점에서 0원이 되는지 보세요.</p>
+  </li>
+  <li>
+    <strong>12월 31일 전에 끝낼 것</strong>
+    <p>연금계좌 납입, 월세 계좌이체(증빙), 기부금, 예정된 의료비 결제, 그리고 해당된다면 혼인신고까지. 2026년 귀속분의 마지막 날입니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 공제로 환급액 계산하기</strong>
+    <p>총급여와 카드·의료비·월세·연금계좌 납입액을 넣으면 과세표준부터 결정세액까지 단계별로 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}year-end/">연말정산 환급금 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}year-end/">연말정산 환급금 계산기</a>
+  <a href="${UP}pension-tax/">연금저축·IRP 세액공제 계산기</a>
+  <a href="${UP}salary/">연봉 실수령액 계산기</a>
+  <a href="${UP}freelancer-tax/">프리랜서 3.3% 계산기</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -4239,6 +4632,7 @@ export const GUIDES = [
   unemploymentGuide,
   fourInsuranceGuide,
   leaveAllowanceGuide,
+  deductionVsCreditGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
