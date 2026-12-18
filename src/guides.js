@@ -25,6 +25,7 @@ import { computeUnemployment, benefitDays } from './calcs/unemployment.js';
 import { employeePremiums } from './calcs/four-insurance.js';
 import { accruedDays, computeAnnualLeave } from './calcs/annual-leave.js';
 import { computeMinimumWage } from './calcs/minimum-wage.js';
+import { computeGiftTax } from './calcs/gift-tax.js';
 import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
@@ -37,6 +38,9 @@ import {
   HEALTH_INSURANCE,
   LONG_TERM_CARE,
   EMPLOYMENT_INSURANCE,
+  GIFT_TAX_BRACKETS,
+  GIFT_DEDUCTIONS,
+  MARRIAGE_BIRTH_GIFT_DEDUCTION,
 } from './data/rates.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
@@ -4616,6 +4620,340 @@ ${yeSpendTable()}
 `,
 };
 
+/* ────────────────────────────────────────────────────────────
+ * 증여세 가이드 — 표의 모든 숫자는 computeGiftTax 를 그대로 호출해 뽑는다.
+ * 계산기(/gift-tax/)와 같은 함수를 쓰므로 공제·세율이 바뀌면 글과 계산기가 함께 움직인다.
+ * ──────────────────────────────────────────────────────────── */
+
+/** 증여세 표의 한 줄. */
+function giftFigures(amount, opts = {}) {
+  return { amount, ...computeGiftTax({ amount, ...opts }) };
+}
+
+/** 증여액을 훑는 표 — 공제부터 실효세율까지 계산기와 같은 순서로 보여준다. */
+function giftTable(amounts, opts = {}, { amountHead = '증여액', note = '' } = {}) {
+  const rows = amounts.map((a) => giftFigures(a, opts));
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>${amountHead}</th><th>증여재산공제</th><th>과세표준</th><th>산출세액</th><th>신고세액공제</th><th>납부할 세액</th><th>실효세율</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    (r) => `<tr><td class="val">${eokwon(r.amount)}</td><td class="val">${num(r.deduction)}</td><td class="val">${num(r.taxBase)}</td><td class="val">${num(r.computedTax)}</td><td class="val">${r.filingCredit ? `-${num(r.filingCredit)}` : '0'}</td><td class="val"><strong>${num(r.finalTax)}</strong></td><td class="val">${pct(r.effectiveRate, 2)}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">${note}</p>`;
+}
+
+/** 관계별로 같은 금액의 세금이 어떻게 달라지는가 — 한 표에 네 관계를 나란히 놓는다. */
+const GIFT_RELATION_COLUMNS = [
+  { label: '성년 자녀', opts: { relation: 'linealAscendant' } },
+  { label: '미성년 자녀', opts: { relation: 'linealAscendant', isMinor: true } },
+  { label: '배우자', opts: { relation: 'spouse' } },
+  { label: '기타 친족', opts: { relation: 'otherRelative' } },
+];
+
+function giftRelationTable(amounts) {
+  const rows = amounts.map((a) => ({
+    amount: a,
+    cells: GIFT_RELATION_COLUMNS.map((c) => giftFigures(a, c.opts).finalTax),
+  }));
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>증여액</th>${GIFT_RELATION_COLUMNS.map((c) => `<th>${c.label}</th>`).join('')}</tr></thead>
+  <tbody>
+${rows
+  .map(
+    (r) => `<tr><td class="val">${eokwon(r.amount)}</td>${r.cells
+      .map((v, i) => `<td class="val">${i === 0 ? `<strong>${num(v)}</strong>` : num(v)}</td>`)
+      .join('')}</tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 부모·조부모가 주는 경우를 기준으로 했고, 기타 친족은 4촌 이내 혈족·3촌 이내 인척입니다. 기한 내 신고에 따른 신고세액공제 3%를 반영한 납부액입니다.</p>`;
+}
+
+/** 5단계 세율표 — 구간 끝에서 세액이 얼마인지, 실효세율은 어디까지 내려가는지. */
+function giftRateTable() {
+  const rows = GIFT_TAX_BRACKETS.map((b, i) => ({
+    ...b,
+    label:
+      b.upTo === Infinity
+        ? '30억원 초과'
+        : i === 0
+          ? `${eokwon(b.upTo)} 이하`
+          : `${eokwon(GIFT_TAX_BRACKETS[i - 1].upTo)} 초과 ~ ${eokwon(b.upTo)} 이하`,
+    sample: b.upTo === Infinity ? 5_000_000_000 : b.upTo,
+    progressive: b.progressiveDeduction,
+    from: i === 0 ? 0 : GIFT_TAX_BRACKETS[i - 1].upTo,
+  }));
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th><th>구간 끝의 산출세액</th><th>그 지점의 실효세율</th></tr></thead>
+  <tbody>
+${rows
+  .map((r) => {
+    const tax = progressiveTax(r.sample, GIFT_TAX_BRACKETS);
+    return `<tr><td class="val">${r.label}</td><td class="val">${(r.rate * 100).toFixed(0)}%</td><td class="val">${r.progressive ? num(r.progressive) : '없음'}</td><td class="val">${r.upTo === Infinity ? `${eokwon(r.sample)}에서 ${num(tax)}` : num(tax)}</td><td class="val">${pct(tax / r.sample, 2)}</td></tr>`;
+  })
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 상속세 및 증여세법 제56조·제26조. 실효세율은 산출세액을 과세표준으로 나눈 값으로, 신고세액공제 3%를 빼기 전입니다.</p>`;
+}
+
+/** 10년 안에 이미 받은 금액이 있을 때 — 남은 공제가 이번 증여의 세금을 가른다. */
+function giftPriorTable() {
+  const cases = [
+    { priorGifts: 30_000_000, amount: 50_000_000 },
+    { priorGifts: 30_000_000, amount: 100_000_000 },
+    { priorGifts: 50_000_000, amount: 50_000_000 },
+    { priorGifts: 50_000_000, amount: 100_000_000 },
+  ];
+  const rows = cases.map((c) => giftFigures(c.amount, { relation: 'linealAscendant', priorGifts: c.priorGifts }));
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>10년 내 이미 받은 금액</th><th>이번 증여</th><th>남은 공제</th><th>과세표준</th><th>납부할 세액</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    (r, i) => `<tr><td class="val">${eokwon(cases[i].priorGifts)}</td><td class="val">${eokwon(r.amount)}</td><td class="val">${num(r.deduction)}</td><td class="val">${num(r.taxBase)}</td><td class="val"><strong>${num(r.finalTax)}</strong></td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 부모가 성년 자녀에게 주는 경우(10년 한도 5,000만원). 기한 내 신고에 따른 신고세액공제 3%를 반영했습니다.</p>`;
+}
+
+/** 증여재산의 취득세 — 무상취득 3.5%에 지방교육세·농어촌특별세를 더한 값과 매매 취득세를 나란히. */
+const GIFT_PROPERTY_PRICES = [500_000_000, 700_000_000, 900_000_000, 1_200_000_000];
+
+function giftPropertyTable() {
+  const rows = GIFT_PROPERTY_PRICES.map((price) => ({
+    price,
+    giftUnder85: Math.round(price * 0.038),
+    giftOver85: Math.round(price * 0.04),
+    buy: computeAcquisitionTax({ price, area: 84, homes: 1, regulated: false }).total,
+  }));
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주택 가격</th><th>증여받으면 (85㎡ 이하)</th><th>증여받으면 (85㎡ 초과)</th><th>같은 집을 살 때 (84㎡·1주택)</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    (r) => `<tr><td class="val">${eokwon(r.price)}</td><td class="val"><strong>${num(r.giftUnder85)}</strong></td><td class="val">${num(r.giftOver85)}</td><td class="val">${num(r.buy)}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 증여는 지방세법 제11조 제1항 제2호의 3.5%에 지방교육세 0.3%·농어촌특별세 0.2%를 더한 4.0%(국민주택규모 이하 3.8%)로 계산했습니다. 매매 열은 <a href="${UP}acquisition-tax/">취득세 계산기</a>로 84㎡·1주택·비조정대상지역을 계산한 값입니다. 조정대상지역의 시가표준액 3억원 이상 주택을 증여받으면 12%(합계 13.4%)로 중과될 수 있습니다.</p>`;
+}
+
+const giftGuide = {
+  slug: 'gift-tax-exemption-limit-2026',
+  category: '세금·상속',
+  h1: '증여세 면제한도 2026, 10년 합산',
+  title: '증여세 면제한도 2026 — 관계별 공제·10년 합산·세율과 실제 납부액',
+  description:
+    '성년 자녀 5,000만원, 미성년 자녀 2,000만원, 배우자 6억원이 10년 합산 증여재산공제입니다. 한도를 넘으면 10~50% 세율이 붙고, 기한 내 신고하면 3%를 깎아 줍니다. 관계별 한도와 10년 합산, 혼인·출산 공제 1억원, 부동산 증여의 취득세와 이월과세, 신고기한 3개월과 가산세까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '성년 자녀 5,000만원, 미성년 2,000만원, 배우자 6억원이 10년 합산 한도입니다. 넘으면 10~50% 세율이 붙고, 기한 내 신고하면 3%를 깎아 줍니다.',
+  keywords: [
+    '증여세 면제한도',
+    '증여세 10년 합산',
+    '증여재산공제',
+    '증여세율',
+    '혼인 증여 공제 1억',
+    '증여세 신고기한 3개월',
+    '자녀 증여세',
+  ],
+  relatedGuides: ['apartment-acquisition-tax-2026', 'one-house-capital-gains-exemption-2026', 'income-deduction-vs-tax-credit-2026'],
+  related: ['gift-tax', 'acquisition-tax', 'transfer-tax', 'inheritance-tax'],
+  faq: [
+    {
+      q: '자녀에게 얼마까지 세금 없이 줄 수 있나요?',
+      a: `성년 자녀는 10년 동안 ${num(GIFT_DEDUCTIONS.linealAscendant.amount)}원, 미성년 자녀는 ${num(GIFT_DEDUCTIONS.linealAscendantMinor.amount)}원까지입니다. 부모와 조부모가 각각 주더라도 직계존속 한도를 함께 쓰므로, 아버지에게 3,000만원·어머니에게 3,000만원을 받으면 6,000만원 중 1,000만원은 과세됩니다. 혼인신고일 전후 2년이나 자녀 출생일부터 2년 안에 받았다면 ${num(MARRIAGE_BIRTH_GIFT_DEDUCTION)}원이 따로 더해져 성년 자녀는 1억 5,000만원까지 세금이 없습니다.`,
+    },
+    {
+      q: '10년은 언제부터 세나요?',
+      a: '이번 증여일에서 거꾸로 10년입니다. 2016년 12월에 받은 3,000만원은 2026년 12월 증여에는 합산되지만, 2027년 1월 증여에는 들어가지 않습니다. 공제 한도도 같은 방식으로 돌아오므로, 10년이 지난 뒤 다시 증여하면 5,000만원을 새로 쓸 수 있습니다. 미성년인지 성년인지는 증여일 현재 나이로 판단합니다.',
+    },
+    {
+      q: '배우자에게 6억원 넘게 주면 세금이 얼마인가요?',
+      a: `배우자 공제 ${num(GIFT_DEDUCTIONS.spouse.amount)}원을 넘는 부분에 10~50%가 붙습니다. 8억원이면 과세표준 2억원으로 산출세액 3,000만원, 신고세액공제 3%를 빼면 ${num(computeGiftTax({ amount: 800_000_000, relation: 'spouse' }).finalTax)}원입니다. 10억원이면 ${num(computeGiftTax({ amount: 1_000_000_000, relation: 'spouse' }).finalTax)}원입니다. 배우자 공제는 혼인신고를 한 법률혼만 해당하고 사실혼·동거인은 받을 수 없습니다.`,
+    },
+    {
+      q: '부모가 준 돈을 차용증으로 처리하면 증여세를 피할 수 있나요?',
+      a: '차용증만 쓰면 인정되지 않습니다. 가족 간 금전 이동은 증여로 추정되고, 빌린 것이라면 상환 능력·차용증·실제 상환 내역으로 입증해야 합니다. 이자를 안 받거나 적정이자율(연 4.6%)보다 낮게 받으면 그 차액이 증여로 과세되는데, 차액이 연 1,000만원 미만이면 과세하지 않습니다(상속세 및 증여세법 제41조의4, 시행령 제31조의4). 무이자라면 원금 2억 1,700만원까지 이자 차액이 1,000만원을 넘지 않습니다. 원금 자체의 비과세 한도가 아니라는 점이 함정입니다.',
+    },
+    {
+      q: '공제 한도 안이라 세금이 0원인데 신고해야 하나요?',
+      a: '신고 의무는 없고, 낼 세액이 없으면 무신고가산세도 붙지 않습니다. 그래도 신고해 두면 언제 누구에게 얼마를 받았는지가 기록으로 남아, 10년 뒤 합산과 자금출처 소명에 근거가 됩니다. 혼인·출산 공제를 받은 뒤 2년 안에 혼인하지 않으면 수정신고로 이자상당액을 물 수 있으니, 조건이 확실해진 뒤 신고하는 편이 안전합니다.',
+    },
+    {
+      q: '손자녀에게 직접 주면 세금이 다른가요?',
+      a: `공제는 같은 직계존속 한도(성년 5,000만원·미성년 2,000만원)를 쓰지만, 자녀를 건너뛴 증여라 산출세액에 30%가 더 붙습니다(상속세 및 증여세법 제57조). 미성년 손자녀가 20억원을 넘게 받으면 40%입니다. 손자녀에게 1억원을 주면 산출세액 500만원의 1.3배인 650만원에서 3%를 빼 ${num(Math.round(computeGiftTax({ amount: 100_000_000 }).computedTax * 1.3 * 0.97))}원을 냅니다. 증여세 계산기는 이 할증을 반영하지 않으므로, 손자녀 증여는 계산 결과의 1.3배로 보세요.`,
+    },
+  ],
+  body: () => `
+<p class="lead">부모가 성년 자녀에게 1억원을 주면 증여세는 ${num(computeGiftTax({ amount: 100_000_000 }).finalTax)}원입니다. 5,000만원이면 0원, 2억원이면 ${num(computeGiftTax({ amount: 200_000_000 }).finalTax)}원입니다. 세율표만 보면 10%인데 왜 1억원에 4.85%만 나오는지, 그리고 왜 5,000만원을 한 번 더 받으면 갑자기 세금이 붙는지는 <strong>공제 한도</strong>와 <strong>10년</strong>이라는 두 장치가 만드는 결과입니다. 이 글은 2026년 12월 현재 시행 중인 상속세 및 증여세법을 기준으로, 관계별 한도부터 신고·납부까지를 <a href="${UP}gift-tax/">증여세 계산기</a>와 같은 코드로 계산해 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#limit">관계별 면제한도 — 누구에게 얼마까지</a></li>
+    <li><a href="#calc">한도를 넘으면 — 8,000만원을 끝까지 계산</a></li>
+    <li><a href="#rate">세율 5단계와 실효세율</a></li>
+    <li><a href="#relation">관계가 바뀌면 같은 금액도 달라집니다</a></li>
+    <li><a href="#ten">10년 합산 — 두 가지가 함께 움직입니다</a></li>
+    <li><a href="#marriage">혼인·출산 공제 1억원</a></li>
+    <li><a href="#property">부동산으로 받으면 — 취득세와 이월과세</a></li>
+    <li><a href="#file">신고기한 3개월과 가산세</a></li>
+    <li><a href="#checklist">증여 전에 확인할 순서</a></li>
+  </ol>
+</nav>
+
+<h2 id="limit">1. 관계별 면제한도 — 누구에게 얼마까지</h2>
+<p>증여세의 &lsquo;면제한도&rsquo;는 법에서 <strong>증여재산공제</strong>라고 부릅니다(상속세 및 증여세법 제53조). 주는 사람과 받는 사람의 관계로 금액이 정해지고, 한 번 받을 때마다 새로 생기는 것이 아니라 <strong>받는 사람 기준 10년 누계</strong>로 관리됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주는 사람 → 받는 사람</th><th>10년 합산 한도</th><th>비고</th></tr></thead>
+  <tbody>
+    <tr><td>배우자 → 배우자</td><td class="val">${eokwon(GIFT_DEDUCTIONS.spouse.amount)}</td><td class="note">혼인신고를 한 법률혼만. 사실혼·동거인은 제외</td></tr>
+    <tr><td>부모·조부모 → 성년 자녀·손자녀</td><td class="val"><strong>${eokwon(GIFT_DEDUCTIONS.linealAscendant.amount)}</strong></td><td class="note">부모와 조부모가 한도를 나눠 씀. 계부·계모도 포함</td></tr>
+    <tr><td>부모·조부모 → 미성년 자녀·손자녀</td><td class="val">${eokwon(GIFT_DEDUCTIONS.linealAscendantMinor.amount)}</td><td class="note">증여일 현재 만 19세 미만</td></tr>
+    <tr><td>자녀·손자녀 → 부모·조부모</td><td class="val">${eokwon(GIFT_DEDUCTIONS.linealDescendant.amount)}</td><td class="note">직계비속이 직계존속에게</td></tr>
+    <tr><td>4촌 이내 혈족·3촌 이내 인척 → 본인</td><td class="val">${eokwon(GIFT_DEDUCTIONS.otherRelative.amount)}</td><td class="note">형제자매, 사위·며느리, 삼촌 등</td></tr>
+    <tr><td>그 밖의 사람 → 본인</td><td class="val">0원</td><td class="note">공제 없음. 받은 금액 전액이 과세표준</td></tr>
+    <tr><td>직계존속 → 혼인·출산 자녀</td><td class="val">+${eokwon(MARRIAGE_BIRTH_GIFT_DEDUCTION)}</td><td class="note">위 공제와 별도. 평생 1억원까지(6번)</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">상속세 및 증여세법 제53조·제53조의2, 2026년 12월 기준. 한도는 받는 사람 한 명을 기준으로 10년간 누계입니다.</p>
+<p>세 가지를 먼저 기억해 두면 뒤의 계산이 쉬워집니다. 첫째, 한도는 <strong>주는 사람이 아니라 받는 사람</strong> 기준입니다. 아버지에게 3,000만원, 어머니에게 3,000만원을 받았다면 부모가 각각 5,000만원씩 주는 것이 아니라, 직계존속 한도 5,000만원을 함께 쓴 것으로 봅니다. 조부모에게 받은 금액도 같은 한도에서 빠집니다.</p>
+<p>둘째, <strong>미성년 여부는 증여일 현재</strong>로 판단합니다. 만 19세 생일 전에 받으면 2,000만원, 생일 이후에 받으면 5,000만원입니다. 같은 해에 태어난 아이도 생일을 넘기면 한도가 3,000만원 늘어납니다.</p>
+<p>셋째, 직계존속에는 <strong>부모와 혼인 중인 배우자</strong>인 계부·계모가 들어갑니다(제53조 제2호 괄호). 반대로 사실혼 배우자는 배우자 공제도, 직계존속 공제도 받지 못합니다.</p>
+
+<h2 id="calc">2. 한도를 넘으면 — 8,000만원을 끝까지 계산</h2>
+<p>한도 안이면 세금이 0원이고, 넘는 순간부터 넘은 금액에만 세율이 붙습니다. 부모가 성년 자녀에게 주는 경우로 금액별 납부액을 뽑아 보면 이렇습니다.</p>
+${giftTable([50_000_000, 80_000_000, 100_000_000, 150_000_000, 200_000_000, 300_000_000, 500_000_000, 700_000_000, 1_000_000_000, 2_000_000_000], { relation: 'linealAscendant' }, { note: '단위: 원. 부모·조부모가 성년 자녀에게 주는 경우(공제 5,000만원). 기한 내 신고에 따른 신고세액공제 3%를 반영한 값입니다.' })}
+<p>8,000만원을 예로 들면 다섯 단계입니다. ① 증여재산가액 8,000만원에서 ② 증여재산공제 5,000만원을 빼 ③ 과세표준 3,000만원을 만들고, ④ 10% 세율을 적용해 산출세액 300만원을 구한 뒤, ⑤ 기한 내 신고한 대가로 3%인 9만원을 빼 <strong>${num(computeGiftTax({ amount: 80_000_000 }).finalTax)}원</strong>을 냅니다. 받은 8,000만원의 3.64%입니다.</p>
+<p>한도 경계에서는 세금이 아주 작게 시작합니다. 과세표준이 50만원 미만이면 증여세를 부과하지 않으므로(제55조 제2항) <strong>5,049만원까지는 0원</strong>이고, 5,050만원이면 과세표준 50만원에 세금 5만원, 신고세액공제를 빼 ${num(computeGiftTax({ amount: 50_500_000 }).finalTax)}원이 됩니다. 1원 차이로 세금이 급등하지는 않습니다.</p>
+<p>신고세액공제 3%는 생각보다 큽니다. 5억원을 받으면 산출세액 8,000만원에서 240만원이 빠져 7,760만원이 됩니다. 반대로 신고하지 않으면 이 3%를 잃고 무신고가산세 20%가 붙습니다(8번).</p>
+
+<h2 id="rate">3. 세율 5단계와 실효세율</h2>
+<p>증여세는 상속세와 같은 세율표를 씁니다(제56조가 제26조를 인용). 과세표준을 구간으로 나눠 세율을 매기고, 누진공제를 빼서 계산합니다.</p>
+${giftRateTable()}
+<p>누진공제가 있는 이유는 구간을 넘을 때 세금이 역전되지 않게 하기 위해서입니다. 과세표준 1억원이면 1,000만원, 1억 1원이면 1억 1원의 20%인 2,000만원에서 누진공제 1,000만원을 빼 1,000만 0.2원이 됩니다. 경계에서 세금이 튀지 않고 매끄럽게 이어집니다.</p>
+<p>그래서 <strong>한계세율</strong>과 <strong>실효세율</strong>이 크게 벌어집니다. 5억원을 받으면 한계세율은 20% 구간이지만 실제 부담은 15.52%, 10억원은 30% 구간이지만 21.82%입니다. 공제 5,000만원이 앞에서 크게 깎아 주기 때문입니다. 20억원을 넘어서면 30%를 넘어서고, 50억원이면 39.09%까지 올라갑니다.</p>
+<p>참고로 2026년 12월 2일 국회를 통과한 상속세 및 증여세법 개정안(공포 전)에는 <strong>세율과 증여재산공제를 바꾸는 내용이 없습니다</strong>(가업상속공제와 상장주식 평가가 중심입니다). &lsquo;공제 한도가 오른다&rsquo;는 글은 아직 확정된 법이 아니니, 지금 증여를 정할 때는 위 표의 현행 값으로 계산하세요.</p>
+
+<h2 id="relation">4. 관계가 바뀌면 같은 금액도 달라집니다</h2>
+<p>같은 금액을 받아도 누구에게 받는지에 따라 세금이 몇 배 차이 납니다.</p>
+${giftRelationTable([20_000_000, 50_000_000, 100_000_000, 200_000_000, 500_000_000, 600_000_000])}
+<p>배우자는 6억원까지 0원이지만, 기타 친족은 1,000만원만 넘어도 세금이 붙습니다. 형제에게 5,000만원을 받으면 ${num(computeGiftTax({ amount: 50_000_000, relation: 'otherRelative' }).finalTax)}원, 같은 금액을 부모에게 받으면 0원입니다. 미성년 자녀는 공제가 2,000만원뿐이라 1억원에 ${num(computeGiftTax({ amount: 100_000_000, isMinor: true }).finalTax)}원을 냅니다. 성년 자녀의 두 배에 가깝습니다.</p>
+<div class="callout">
+  <strong>손자녀에게 직접 주면 30%가 더 붙습니다</strong>
+  <p>자녀를 건너뛰고 손자녀에게 주면 공제는 같은 직계존속 한도를 쓰지만, 산출세액에 30%를 더합니다(제57조). 미성년 손자녀가 20억원을 넘게 받으면 40%입니다. 손자녀에게 1억원을 주면 산출세액 500만원이 650만원이 되고, 3%를 빼 ${num(Math.round(computeGiftTax({ amount: 100_000_000 }).computedTax * 1.3 * 0.97))}원을 냅니다. 자녀에게 주고 자녀가 다시 손자녀에게 주는 두 단계 증여와 비교해 보세요. 증여세 계산기는 이 할증을 반영하지 않습니다.</p>
+</div>
+
+<h2 id="ten">5. 10년 합산 — 두 가지가 함께 움직입니다</h2>
+<p>&lsquo;10년&rsquo;은 두 장치에 함께 걸려 있습니다. 하나는 <strong>공제 한도</strong>(받는 사람 기준, 관계 그룹별), 다른 하나는 <strong>과세가액 합산</strong>(주는 사람 기준)입니다. 둘을 섞으면 계산이 어긋납니다.</p>
+${giftPriorTable()}
+<p>5,000만원 한도를 이미 3,000만원 쓴 자녀에게 5,000만원을 더 주면, 남은 공제는 2,000만원이라 과세표준이 3,000만원이 됩니다. 처음 받는 8,000만원과 세금이 같은 ${num(computeGiftTax({ amount: 50_000_000, priorGifts: 30_000_000 }).finalTax)}원입니다. 반대로 한도를 다 쓴 뒤 5,000만원을 주면 공제가 0원이라 485만원이 됩니다.</p>
+<p>과세가액 합산은 <strong>주는 사람</strong>을 봅니다. 10년 안에 같은 사람에게 받은 재산이 합계 1,000만원 이상이면 이번 증여에 더해 세금을 계산합니다(제47조 제2항). 이때 아버지와 어머니는 같은 사람으로 봅니다. 할아버지에게 받은 돈은 부모와 합산하지 않고 따로 계산하지만, 공제 5,000만원은 함께 씁니다.</p>
+<div class="callout">
+  <strong>한도를 넘겨 받은 적이 있다면 계산기보다 세금이 커집니다</strong>
+  <p>이미 6억원을 받아 1,000만원의 증여세를 낸 사람이 5억원을 더 받으면, 실제 신고에서는 누적 11억원에서 5,000만원을 뺀 10억 5,000만원에 세율을 다시 적용하고 앞서 낸 세금을 빼는 방식이라 산출세액이 2억 5,000만원에 이릅니다. 계산기는 이번 증여분만 보고 9,000만원으로 계산합니다. 사전 증여가 공제 한도 안이었다면 두 방식의 결과가 같지만, 한도를 넘어 세금을 낸 적이 있다면 세무서 상담을 먼저 받으세요.</p>
+</div>
+<p>10년이 지나면 한도가 되살아납니다. 자녀가 태어났을 때 2,000만원, 10년 뒤 2,000만원, 다시 10년 뒤 성년이 되어 5,000만원, 또 10년 뒤 5,000만원을 주면 네 번 모두 공제 안이라 증여세 없이 1억 4,000만원을 넘길 수 있습니다. 앞선 증여일에서 10년이 지난 뒤에 다음 증여를 해야 하고, 성년·미성년은 그 증여일 현재로 봅니다.</p>
+
+<h2 id="marriage">6. 혼인·출산 공제 1억원</h2>
+<p>2024년 1월 1일 이후 증여분부터 직계존속이 혼인·출산을 앞두거나 겪은 자녀에게 주면, 기본 공제와 <strong>별도로 1억원</strong>을 더 공제합니다(제53조의2). 성년 자녀라면 5,000만원 + 1억원 = 1억 5,000만원까지 세금이 없습니다.</p>
+${giftTable([100_000_000, 150_000_000, 200_000_000, 250_000_000, 300_000_000], { relation: 'linealAscendant', marriageOrBirth: true }, { note: '단위: 원. 직계존속이 혼인·출산 공제를 적용받는 자녀에게 주는 경우(공제 5,000만원 + 1억원). 기한 내 신고에 따른 3% 공제를 반영했습니다.' })}
+<p>조건이 몇 가지 있습니다. 혼인은 <strong>혼인관계증명서상 신고일</strong> 전후 2년, 출산·입양은 출생신고서상 출생일·입양신고일부터 2년 안에 받은 재산이어야 합니다. 결혼식 날이 아니라 혼인신고일이 기준입니다. 한도는 혼인과 출산을 합쳐 <strong>평생 1억원</strong>이고, 부모와 조부모에게 각각 1억원씩 받는 구조가 아닙니다.</p>
+<p>이 1억원은 기본 공제의 10년 합산에서 빠집니다(제53조 각 호 외의 부분 괄호). 그래서 혼인 공제로 1억원을 받은 뒤에도 5,000만원 한도는 그대로 남아 있습니다. 다만 혼인 전에 받고 2년 안에 혼인하지 않으면 증여일부터 2년이 되는 달의 말일부터 3개월 안에 수정신고를 해 이자상당액을 물어야 하고(제53조의2 제6항), 약혼자 사망 같은 부득이한 사유로 3개월 안에 돌려주면 처음부터 증여가 없었던 것으로 봅니다(제5항).</p>
+<p>2억원을 혼인 공제와 함께 받으면 과세표준 5,000만원으로 세금이 ${num(computeGiftTax({ amount: 200_000_000, marriageOrBirth: true }).finalTax)}원입니다. 같은 2억원을 혼인 공제 없이 받으면 ${num(computeGiftTax({ amount: 200_000_000 }).finalTax)}원이니, 시기를 맞추는 것만으로 1,400만원 넘게 차이 납니다.</p>
+
+<h2 id="property">7. 부동산으로 받으면 — 취득세와 이월과세</h2>
+<p>현금이 아니라 집을 받으면 증여세와 별도로 <strong>취득세</strong>가 붙습니다. 무상취득의 취득세율은 3.5%이고(지방세법 제11조 제1항 제2호), 지방교육세 0.3%와 농어촌특별세 0.2%가 더해져 4.0%입니다. 전용면적 85㎡ 이하(국민주택규모) 주택은 농어촌특별세가 비과세라 3.8%입니다.</p>
+${giftPropertyTable()}
+<p>7억원짜리 84㎡ 아파트를 부모에게 증여받으면 증여세 ${num(computeGiftTax({ amount: 700_000_000 }).finalTax)}원에 취득세 2,660만원을 더해 <strong>1억 5,755만원</strong>이 듭니다. 같은 집을 1주택자가 사면 취득세가 1,283만 5,900원입니다. 증여 쪽 부담이 열 배가 넘습니다.</p>
+<p>세 가지 함정이 있습니다. 첫째, 취득세 과세표준은 공시가격이 아니라 <strong>시가인정액</strong>입니다(지방세법 제10조의2). 증여일 전 6개월부터 후 3개월 사이의 매매사례가·감정가가 기준이 되므로, 공시가격으로 어림하면 실제 고지서와 크게 달라질 수 있습니다. 시가표준액 1억원 이하 부동산은 시가인정액과 시가표준액 중 고를 수 있습니다.</p>
+<p>둘째, <strong>조정대상지역의 시가표준액 3억원 이상 주택</strong>을 증여받으면 12%(지방교육세·농특세 포함 13.4%)로 중과됩니다(지방세법 제13조의2 제2항, 시행령 제28조의6). 다만 증여하는 사람이 1세대 1주택자이고 그 집을 배우자·직계존비속에게 주는 경우는 3.5%로 돌아옵니다. 기준은 받는 사람이 아니라 <strong>주는 사람의 세대</strong>입니다. 아버지 세대가 2주택이면 무주택 자녀가 받아도 12%입니다.</p>
+<p>셋째, 받은 뒤 10년 안에 팔면 <strong>이월과세</strong>가 적용될 수 있습니다(소득세법 제97조의2). 배우자·직계존비속에게 받은 토지·건물을 양도일부터 소급해 10년 안에 팔면 취득가액이 증여자의 취득가액으로 되돌아가 양도차익이 커집니다(2023년 1월 1일 이후 증여분. 주식은 2025년 1월 1일 이후 증여분부터 1년). 증여세 산출세액 상당액은 필요경비로 넣을 수 있지만, 시가로 받아 취득가액을 높여 두는 절세는 10년 안에는 통하지 않습니다.</p>
+
+<h2 id="file">8. 신고기한 3개월과 가산세</h2>
+<p>증여세는 재산을 받은 사람이 냅니다. 증여자가 대신 내주면 그 세금도 증여로 보아 다시 과세될 수 있습니다. 신고는 증여일이 속한 달의 말일부터 <strong>3개월</strong> 안에 수증자 주소지 관할 세무서에 하고(제68조 제1항), 같은 기한까지 냅니다(제70조 제1항). 홈택스에서도 신고할 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>증여일</th><th>신고·납부기한</th><th>비고</th></tr></thead>
+  <tbody>
+    <tr><td class="val">2026년 12월 10일</td><td class="val">2027년 3월 31일</td><td class="note">12월 증여는 연말이 아니라 3월에 신고</td></tr>
+    <tr><td class="val">2026년 12월 31일</td><td class="val">2027년 3월 31일</td><td class="note">같은 달이면 기한도 같음</td></tr>
+    <tr><td class="val">2027년 1월 5일</td><td class="val">2027년 4월 30일</td><td class="note">1월 말일부터 3개월</td></tr>
+  </tbody>
+</table>
+</div>
+<p>기한이 토요일·일요일·공휴일이면 다음 날까지입니다(국세기본법 제5조). 3월 31일이 주말이면 4월 1일까지로 밀립니다. 기한 안에 신고하면 산출세액의 3%를 신고세액공제로 빼 줍니다(제69조 제2항). 신고만 하면 되고 납부가 늦어져도 이 3%는 유지되며, 늦게 낸 기간에는 납부지연가산세만 따로 붙습니다.</p>
+<p>세금이 한 번에 부담되면 나눌 수 있습니다. 납부할 세액이 1,000만원을 넘으면 2개월 안에 분납할 수 있고(2,000만원 이하면 1,000만원 초과분, 2,000만원 초과면 50% 이하), 2,000만원을 넘으면 담보를 제공하고 5년 범위에서 연부연납을 신청할 수 있습니다(각 회분 1,000만원 초과, 가산금 붙음). 연부연납을 받으면 분납은 쓸 수 없습니다.</p>
+<p>기한을 넘기면 손해가 큽니다. 산출세액의 20%가 무신고가산세로 붙고(부정행위는 40%), 납부지연가산세가 하루 0.022%씩 더해집니다. 7억원 증여(산출세액 1억 3,500만원)를 신고하지 않고 90일 지나면 본세에 가산세 약 2,967만원이 붙어, 기한 내 신고한 1억 3,095만원보다 3,300만원 넘게 더 냅니다. 늦었더라도 1개월 안에 기한후신고하면 무신고가산세의 50%를 깎아 줍니다.</p>
+
+<h2 id="checklist">9. 증여 전에 확인할 순서</h2>
+<ol class="checklist">
+  <li>
+    <strong>받는 사람과 주는 사람을 정확히 적기</strong>
+    <p>공제는 받는 사람 기준, 과세가액 합산은 주는 사람 기준입니다. 부모·조부모·배우자 중 누가 주는지에 따라 한도와 합산 범위가 달라집니다.</p>
+  </li>
+  <li>
+    <strong>10년 내 증여 이력 확인</strong>
+    <p>같은 사람에게 받은 금액과 시기를 확인합니다. 홈택스에서 과거 신고 내역을 볼 수 있고, 신고하지 않았던 증여도 합산 대상입니다.</p>
+  </li>
+  <li>
+    <strong>혼인·출산 공제 시기 맞추기</strong>
+    <p>혼인신고일 전후 2년, 출생일부터 2년이면 1억원이 더해집니다. 결혼식 날짜가 아니라 신고일 기준입니다.</p>
+  </li>
+  <li>
+    <strong>현금·부동산·주식의 평가 방법 확인</strong>
+    <p>부동산은 시가인정액, 상장주식은 거래일 전후 2개월 평균가 등 평가 방법이 따로 있습니다. 평가액이 곧 과세표준입니다.</p>
+  </li>
+  <li>
+    <strong>취득세까지 함께 계산</strong>
+    <p>부동산은 증여세와 별도로 취득세가 붙습니다. 85㎡ 이하 3.8%, 초과 4.0%이고, 조정대상지역 시가표준액 3억원 이상이면 12% 중과 여부를 먼저 봅니다.</p>
+  </li>
+  <li>
+    <strong>3개월 안에 신고하고 3% 공제 받기</strong>
+    <p>공제 한도 안이라 세금이 0원이어도 신고해 두면 10년 뒤 합산과 자금출처 소명에 도움이 됩니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 증여세 계산하기</strong>
+    <p>증여 금액과 관계, 10년 내 증여액을 넣으면 공제부터 신고세액공제까지 단계별로 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}gift-tax/">증여세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}gift-tax/">증여세 계산기</a>
+  <a href="${UP}inheritance-tax/">상속세 계산기</a>
+  <a href="${UP}acquisition-tax/">취득세 계산기</a>
+  <a href="${UP}transfer-tax/">양도소득세 계산기</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -4633,6 +4971,7 @@ export const GUIDES = [
   fourInsuranceGuide,
   leaveAllowanceGuide,
   deductionVsCreditGuide,
+  giftGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
