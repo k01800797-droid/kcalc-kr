@@ -1,6 +1,6 @@
-import { DSR, DSR_LAW } from '../data/rates.js?v=8f76d20c62';
-import { comma, percent } from '../lib/money.js?v=8f76d20c62';
-import { computeLoan } from './loan.js?v=8f76d20c62';
+import { DSR, DSR_LAW } from '../data/rates.js?v=6c1a10e16f';
+import { comma, percent } from '../lib/money.js?v=6c1a10e16f';
+import { computeLoan } from './loan.js?v=6c1a10e16f';
 
 /** 만원 단위 절사 — 은행이 한도를 만원 단위로 내려 잡는 관행에 맞춘다. */
 const floorToManwon = (n) => Math.max(0, Math.floor(n / 10_000) * 10_000);

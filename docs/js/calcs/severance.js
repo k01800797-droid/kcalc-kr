@@ -1,4 +1,4 @@
-import { won, comma } from '../lib/money.js?v=8f76d20c62';
+import { won, comma } from '../lib/money.js?v=6c1a10e16f';
 
 /**
  * 퇴직금 = 1일 평균임금 × 30일 × (재직일수 ÷ 365)

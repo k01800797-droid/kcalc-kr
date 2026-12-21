@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="보유 수량과 추가 매수 조건을 넣으면 평균단가와 평가손익을 계산합니다. 원하는 평단가를 맞추려면 몇 주를 더 사야 하는지도 역산해 줍니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/stock-average.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=8f76d20c62">
+<link rel="stylesheet" href="../style.css?v=6c1a10e16f">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"주식 평단가·물타기 계산기","description":"보유 수량과 추가 매수 조건을 넣으면 평균단가와 평가손익을 계산합니다. 원하는 평단가를 맞추려면 몇 주를 더 사야 하는지도 역산해 줍니다.","url":"https://silsoocalc.com/stock-average/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"주식 평단가·물타기 계산기","item":"https://silsoocalc.com/stock-average/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"물타기하면 손실이 줄어드나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 평균단가는 내려가지만 총 손실 금액은 그대로이거나 늘어납니다. 100주를 만원에 사서 8천원이 됐다면 손실은 20만원인데, 100주를 더 사도 손실은 여전히 20만원입니다(추가분은 매수가와 현재가가 같으니 손익 0). 다만 주가가 회복될 때 원금 회복 지점이 낮아집니다."}},{"@type":"Question","name":"평단가를 현재가보다 낮게 만들 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"불가능합니다. 평균은 항상 구성 요소들 사이에 있으므로, 현재가로 아무리 많이 사도 평단은 현재가에 가까워질 뿐 그 아래로 내려가지 않습니다."}},{"@type":"Question","name":"목표 평단가를 넣으면 무엇을 계산해 주나요?","acceptedAnswer":{"@type":"Answer","text":"목표 평단가를 만들기 위해 현재가에 몇 주를 더 사야 하는지 역산해 줍니다. 목표 평단이 현재가보다 낮으면 달성 불가로 표시되고, 추가 매수 금액도 함께 확인할 수 있습니다."}},{"@type":"Question","name":"물타기로 보유 수량이 늘면 손실 위험은 어떻게 되나요?","acceptedAnswer":{"@type":"Answer","text":"평단은 낮아지지만 보유 수량이 늘어 주가가 더 하락할 때 평가손실이 커집니다. 한 종목 비중이 전체 자산에서 얼마나 되는지 함께 확인하세요."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -171,7 +171,7 @@
   <div class="wrap">
     <div><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</div>
     <div class="row">
-      <span>2026년 기준 · 최종 확인 2026-12-20</span>
+      <span>2026년 기준 · 최종 확인 2026-12-21</span>
       <a href="../about/">계산 근거와 한계</a>
       <a href="../editorial/">운영·편집 원칙</a>
       <a href="../updates/">업데이트 내역</a>
@@ -184,6 +184,6 @@
     <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../license/">라이선스와 출처</a></span></div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=8f76d20c62"></script>
+<script type="module" src="../js/app.js?v=6c1a10e16f"></script>
 </body>
 </html>

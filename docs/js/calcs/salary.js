@@ -7,10 +7,10 @@ import {
   STANDARD_TAX_CREDIT,
   LOCAL_INCOME_TAX_RATE,
   CHILD_TAX_CREDIT,
-} from '../data/rates.js?v=8f76d20c62';
-import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=8f76d20c62';
-import { employeePremiums } from './four-insurance.js?v=8f76d20c62';
-import { won, comma } from '../lib/money.js?v=8f76d20c62';
+} from '../data/rates.js?v=6c1a10e16f';
+import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=6c1a10e16f';
+import { employeePremiums } from './four-insurance.js?v=6c1a10e16f';
+import { won, comma } from '../lib/money.js?v=6c1a10e16f';
 
 /**
  * 연봉에서 실수령액을 계산한다.
