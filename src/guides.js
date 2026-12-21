@@ -11,6 +11,7 @@
 import { comma, won as truncate } from './lib/money.js';
 import { SITE } from './site.js';
 import { computeSalary } from './calcs/salary.js';
+import { computeBonus } from './calcs/bonus.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
@@ -5686,6 +5687,395 @@ ${carPrepayCcTable()}
 `,
 };
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * 성과급·상여금 가이드 (2026-12-21)
+ *
+ * 표 숫자는 모두 계산기와 같은 computeBonus를 직접 호출해 뽑는다.
+ * 2027년 4대보험 증가분만 4대보험 가이드의 premiums2027 헬퍼로 다시 계산한다.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const BONUS_BASE_SALARIES = [
+  40_000_000, 50_000_000, 60_000_000, 70_000_000, 80_000_000,
+  90_000_000, 100_000_000, 120_000_000, 150_000_000,
+];
+const BONUS_AMOUNTS = [5_000_000, 10_000_000, 20_000_000, 30_000_000, 50_000_000];
+const bonusInsurance = (r) => r.pensionDelta + r.healthDelta + r.employmentDelta;
+const bonusAt = (baseSalary, bonusAmount) => computeBonus({ baseSalary, bonusAmount });
+
+const BONUS_BRACKET_LABELS = [
+  '1,400만원 이하',
+  '1,400만원 초과 ~ 5,000만원',
+  '5,000만원 초과 ~ 8,800만원',
+  '8,800만원 초과 ~ 1억 5,000만원',
+  '1억 5,000만원 초과 ~ 3억원',
+  '3억원 초과 ~ 5억원',
+  '5억원 초과 ~ 10억원',
+  '10억원 초과',
+];
+
+/** 기본세율 8구간 — 지방소득세 10%를 더한 부담률까지 보여준다. */
+function bonusBracketTable() {
+  const rows = INCOME_TAX_BRACKETS.map((b, i) => {
+    return `<tr><td>${BONUS_BRACKET_LABELS[i]}</td><td class="val">${pct(b.rate, 0)}</td><td class="val">${num(b.progressiveDeduction)}</td><td class="val">${pct(b.rate * (1 + LOCAL_INCOME_TAX_RATE), 1)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>과세표준</th><th>소득세율</th><th>누진공제</th><th>지방소득세 포함</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 소득세법 제55조(2026년 귀속). 세율은 구간을 넘은 부분에만 높게 붙고, 성과급은 이미 쌓인 소득 <strong>다음</strong> 구간에 얹힙니다.</p>`;
+}
+
+/** 연봉별 성과급 1,000만원 실수령액 — 계산기의 기본 가정(비과세 월 20만·부양가족 1명)과 같다. */
+function bonusBaseTable() {
+  const rows = BONUS_BASE_SALARIES.map((base) => {
+    const r = bonusAt(base, 10_000_000);
+    return `<tr${base === 60_000_000 ? ' class="hl"' : ''}><td class="val">${manwon(base)}</td><td class="val">${num(bonusInsurance(r))}</td><td class="val">${num(r.taxDelta)}</td><td class="val">${num(r.bonusNet)}</td><td class="val">${pct(r.bonusEffectiveRate)}</td><td class="val">${pct(r.baseEffectiveRate)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연봉(성과급 제외)</th><th>4대보험 증가분</th><th>소득세+지방소득세</th><th>성과급 실수령액</th><th>성과급 공제율</th><th>성과급 없을 때 공제율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 세전 성과급 1,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다. &lsquo;성과급 없을 때 공제율&rsquo;은 4대보험·소득세·지방소득세를 합쳐 연봉에서 빠지는 비율입니다. <a href="${UP}bonus/">성과급 계산기</a>에 같은 값을 넣으면 같은 숫자가 나옵니다.</p>`;
+}
+
+/** 성과급 3,000만원 계산 순서 — 성과급 없을 때와 있을 때를 나란히 둔다. */
+function bonusStepsTable() {
+  const r = bonusAt(60_000_000, 30_000_000);
+  const a = r.without;
+  const b = r.withBonus;
+  const lines = [
+    ['총급여 (비과세 제외)', a.grossForTax, b.grossForTax],
+    ['근로소득공제', -a.earnedDeduction, -b.earnedDeduction],
+    ['기본공제', -a.personalDeduction, -b.personalDeduction],
+    ['4대보험료 공제', -(a.annualPension + a.insuranceDeduction), -(b.annualPension + b.insuranceDeduction)],
+    ['과세표준', a.taxBase, b.taxBase],
+    ['산출세액', a.computedTax, b.computedTax],
+    ['근로소득세액공제', -a.taxCredit, -b.taxCredit],
+    ['결정세액 (소득세)', a.annualIncomeTax, b.annualIncomeTax],
+    ['지방소득세', a.annualLocalTax, b.annualLocalTax],
+    ['연 실수령액', a.annualNet, b.annualNet],
+  ];
+  const cell = (v) => (v < 0 ? `−${num(Math.abs(v))}` : num(v));
+  const hl = new Set(['과세표준', '결정세액 (소득세)', '연 실수령액']);
+  const rows = lines
+    .map(([label, before, after]) => `<tr${hl.has(label) ? ' class="hl"' : ''}><td>${label}</td><td class="val">${cell(before)}</td><td class="val">${cell(after)}</td><td class="val">${cell(after - before)}</td></tr>`)
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>성과급 없을 때</th><th>성과급 3,000만원 포함</th><th>차이(포함 − 없음)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다. 연 실수령액 차이 ${num(r.bonusNet)}원이 세전 성과급 ${num(r.bonusAmount)}원에서 실제로 남는 몫입니다.</p>`;
+}
+
+/** 성과급 3,000만원에서 빠지는 금액의 구성. */
+function bonusSplitTable() {
+  const r = bonusAt(60_000_000, 30_000_000);
+  const amount = r.bonusAmount;
+  const rows = [
+    ['국민연금', r.pensionDelta, '보수월액 480 → 730만원, 4.75%×12, 상한 적용'],
+    ['건강보험 + 장기요양', r.healthDelta, '보수월액 증가분 × 4.07%'],
+    ['고용보험', r.employmentDelta, '보수월액 증가분 × 0.9%'],
+    ['소득세 + 지방소득세', r.taxDelta, `산출세액 +${num(r.withBonus.computedTax - r.without.computedTax)}, 세액공제 ${num(r.without.taxCredit)}→${num(r.withBonus.taxCredit)}`],
+  ];
+  const body = rows
+    .map(([label, v, note]) => `<tr><td>${label}</td><td class="val">${num(v)}</td><td class="val">${pct(v / amount)}</td><td class="note">${note}</td></tr>`)
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공제 항목</th><th>성과급 때문에 늘어난 금액</th><th>성과급 대비</th><th>계산 근거</th></tr></thead>
+  <tbody>
+${body}
+    <tr class="hl"><td><strong>공제 합계</strong></td><td class="val"><strong>${num(r.bonusDeduction)}</strong></td><td class="val"><strong>${pct(r.bonusEffectiveRate)}</strong></td><td class="note">성과급 실수령액 ${num(r.bonusNet)}원</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원·성과급 3,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다.</p>`;
+}
+
+/** 연봉 6,000만원 기준 성과급 금액별 구성. */
+function bonusAmountTable() {
+  const rows = BONUS_AMOUNTS.map((amount) => {
+    const r = bonusAt(60_000_000, amount);
+    return `<tr${amount === 30_000_000 ? ' class="hl"' : ''}><td class="val">${manwon(amount)}</td><td class="val">${num(r.pensionDelta)}</td><td class="val">${num(r.healthDelta)}</td><td class="val">${num(r.taxDelta)}</td><td class="val">${num(r.bonusNet)}</td><td class="val">${pct(r.bonusEffectiveRate)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세전 성과급</th><th>국민연금</th><th>건강+장기요양</th><th>소득세+지방세</th><th>실수령액</th><th>공제율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다(고용보험은 세전 성과급의 0.9%로 따로 표시하지 않았습니다). 3,000만원과 5,000만원의 국민연금이 ${num(bonusAt(60_000_000, 30_000_000).pensionDelta)}원으로 같은 것은 기준소득월액 상한에 이미 걸렸기 때문입니다.</p>`;
+}
+
+/** 지급 기준(연봉 대비 / 월 기본급 대비)에 따른 차이. */
+function bonusRateModeTable() {
+  const cases = [
+    { basis: '연봉 대비 (OPI·PS 방식)', rate: 10, opts: { baseSalary: 60_000_000, mode: 'rate', bonusRate: 10 } },
+    { basis: '연봉 대비 (OPI·PS 방식)', rate: 20, opts: { baseSalary: 60_000_000, mode: 'rate', bonusRate: 20 } },
+    { basis: '연봉 대비 (OPI·PS 방식)', rate: 30, opts: { baseSalary: 60_000_000, mode: 'rate', bonusRate: 30 } },
+    { basis: '연봉 대비 (OPI·PS 방식)', rate: 50, opts: { baseSalary: 60_000_000, mode: 'rate', bonusRate: 50 } },
+    { basis: '월 기본급 대비 (TAI·PI 방식)', rate: 50, opts: { baseSalary: 60_000_000, mode: 'monthlyBase', monthlyBase: 3_500_000, bonusRate: 50 } },
+    { basis: '월 기본급 대비 (TAI·PI 방식)', rate: 100, opts: { baseSalary: 60_000_000, mode: 'monthlyBase', monthlyBase: 3_500_000, bonusRate: 100 } },
+  ];
+  const rows = cases
+    .map(({ basis, rate, opts }) => {
+      const r = computeBonus(opts);
+      return `<tr${opts.mode === 'monthlyBase' ? ' class="hl"' : ''}><td>${basis}</td><td class="val">${rate}%</td><td class="val">${num(r.bonusAmount)}</td><td class="val">${num(r.bonusNet)}</td><td class="val">${pct(r.bonusEffectiveRate)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>지급 기준</th><th>지급률</th><th>세전 성과급</th><th>실수령액</th><th>공제율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 기본급 350만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다.</p>`;
+}
+
+/** 근로소득세액공제 한도 — 경계에서 공제율이 튀는 이유. */
+function bonusCreditLimitTable() {
+  const rows = [
+    ['3,300만원 이하', '740,000원 고정', '740,000원'],
+    ['3,300만원 초과 ~ 7,000만원 이하', '740,000원 − (총급여 − 3,300만원) × 0.8%', '660,000원'],
+    ['7,000만원 초과 ~ 1억 2,000만원 이하', '660,000원 − (총급여 − 7,000만원) × 50%', '500,000원'],
+    ['1억 2,000만원 초과', '500,000원 − (총급여 − 1억 2,000만원) × 50%', '200,000원'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>총급여</th><th>근로소득세액공제 한도</th><th>아래 한도</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr${r[0].startsWith('7,000만원') || r[0].startsWith('1억 2,000만원 초과') ? ' class="hl"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td class="val">${r[2]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 제59조 제2항. 총급여는 비과세 소득을 뺀 금액입니다.</p>`;
+}
+
+/** 2027년 4대보험 증가분 — premiums2027(4대보험 가이드 헬퍼)로 다시 계산한다. */
+function bonusInsurance2027() {
+  const r = bonusAt(60_000_000, 30_000_000);
+  const before = premiums2027(r.without.taxableMonthly);
+  const after = premiums2027(r.withBonus.taxableMonthly);
+  const ins2026 = bonusInsurance(r);
+  const ins2027 = (after.total - before.total) * 12;
+  return { ins2026, ins2027, diff: ins2027 - ins2026, r };
+}
+
+function bonusRate2027Table() {
+  const rows = [
+    ['국민연금', '4.75% (총 9.5%)', '5.0% (총 10%)', '확정 — 국민연금법 부칙'],
+    ['건강보험', '3.595% (총 7.19%)', '3.595% (동결)', '확정 — 건강보험정책심의위원회'],
+    ['장기요양', '건강보험료의 13.14%', '건강보험료의 13.90%', '의결 — 시행령 공포 전'],
+    ['고용보험', '0.9% (총 1.8%)', '0.9% (현행 유지)', '미확정 — 2.0% 개정안 공포 전'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>보험</th><th>2026년 근로자 몫</th><th>2027년 근로자 몫</th><th>상태(2026-12-21)</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="val">${r[2]}</td><td class="note">${r[3]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">2027년 6월 30일까지는 기준소득월액 상·하한(41만~659만원)이 2026년 값 그대로 적용되고, 2027년 7월 이후 상한은 아직 고시되지 않았습니다.</p>`;
+}
+
+const bonusGuide = {
+  slug: 'bonus-take-home-pay-tax-2026',
+  category: '급여·노동',
+  h1: '성과급·상여금 세금과 실수령액 2026',
+  title: '성과급 실수령액 2026 — 상여금 세금·원천징수·연말정산·4대보험 정리',
+  description: `성과급과 상여금은 그해 근로소득에 합산되어 이미 쌓인 소득 위에 얹히므로 평소보다 높은 한계세율을 맞습니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율 27.8%, 실수령 2,165만 2,860원입니다. 연봉·금액별 실수령 표, 4대보험·소득세 구성, 총급여 7,000만원·1억 2,000만원에서 근로소득세액공제 한도가 줄어드는 경계, 받는 달에 많이 떼이는 원천징수 구조, 12월·1월 지급의 귀속연도, 4대보험 반영 시점과 퇴직금 3/12까지 계산기와 같은 코드로 정리했습니다.`,
+  summary:
+    '성과급 3,000만원이면 실수령 2,165만원, 공제율 27.8%. 연봉·금액별 실수령 표와 7,000만원 경계를 계산기와 같은 코드로 정리했습니다.',
+  // 급여·세금 안내 글이라 기준일과 확인처를 밝히는 문구를 쓴다.
+  disclaimer:
+    '이 글의 세율·요율·한도는 2026년 12월 21일 현재 시행 중인 소득세법·지방세법·사회보험 법령 기준이며 2026-12-21에 확인했습니다. 2027년 요율은 국민연금(10%)·건강보험(7.19% 동결)처럼 확정된 값과 장기요양(13.90%, 시행령 공포 전)·고용보험(2.0% 개정안, 공포 전)처럼 확정되지 않은 값을 구분해 적었습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 회사의 상여 지급 규정과 개인의 공제 항목에 따라 실제 세액은 달라지므로 원천징수영수증·급여명세서와 국세청 홈택스로 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '성과급 실수령액',
+    '성과급 세금',
+    '상여금 세금',
+    '성과급 계산기',
+    '성과급 원천징수',
+    '성과급 공제율',
+    '성과급 귀속연도',
+    '상여금 실수령액',
+  ],
+  relatedGuides: [
+    'four-insurance-rates-2026-2027',
+    'severance-retirement-tax-irp-2026',
+    'salary-take-home-pay-2026',
+  ],
+  related: ['bonus', 'salary', 'year-end', 'severance'],
+  faq: [
+    {
+      q: '성과급 3,000만원을 받으면 실제로 얼마가 들어오나요?',
+      a: `기본 연봉에 따라 다릅니다. 연봉 6,000만원(월 비과세 20만원, 부양가족 본인 1명)이면 세전 3,000만원 중 <b>${won(bonusAt(60_000_000, 30_000_000).bonusNet)}</b>이 남고 ${won(bonusAt(60_000_000, 30_000_000).bonusDeduction)}이 빠집니다(공제율 ${pct(bonusAt(60_000_000, 30_000_000).bonusEffectiveRate)}). 같은 사람이 성과급 없이 연봉에서 4대보험·소득세로 내는 비율은 ${pct(bonusAt(60_000_000, 30_000_000).baseEffectiveRate)}입니다.`,
+    },
+    {
+      q: '성과급에서 유독 많이 떼이는 이유가 뭔가요?',
+      a: `소득세는 누진세라 소득이 쌓일수록 높은 세율 구간에 들어갑니다. 연봉 6,000만원이면 과세표준이 3,787만원으로 15% 구간인데, 성과급 3,000만원이 더해지면 6,386만원으로 올라 24% 구간까지 차지합니다. 여기에 근로소득공제가 총급여 4,500만~1억원 구간에서 5%, 1억원 초과에서 2%만 늘고, 근로소득세액공제 한도는 총급여 7,000만원과 1억 2,000만원을 넘으면 줄어듭니다.`,
+    },
+    {
+      q: '삼성전자 OPI·SK하이닉스 PS는 연봉의 몇 %인가요?',
+      a: '매년 사업부 실적에 따라 달라집니다. 삼성전자 OPI와 SK하이닉스 PS는 연봉 대비 최대 50%, 삼성전자 TAI와 SK하이닉스 PI는 월 기본급 대비 최대 100%가 상한으로 알려져 있지만 실제 지급률은 회사가 그해 발표합니다. 계산기는 지급률을 가정하지 않고 발표된 비율을 직접 입력받습니다. <a href="../../bonus/samsung/">삼성전자</a> · <a href="../../bonus/sk-hynix/">SK하이닉스</a> · <a href="../../bonus/hyundai/">현대자동차</a> · <a href="../../bonus/lg/">LG전자</a> 전용 페이지도 있습니다.',
+    },
+    {
+      q: '성과급을 12월에 받으면 2026년, 1월에 받으면 2027년 소득인가요?',
+      a: '지급일만으로 정해지지 않습니다. 급여·정기상여는 근로를 제공한 날, 잉여금처분 상여는 처분결의일이 기준이고(소득세법 시행령 제49조), 성과급은 국세청 소득세 집행기준 24-49-2에 따라 계량적 요소가 확정되는 날 또는 개인별 지급액이 확정되는 해의 소득입니다(서면-2024-원천-1880, 적부-국세청-2025-0181). 2026년에 금액이 확정됐다면 2027년 1월에 받아도 2026년 귀속입니다. 원천징수영수증의 귀속연도로 확인하세요.',
+    },
+    {
+      q: '성과급에도 국민연금·건강보험료가 붙나요?',
+      a: `붙습니다. 비과세가 아닌 상여금·성과급은 4대보험 보수총액에 포함됩니다. 다만 받은 달 명세서에서 바로 크게 늘지는 않습니다. 건강보험은 다음 해 3월 보수총액 신고로 정산해 4월분부터 반영하고, 국민연금은 다음 해 7월 기준소득월액을 다시 정할 때 반영됩니다. 국민연금은 기준소득월액 상한 ${won(NATIONAL_PENSION.ceiling)}이 있어 연봉 ${eokwon((NATIONAL_PENSION.ceiling + 200_000) * 12)}(월 비과세 20만원 기준)을 넘으면 성과급을 받아도 늘지 않습니다.`,
+    },
+    {
+      q: '성과급도 퇴직금에 들어가나요?',
+      a: `지급 조건이 정해져 있거나 관례로 계속 지급해 온 상여금은 임금으로 보아 퇴직 전 12개월 상여금 전액의 3/12을 평균임금에 넣습니다(고용노동부 예규 제96호). 지급 여부·금액을 그때그때 정하는 재량 성과급은 임금성이 인정되지 않으면 빠집니다. 퇴직 전 3개월 임금 1,500만원(91일)·재직 5년 기준으로 퇴직금이 ${won(computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 0 }).severancePay)}에서 연 상여금 3,000만원을 받으면 ${won(computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 30_000_000 }).severancePay)}으로 늘어납니다.`,
+    },
+    {
+      q: '2027년에 받는 성과급은 세금이 더 늘어나나요?',
+      a: `소득세율(6~45%)은 그대로입니다. 4대보험 요율이 국민연금 9.5→10%, 장기요양 13.14→13.90%로 오르고 건강보험 7.19%는 동결입니다. 연봉 6,000만원·성과급 3,000만원이면 4대보험 증가분이 ${won(bonusInsurance2027().ins2026)}에서 ${won(bonusInsurance2027().ins2027)}으로 ${won(bonusInsurance2027().diff)} 늘어 실수령은 약 ${won(Math.round(bonusInsurance2027().diff * 0.736))} 줄어드는 셈입니다. 2026년 12월 2일 통과한 세법 개정은 2027년 1월 1일 시행이라 2026년 귀속 연말정산에는 종전 규정이 적용됩니다.`,
+    },
+  ],
+  body: () => `
+<p class="lead">연봉 6,000만원인 직장인이 성과급 3,000만원을 받으면 통장에 들어오는 돈은 <strong>${won(bonusAt(60_000_000, 30_000_000).bonusNet)}</strong>입니다. ${won(bonusAt(60_000_000, 30_000_000).bonusDeduction)}(${pct(bonusAt(60_000_000, 30_000_000).bonusEffectiveRate)})이 빠지는데, 같은 사람이 성과급 없이 연봉에서 4대보험·소득세로 내는 비율은 ${pct(bonusAt(60_000_000, 30_000_000).baseEffectiveRate)}입니다. 성과급은 따로 세금을 매기지 않고 그해 근로소득 <strong>위에 얹혀</strong> 높은 세율 구간부터 맞기 때문입니다. 2026년 12월 21일 현재 시행 중인 소득세법·사회보험 법령을 기준으로, 실수령액 계산부터 원천징수·귀속연도·퇴직금 반영까지 <a href="${UP}bonus/">성과급 계산기</a>와 같은 코드로 계산해 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#why">성과급 세금, 왜 평소보다 많이 떼나</a></li>
+    <li><a href="#steps">성과급 3,000만원, 실수령까지 계산 순서</a></li>
+    <li><a href="#split">떼이는 금액의 구성 — 국민연금은 상한에서 멈춘다</a></li>
+    <li><a href="#rate">연봉 대비 50%와 월 기본급 대비 100%는 다르다</a></li>
+    <li><a href="#cliff">공제율이 튀는 경계 — 총급여 7,000만원·1억 2,000만원</a></li>
+    <li><a href="#withholding">받는 달에 유독 많이 떼이는 이유 — 원천징수 구조</a></li>
+    <li><a href="#attribution">12월 지급이면 2026년? — 귀속연도는 확정일</a></li>
+    <li><a href="#insurance">4대보험은 나중에 반영된다 — 국민연금은 다음 해 7월</a></li>
+    <li><a href="#severance">성과급은 퇴직금도 늘린다 — 상여금 3/12</a></li>
+    <li><a href="#checklist">성과급 받는 해 연말정산 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="why">1. 성과급 세금, 왜 평소보다 많이 떼나</h2>
+<p>성과급·상여금·인센티브·경영성과급은 이름이 달라도 회사가 근로의 대가로 주는 돈이면 모두 <strong>근로소득</strong>입니다(소득세법 제20조 제1항). 성과급만 따로 매기는 세율은 없습니다. 그해 월급과 합쳐 총급여를 만들고 연말정산에서 한 번에 세금을 매깁니다. 소득세는 구간을 넘은 부분에만 높은 세율이 붙는 초과누진세라, 성과급이 얹히는 곳은 이미 쌓인 소득 <strong>다음</strong> 구간입니다.</p>
+${bonusBracketTable()}
+<p>연봉 6,000만원에 성과급 3,000만원을 더하면 과세표준이 ${num(bonusAt(60_000_000, 30_000_000).without.taxBase)}원에서 ${num(bonusAt(60_000_000, 30_000_000).withBonus.taxBase)}원으로 ${num(bonusAt(60_000_000, 30_000_000).withBonus.taxBase - bonusAt(60_000_000, 30_000_000).without.taxBase)}원 늘어납니다. 세전 성과급의 ${pct((bonusAt(60_000_000, 30_000_000).withBonus.taxBase - bonusAt(60_000_000, 30_000_000).without.taxBase) / 30_000_000)}가 그대로 과세표준에 더해진 셈입니다. 근로소득공제가 4,500만~1억원 구간에서는 5%, 1억원을 넘으면 2%만 늘기 때문입니다. 성과급 실수령액은 &lsquo;받았을 때 연 실수령액&rsquo;에서 &lsquo;받지 않았을 때 연 실수령액&rsquo;을 뺀 값으로, 연봉 6,000만원이면 ${num(bonusAt(60_000_000, 30_000_000).without.annualNet)}원이 ${num(bonusAt(60_000_000, 30_000_000).withBonus.annualNet)}원이 되어 차이 ${num(bonusAt(60_000_000, 30_000_000).bonusNet)}원이 남습니다.</p>
+${bonusBaseTable()}
+<p>성과급 1,000만원의 공제율은 연봉 ${manwon(40_000_000)}에서 ${pct(bonusAt(40_000_000, 10_000_000).bonusEffectiveRate)}, ${manwon(60_000_000)}에서 ${pct(bonusAt(60_000_000, 10_000_000).bonusEffectiveRate)}, ${manwon(120_000_000)}에서 ${pct(bonusAt(120_000_000, 10_000_000).bonusEffectiveRate)}까지 올라갑니다. 표에서 ${manwon(70_000_000)}과 ${manwon(120_000_000)} 줄이 이웃 줄보다 높은 것은 세율 구간뿐 아니라 근로소득세액공제 한도가 줄어드는 <a href="#cliff">경계</a>에 걸렸기 때문입니다.</p>
+
+<h2 id="steps">2. 성과급 3,000만원, 실수령까지 계산 순서</h2>
+<p>연봉 6,000만원인 사람이 성과급 3,000만원을 받을 때의 계산을 처음부터 끝까지 따라가 보겠습니다.</p>
+${bonusStepsTable()}
+<p>세금만 보면 산출세액이 ${num(bonusAt(60_000_000, 30_000_000).without.computedTax)}원에서 ${num(bonusAt(60_000_000, 30_000_000).withBonus.computedTax)}원으로 ${num(bonusAt(60_000_000, 30_000_000).withBonus.computedTax - bonusAt(60_000_000, 30_000_000).without.computedTax)}원 늘고, 근로소득세액공제는 ${num(bonusAt(60_000_000, 30_000_000).without.taxCredit)}원에서 ${num(bonusAt(60_000_000, 30_000_000).withBonus.taxCredit)}원으로 줄어듭니다. 소득세 증가분 ${num(bonusAt(60_000_000, 30_000_000).withBonus.annualIncomeTax - bonusAt(60_000_000, 30_000_000).without.annualIncomeTax)}원에 지방소득세 10%를 더하면 세금은 ${num(bonusAt(60_000_000, 30_000_000).taxDelta)}원 늘고, 4대보험 증가분 ${num(bonusInsurance(bonusAt(60_000_000, 30_000_000)))}원을 더한 ${num(bonusAt(60_000_000, 30_000_000).bonusDeduction)}원이 성과급에서 빠집니다.</p>
+<div class="callout">
+  <strong>계산기의 가정</strong>
+  <p>숫자는 <a href="${UP}bonus/">성과급 계산기</a>와 같은 코드로 계산했고, 월 비과세액 20만원(식대)과 부양가족 본인 1명, 표준세액공제 13만원만 반영합니다. 자녀세액공제, 연금계좌·의료비·기부금·월세·신용카드 같은 특별세액공제는 개인마다 달라 넣지 않았습니다. 이 공제들을 받으면 결정세액이 줄어 실제 공제율은 표보다 낮아집니다.</p>
+</div>
+
+<h2 id="split">3. 떼이는 금액의 구성 — 국민연금은 상한에서 멈춘다</h2>
+${bonusSplitTable()}
+<p>눈여겨볼 것은 <strong>국민연금</strong>입니다. 성과급이 없을 때 보수월액 480만원이던 것이 730만원으로 늘지만, 기준소득월액 상한이 ${won(NATIONAL_PENSION.ceiling)}이라 보험료는 313,025원에서 멈춥니다. 상한이 없었다면 ${num((7_300_000 - 4_800_000) * NATIONAL_PENSION.employeeRate * 12)}원 늘었을 국민연금 증가분이 ${num(bonusAt(60_000_000, 30_000_000).pensionDelta)}원으로 줄어든 것입니다. 월 비과세 20만원을 뺀 보수월액이 ${manwon(NATIONAL_PENSION.ceiling)}을 넘는, 즉 연봉 ${eokwon((NATIONAL_PENSION.ceiling + 200_000) * 12)}을 넘는 사람은 성과급을 받아도 국민연금이 1원도 더 늘지 않습니다.</p>
+<p>건강보험은 상한이 훨씬 높아(월 보험료 상한 9,183,480원, 보수월액 1억 2,772만원) 보통 성과급을 받은 만큼 그대로 붙고, 장기요양보험료는 건강보험료의 13.14%를 곱해 함께 냅니다. 고용보험은 근로자 몫 0.9%입니다.</p>
+${bonusAmountTable()}
+<p>연봉 6,000만원 기준으로 성과급 500만원이면 공제율이 ${pct(bonusAt(60_000_000, 5_000_000).bonusEffectiveRate)}, 3,000만원이면 ${pct(bonusAt(60_000_000, 30_000_000).bonusEffectiveRate)}, 5,000만원이어도 ${pct(bonusAt(60_000_000, 50_000_000).bonusEffectiveRate)}입니다. 5,000만원은 3,000만원보다 1.7배 크지만 공제율 차이는 작습니다. 국민연금이 상한에서 멈추고 소득세율도 비슷한 구간 안에서 움직이기 때문입니다. 반대로 2,000만원에서 3,000만원으로 넘어갈 때는 과세표준이 24% 구간으로 올라가며 공제율이 ${pct(bonusAt(60_000_000, 20_000_000).bonusEffectiveRate)}에서 ${pct(bonusAt(60_000_000, 30_000_000).bonusEffectiveRate)}로 오릅니다.</p>
+
+<h2 id="rate">4. 연봉 대비 50%와 월 기본급 대비 100%는 전혀 다르다</h2>
+<p>삼성전자 OPI(초과이익성과급)와 SK하이닉스 PS(초과이익분배금)는 <strong>연봉 대비 최대 50%</strong>, 삼성전자 TAI(목표달성장려금)와 SK하이닉스 PI(생산성격려금)는 <strong>월 기본급 대비 최대 100%</strong>가 상한으로 알려져 있습니다. 현대자동차는 임금·단체협약에서 기본급 대비로 정하고, LG전자는 사업본부 실적에 따라 연봉 또는 기본급 기준으로 발표합니다. 상한은 제도 구조일 뿐 실제 지급률은 매년 회사가 발표하므로, 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</p>
+${bonusRateModeTable()}
+<p>연봉 6,000만원·월 기본급 350만원인 사람이 &lsquo;50%&rsquo;를 받으면 기준이 연봉이면 ${manwon(computeBonus({ baseSalary: 60_000_000, mode: 'rate', bonusRate: 50 }).bonusAmount)}, 월 기본급이면 ${manwon(computeBonus({ baseSalary: 60_000_000, mode: 'monthlyBase', monthlyBase: 3_500_000, bonusRate: 50 }).bonusAmount)}으로 같은 50%인데 17배 차이입니다. 기준이 미리 맞춰진 <a href="${UP}bonus/samsung/">삼성전자</a> · <a href="${UP}bonus/sk-hynix/">SK하이닉스</a> · <a href="${UP}bonus/hyundai/">현대자동차</a> · <a href="${UP}bonus/lg/">LG전자</a> 성과급 계산기에서 바로 확인할 수 있습니다.</p>
+
+<h2 id="cliff">5. 공제율이 튀는 경계 — 총급여 7,000만원·1억 2,000만원</h2>
+<p>성과급이 총급여를 조금만 올려도 세금이 갑자기 늘어나는 구간이 두 곳 있습니다. 근로소득세액공제(소득세법 제59조) 한도가 총급여에 따라 깎이는 지점입니다. 한도가 줄면 소득이 늘어난 만큼이 아니라 <strong>줄어든 한도까지</strong> 세금이 더 붙습니다.</p>
+${bonusCreditLimitTable()}
+<p>총급여 7,000만원을 넘으면 한도가 66만원에서 50만원까지 줄고 그 폭은 32만원에 불과합니다. 1억 2,000만원을 넘으면 50만원에서 20만원까지 줄고 폭은 60만원입니다. 비과세 식대 월 20만원·부양가족 본인 1명 기준으로 계산기로 재 보면, 총급여 7,000만원 → 7,032만원 구간의 한계부담률은 <strong>69.1%</strong>, 1억 2,000만원 → 1억 2,060만원 구간은 <strong>90.8%</strong>입니다.</p>
+<p>성과급 1,000만원을 받는 사람을 비교해 보면 이렇습니다. 연봉 ${manwon(62_400_000)}이면 총급여가 7,000만원이라 성과급 실수령액이 ${won(bonusAt(62_400_000, 10_000_000).bonusNet)}이지만, 연봉이 30만원 더 높은 ${manwon(62_700_000)}이면 ${won(bonusAt(62_700_000, 10_000_000).bonusNet)}으로 오히려 ${won(bonusAt(62_400_000, 10_000_000).bonusNet - bonusAt(62_700_000, 10_000_000).bonusNet)} 줄어듭니다. 연간 총 실수령액은 ${won(bonusAt(62_700_000, 10_000_000).withBonus.annualNet - bonusAt(62_400_000, 10_000_000).withBonus.annualNet)}만 늘어, 오른 연봉 30만원이 사실상 세금으로 다 나가는 셈입니다. 1억 2,000만원 경계에서는 연봉 ${manwon(112_400_000)}과 ${manwon(113_000_000)}의 성과급 실수령액 차이가 ${won(bonusAt(112_400_000, 10_000_000).bonusNet - bonusAt(113_000_000, 10_000_000).bonusNet)}에 이르고, 연간 총 실수령액은 ${won(bonusAt(113_000_000, 10_000_000).withBonus.annualNet - bonusAt(112_400_000, 10_000_000).withBonus.annualNet)}만 늘어납니다.</p>
+<p>금액과 지급 시기는 회사가 정하므로 개인이 조정하기 어렵습니다. 내 총급여가 이 경계에 걸쳐 있다면, 소득공제로 과세표준을 깎기보다 연금저축·IRP·기부금 같은 <strong>세액공제</strong>로 결정세액을 직접 줄이는 쪽이 경계와 상관없이 확실합니다.</p>
+
+<h2 id="withholding">6. 받는 달에 유독 많이 떼이는 이유 — 원천징수 구조</h2>
+<p>성과급을 받은 달 급여명세서에 소득세가 크게 찍히는 것은 회사가 근로소득 간이세액표로 미리 걷는 금액이기 때문입니다. 상여를 줄 때의 소득세는 소득세법 제136조 제1항이 정한 방식으로 계산합니다. ① <strong>지급대상기간이 있는 상여</strong>는 상여 금액을 지급대상기간의 월수로 나눈 금액을 그 기간의 월평균 급여에 더해 간이세액표 세액을 찾고, 그 세액에 월수를 곱한 뒤 그 기간에 이미 낸 세금을 뺍니다(제1호). 2026년 1년 실적에 대한 성과급을 12월에 받으면 12개월로 나눠 계산해 세금이 12개월에 걸쳐 완만하게 붙습니다. ② <strong>지급대상기간이 없는 상여</strong>는 그 해 1월 1일부터 지급일이 속하는 달까지를 지급대상기간으로 보고, 같은 해에 두 번째 상여를 받으면 직전 지급월의 다음 달부터 이번 지급월까지로 잡습니다(제2호). 1개월 미만의 끝수는 1개월로, 1년을 넘으면 1년으로 봅니다(제3호). 그래서 지급대상기간이 없는 성과급을 1월에 받으면 지급대상기간이 1개월뿐이라 그 달 소득세가 유독 크게 보입니다.</p>
+<p>지급대상기간의 마지막 달이 아닌 달에 지급되는 상여는 지급대상기간이 없는 상여로 봅니다(소득세법 시행령 제195조 제1항 제1호). 연간 성과급을 1월에 받는데 지급대상기간이 &lsquo;1~12월&rsquo;이면 1월은 마지막 달이 아니므로 없는 상여로 계산됩니다. 금액과 지급대상기간이 사전에 정해져 있으면 매월 급여에 나눠 합산해 원천징수할 수도 있습니다(소득세법 시행규칙 제91조 제3항). 어느 경우든 원천징수는 1년 세금을 미리 내는 것이고, 다음 해 2월분 급여를 줄 때 1년 총급여로 다시 계산해 정산합니다(소득세법 제137조). 받는 달에 적게 뗐다면 이듬해 2월 연말정산에서 추가 납부가 나올 수 있습니다.</p>
+
+<h2 id="attribution">7. 12월 지급이면 2026년? — 귀속연도는 지급일이 아니라 확정일</h2>
+<p>근로소득의 수입시기는 소득세법 시행령 제49조가 정합니다. 월급과 정기상여 같은 급여는 근로를 제공한 날, 잉여금처분에 의한 상여는 처분결의일, 법인세 신고·결정에 따른 인정상여는 해당 사업연도 중 근로를 제공한 날입니다. 성과급은 국세청 소득세 집행기준 24-49-2가 따로 기준을 둡니다. 매출액·영업이익률 같은 계량적 요소에 따라 지급하기로 한 성과급은 그 요소가 확정되는 날이 속하는 해, 영업실적과 인사고과를 함께 평가해 차등 지급하는 성과급은 <strong>개인별 지급액이 확정되는 해</strong>의 소득입니다(국세청 해석 서면-2024-원천-1880, 적부-국세청-2025-0181). 그래서 2026년 실적에 대한 성과급이 2027년 1월에 지급되더라도 2026년에 개인별 금액이 확정됐다면 2026년 귀속으로 2027년 2월 연말정산에서 정산되고, 2027년에 평가를 마쳐 금액이 정해지면 2027년 귀속이 됩니다.</p>
+<p>지급을 미뤄도 소득이 사라지지 않게 하는 규정도 있습니다(소득세법 제135조). 1~11월분 급여를 그해 12월 31일까지 주지 않으면 12월 31일에, 12월분 급여를 다음 해 2월 말일까지 주지 않으면 2월 말일에 지급한 것으로 봅니다. 잉여금처분 상여는 처분 결정일부터 3개월이 되는 날까지 주지 않으면 그 날에 지급한 것으로 보되, 11월 1일~12월 31일에 결정됐으면 다음 해 2월 말일을 기준으로 합니다.</p>
+<p>2026년 귀속 연말정산은 2027년 2월에 합니다. 2026년 12월 2일 국회를 통과한 세법 개정(2027년 1월 1일 시행, 공포 전)은 부칙에서 시행 전 과세기간에는 종전 규정을 적용하도록 했으므로, 2026년 귀속에는 부양가족 소득 요건(소득금액 100만원·총급여 500만원 이하), 월세 세액공제 월세 한도 1,000만원, 신용카드 대중교통 40% 공제 같은 종전 규정이 그대로 쓰입니다. 회사가 성과급을 어느 해로 처리했는지는 다음 해 3월 이후 홈택스의 근로소득 지급명세서·원천징수영수증 귀속연도로 확인하는 것이 가장 정확합니다.</p>
+
+<h2 id="insurance">8. 4대보험은 나중에 반영된다 — 국민연금은 다음 해 7월</h2>
+<p>비과세가 아닌 상여금·성과급은 4대보험의 보수총액에 포함됩니다. 다만 받은 달 명세서에서 4대보험이 함께 크게 늘지는 않습니다. <strong>건강보험</strong>은 전년도 보수총액을 매년 3월에 신고받아(2025년부터 국세청 간이지급명세서 연계) 보수월액을 다시 산정해 정산하고 4월분부터 반영합니다(국민건강보험법 시행령 제34조·제39조). 2026년 성과급은 2027년 3월 정산을 거쳐 2027년 4월 보험료부터 붙습니다. <strong>국민연금</strong>은 매년 7월 1일에 전년도 소득총액을 근무일수로 나눈 금액(×30)으로 기준소득월액을 다시 정해 다음 해 6월까지 적용합니다(국민연금법 시행령 제7조). 그래서 2026년 성과급은 2027년 7월 기준소득월액에 들어가 2028년 6월까지 보험료에 반영됩니다. <strong>고용보험</strong>은 보수총액 정산으로 반영해 왔고, 2026년분 정산 절차는 2027년 하위법령 개정에 따라 달라질 수 있습니다.</p>
+<div class="callout">
+  <strong>계산기와 실제 명세서가 다른 지점</strong>
+  <p>성과급 계산기는 성과급을 연봉에 더한 뒤 12개월에 고르게 나눠 4대보험과 소득세를 계산합니다. 실제로는 성과급을 받은 달에 소득세가 몰려 빠지고 4대보험은 위 시점에 정산·재산정되어 붙습니다. 1년 총액 기준 부담은 비슷하지만 어느 달에 얼마가 빠지는지는 반영 시점에 따라 달라집니다.</p>
+</div>
+<p>2027년에 성과급을 받는다면 요율도 달라집니다. 국민연금은 9.5%에서 10%로 오르고(2025년 4월 국민연금법 개정 부칙), 건강보험은 7.19%로 동결되며, 장기요양은 건강보험료의 13.14%에서 13.90%로 오릅니다(장기요양위원회 의결, 시행령 공포 전). 고용보험 2.0% 인상안은 공포 전이라 현행 1.8%로 두었습니다.</p>
+${bonusRate2027Table()}
+<p>연봉 6,000만원·성과급 3,000만원 기준으로 4대보험 증가분은 2026년 요율로 ${num(bonusInsurance2027().ins2026)}원, 2027년 요율이면 ${num(bonusInsurance2027().ins2027)}원으로 ${num(bonusInsurance2027().diff)}원 늘어납니다. 늘어난 보험료는 소득공제가 되어 세금이 약 ${num(Math.round(bonusInsurance2027().diff * 0.264))}원 줄지만, 성과급 실수령은 약 ${num(Math.round(bonusInsurance2027().diff * 0.736))}원 줄어드는 셈입니다.</p>
+
+<h2 id="severance">9. 성과급은 퇴직금도 늘린다 — 상여금 3/12</h2>
+<p>퇴직금은 퇴직 전 3개월 평균임금으로 계산합니다(근로기준법 제2조 제1항 제6호, 근로자퇴직급여 보장법 제8조). 1년을 단위로 계산되는 상여금은 퇴직 전 12개월 동안 받은 전액을 12개월로 나눈 뒤 3개월분(3/12)만 평균임금에 더합니다(고용노동부 예규 제96호). 단체협약·취업규칙·근로계약에 지급 조건이 정해져 있거나 관례로 계속 지급해 온 상여금은 지급 횟수와 상관없이 들어가고, 지급 여부와 금액을 그때그때 정하는 재량 성과급은 임금성이 인정되지 않으면 빠집니다. 퇴직 전 3개월 임금이 1,500만원(91일)이고 재직기간이 5년(1,825일)인 사람이 연간 상여금 3,000만원을 받았다면, 상여금이 없을 때 퇴직금은 ${won(computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 0 }).severancePay)}이고, 연 상여금 3,000만원의 3/12인 750만원이 평균임금에 더해지면 ${won(computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 30_000_000 }).severancePay)}으로 ${won(computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 30_000_000 }).severancePay - computeSeverance({ wageLast3Months: 15_000_000, daysInPeriod: 91, daysWorked: 1825, annualBonus: 0 }).severancePay)} 늘어납니다. <a href="${UP}severance/">퇴직금 계산기</a>에 연간 상여금을 넣어 확인해 보세요.</p>
+
+<h2 id="checklist">10. 성과급 받는 해 연말정산 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>총급여 7,000만원·1억 2,000만원 경계 확인</strong>
+    <p>성과급을 더한 총급여가 이 두 선을 넘으면 근로소득세액공제 한도가 줄어 세금이 갑자기 늘어납니다. 세액공제로 결정세액을 직접 줄이세요.</p>
+  </li>
+  <li>
+    <strong>연금저축·IRP는 12월 31일 전에 납입</strong>
+    <p>총급여 5,500만원을 넘으면 세액공제율이 15%에서 12%(지방소득세 포함 13.2%)로 내려가지만 납입한 해의 세액을 바로 깎습니다. 연금저축 600만원, 퇴직연금까지 합쳐 900만원이 한도입니다.</p>
+  </li>
+  <li>
+    <strong>월세 세액공제·주택청약 소득공제 자격</strong>
+    <p>월세 세액공제는 총급여 8,000만원 이하, 주택청약종합저축 소득공제는 총급여 7,000만원 이하가 요건입니다. 성과급으로 기준을 넘으면 그 해에는 받을 수 없습니다.</p>
+  </li>
+  <li>
+    <strong>신용카드 등 사용액은 총급여의 25%를 넘겨야</strong>
+    <p>2026년 귀속은 신용카드 15%, 체크카드·현금영수증 30%, 대중교통 40% 우대가 그대로입니다. 총급여가 커진 만큼 공제 시작선도 올라갑니다.</p>
+  </li>
+  <li>
+    <strong>부양가족 요건은 2026년 귀속 종전 기준</strong>
+    <p>2026년 귀속은 부양가족 소득금액 100만원 또는 총급여 500만원 이하 기준입니다. 300만원·750만원 완화는 2027년 귀속부터입니다.</p>
+  </li>
+  <li>
+    <strong>귀속연도와 상여금 3/12 확인</strong>
+    <p>성과급은 개인별 지급액이 확정된 해의 소득입니다. 원천징수영수증의 귀속연도·총급여와, 지급 의무 있는 상여금의 3/12이 퇴직금에 반영됐는지 확인하세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 성과급 실수령액 계산하기</strong>
+    <p>연봉과 성과급(금액·연봉 대비 %·월 기본급 대비 %)을 넣으면 4대보험·소득세 공제 내역과 실수령액을 단계별로 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}bonus/">성과급 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}bonus/">성과급 계산기</a>
+  <a href="${UP}salary/">연봉 실수령액 계산기</a>
+  <a href="${UP}year-end/">연말정산 환급금 계산기</a>
+  <a href="${UP}severance/">퇴직금 계산기</a>
+  <a href="${UP}four-insurance/">4대보험 계산기</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`,
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -5706,6 +6096,7 @@ export const GUIDES = [
   giftGuide,
   inheritanceGuide,
   carTaxGuide,
+  bonusGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
