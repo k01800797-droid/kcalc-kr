@@ -1,0 +1,285 @@
+<div class="kcalc">
+<style>
+.kcalc{font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all}
+.kcalc p.lead{font-size:16px;color:#333b47;margin:0 0 20px}
+.kcalc nav.toc{border:1px solid #e3e6ea;background:#fafbfc;border-radius:8px;padding:14px 18px;margin:22px 0;font-size:14px;line-height:1.9}
+.kcalc nav.toc a{color:#2f6feb;text-decoration:none}
+.kcalc h2{font-size:20px;line-height:1.45;margin:34px 0 12px;padding-bottom:8px;border-bottom:2px solid #eef1f5;color:#1d2430}
+.kcalc h3{font-size:17px;line-height:1.5;margin:24px 0 10px;color:#1d2430}
+.kcalc .steps-wrap{overflow-x:auto;margin:18px 0}
+.kcalc table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;margin:18px 0}
+.kcalc th{background:#f4f6f9;border:1px solid #e0e4e9;padding:9px 10px;font-weight:700;text-align:center;color:#2b3440}
+.kcalc td{border:1px solid #e0e4e9;padding:9px 10px;vertical-align:middle}
+.kcalc td.val{text-align:right;white-space:nowrap}
+.kcalc td.note{color:#5b6470;font-size:13px;line-height:1.6}
+.kcalc tr.hl{background:#eef4ff}
+.kcalc p.table-note{font-size:12px;color:#6b7480;line-height:1.7;margin:6px 0 20px}
+.kcalc .callout{background:#f5f8ff;border-left:4px solid #2f6feb;border-radius:4px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .notes{background:#f8f9fb;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .checklist{background:#fbfcfd;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px;line-height:1.9}
+.kcalc details{border:1px solid #e3e6ea;border-radius:8px;padding:12px 14px;margin:10px 0;background:#fff}
+.kcalc summary{font-weight:700;cursor:pointer;font-size:15px;color:#1d2430}
+.kcalc details .a{margin-top:10px;color:#3a4250;font-size:14px;line-height:1.8}
+.kcalc .related a{display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;border:1px solid #d8dee6;border-radius:18px;font-size:13px;color:#2f6feb;text-decoration:none;background:#fff}
+.kcalc .guide-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#f2f6ff;border:1px solid #d9e4fb;border-radius:10px;padding:16px 18px;margin:26px 0}
+.kcalc a.btn{display:inline-block;background:#2f6feb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.kcalc p.disclaimer{font-size:12px;color:#7a828c;line-height:1.8;margin:30px 0 0;padding-top:14px;border-top:1px solid #eceff3}
+.kcalc a{color:#2f6feb}
+.kcalc .topnote{font-size:13px;color:#6b7480;line-height:1.7;margin:0 0 18px}
+.kcalc .ogimg{text-align:center;margin:0 0 22px}
+.kcalc .ogimg img{max-width:100%;height:auto;border-radius:10px;border:1px solid #eceff3}
+.kcalc .footer-note{font-size:13px;color:#6b7480;line-height:1.8;margin:22px 0 0}
+</style>
+<p class="topnote">이 글은 <a href="https://silsoocalc.com/guides/bonus-take-home-pay-tax-2026/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>를 티스토리에 옮긴 것입니다. 숫자는 2026-12-21 기준 제도이고, <a href="https://silsoocalc.com/" target="_blank" rel="noopener">실속계산기</a>에서 내 조건으로 직접 바꿔 볼 수 있습니다.</p>
+<p class="ogimg"><img src="https://silsoocalc.com/og/bonus-take-home-pay-tax-2026.png" alt="성과급·상여금 세금과 실수령액 2026"></p>
+<p class="lead">연봉 6,000만원인 직장인이 성과급 3,000만원을 받으면 통장에 들어오는 돈은 <strong>21,652,860원</strong>입니다. 8,347,140원(27.8%)이 빠지는데, 같은 사람이 성과급 없이 연봉에서 4대보험·소득세로 내는 비율은 16.0%입니다. 성과급은 따로 세금을 매기지 않고 그해 근로소득 <strong>위에 얹혀</strong> 높은 세율 구간부터 맞기 때문입니다. 2026년 12월 21일 현재 시행 중인 소득세법·사회보험 법령을 기준으로, 실수령액 계산부터 원천징수·귀속연도·퇴직금 반영까지 <a href="https://silsoocalc.com/bonus/">성과급 계산기</a>와 같은 코드로 계산해 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#why">성과급 세금, 왜 평소보다 많이 떼나</a></li>
+    <li><a href="#steps">성과급 3,000만원, 실수령까지 계산 순서</a></li>
+    <li><a href="#split">떼이는 금액의 구성 — 국민연금은 상한에서 멈춘다</a></li>
+    <li><a href="#rate">연봉 대비 50%와 월 기본급 대비 100%는 다르다</a></li>
+    <li><a href="#cliff">공제율이 튀는 경계 — 총급여 7,000만원·1억 2,000만원</a></li>
+    <li><a href="#withholding">받는 달에 유독 많이 떼이는 이유 — 원천징수 구조</a></li>
+    <li><a href="#attribution">12월 지급이면 2026년? — 귀속연도는 확정일</a></li>
+    <li><a href="#insurance">4대보험은 나중에 반영된다 — 국민연금은 다음 해 7월</a></li>
+    <li><a href="#severance">성과급은 퇴직금도 늘린다 — 상여금 3/12</a></li>
+    <li><a href="#checklist">성과급 받는 해 연말정산 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="why">1. 성과급 세금, 왜 평소보다 많이 떼나</h2>
+<p>성과급·상여금·인센티브·경영성과급은 이름이 달라도 회사가 근로의 대가로 주는 돈이면 모두 <strong>근로소득</strong>입니다(소득세법 제20조 제1항). 성과급만 따로 매기는 세율은 없습니다. 그해 월급과 합쳐 총급여를 만들고 연말정산에서 한 번에 세금을 매깁니다. 소득세는 구간을 넘은 부분에만 높은 세율이 붙는 초과누진세라, 성과급이 얹히는 곳은 이미 쌓인 소득 <strong>다음</strong> 구간입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>과세표준</th><th>소득세율</th><th>누진공제</th><th>지방소득세 포함</th></tr></thead>
+  <tbody>
+<tr><td>1,400만원 이하</td><td class="val">6%</td><td class="val">0</td><td class="val">6.6%</td></tr>
+<tr><td>1,400만원 초과 ~ 5,000만원</td><td class="val">15%</td><td class="val">1,260,000</td><td class="val">16.5%</td></tr>
+<tr><td>5,000만원 초과 ~ 8,800만원</td><td class="val">24%</td><td class="val">5,760,000</td><td class="val">26.4%</td></tr>
+<tr><td>8,800만원 초과 ~ 1억 5,000만원</td><td class="val">35%</td><td class="val">15,440,000</td><td class="val">38.5%</td></tr>
+<tr><td>1억 5,000만원 초과 ~ 3억원</td><td class="val">38%</td><td class="val">19,940,000</td><td class="val">41.8%</td></tr>
+<tr><td>3억원 초과 ~ 5억원</td><td class="val">40%</td><td class="val">25,940,000</td><td class="val">44.0%</td></tr>
+<tr><td>5억원 초과 ~ 10억원</td><td class="val">42%</td><td class="val">35,940,000</td><td class="val">46.2%</td></tr>
+<tr><td>10억원 초과</td><td class="val">45%</td><td class="val">65,940,000</td><td class="val">49.5%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 소득세법 제55조(2026년 귀속). 세율은 구간을 넘은 부분에만 높게 붙고, 성과급은 이미 쌓인 소득 <strong>다음</strong> 구간에 얹힙니다.</p>
+<p>연봉 6,000만원에 성과급 3,000만원을 더하면 과세표준이 37,872,792원에서 63,862,284원으로 25,989,492원 늘어납니다. 세전 성과급의 86.6%가 그대로 과세표준에 더해진 셈입니다. 근로소득공제가 4,500만~1억원 구간에서는 5%, 1억원을 넘으면 2%만 늘기 때문입니다. 성과급 실수령액은 &lsquo;받았을 때 연 실수령액&rsquo;에서 &lsquo;받지 않았을 때 연 실수령액&rsquo;을 뺀 값으로, 연봉 6,000만원이면 50,408,796원이 72,061,656원이 되어 차이 21,652,860원이 남습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연봉(성과급 제외)</th><th>4대보험 증가분</th><th>소득세+지방소득세</th><th>성과급 실수령액</th><th>성과급 공제율</th><th>성과급 없을 때 공제율</th></tr></thead>
+  <tbody>
+<tr><td class="val">4,000만원</td><td class="val">971,724</td><td class="val">1,332,586</td><td class="val">7,695,696</td><td class="val">23.0%</td><td class="val">12.3%</td></tr>
+<tr><td class="val">5,000만원</td><td class="val">971,772</td><td class="val">1,407,157</td><td class="val">7,621,080</td><td class="val">23.8%</td><td class="val">14.4%</td></tr>
+<tr class="hl"><td class="val">6,000만원</td><td class="val">971,712</td><td class="val">1,407,168</td><td class="val">7,621,104</td><td class="val">23.8%</td><td class="val">16.0%</td></tr>
+<tr><td class="val">7,000만원</td><td class="val">971,736</td><td class="val">2,071,169</td><td class="val">6,957,108</td><td class="val">30.4%</td><td class="val">17.1%</td></tr>
+<tr><td class="val">8,000만원</td><td class="val">567,060</td><td class="val">2,358,295</td><td class="val">7,074,648</td><td class="val">29.3%</td><td class="val">18.8%</td></tr>
+<tr><td class="val">9,000만원</td><td class="val">496,728</td><td class="val">2,376,864</td><td class="val">7,126,392</td><td class="val">28.7%</td><td class="val">19.9%</td></tr>
+<tr><td class="val">10,000만원</td><td class="val">496,728</td><td class="val">2,437,056</td><td class="val">7,066,224</td><td class="val">29.3%</td><td class="val">20.8%</td></tr>
+<tr><td class="val">12,000만원</td><td class="val">496,728</td><td class="val">3,911,760</td><td class="val">5,591,496</td><td class="val">44.1%</td><td class="val">22.6%</td></tr>
+<tr><td class="val">15,000만원</td><td class="val">496,716</td><td class="val">3,581,765</td><td class="val">5,921,520</td><td class="val">40.8%</td><td class="val">26.5%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 세전 성과급 1,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다. &lsquo;성과급 없을 때 공제율&rsquo;은 4대보험·소득세·지방소득세를 합쳐 연봉에서 빠지는 비율입니다. <a href="https://silsoocalc.com/bonus/">성과급 계산기</a>에 같은 값을 넣으면 같은 숫자가 나옵니다.</p>
+<p>성과급 1,000만원의 공제율은 연봉 4,000만원에서 23.0%, 6,000만원에서 23.8%, 12,000만원에서 44.1%까지 올라갑니다. 표에서 7,000만원과 12,000만원 줄이 이웃 줄보다 높은 것은 세율 구간뿐 아니라 근로소득세액공제 한도가 줄어드는 <a href="#cliff">경계</a>에 걸렸기 때문입니다.</p>
+
+<h2 id="steps">2. 성과급 3,000만원, 실수령까지 계산 순서</h2>
+<p>연봉 6,000만원인 사람이 성과급 3,000만원을 받을 때의 계산을 처음부터 끝까지 따라가 보겠습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>성과급 없을 때</th><th>성과급 3,000만원 포함</th><th>차이(포함 − 없음)</th></tr></thead>
+  <tbody>
+<tr><td>총급여 (비과세 제외)</td><td class="val">57,600,000</td><td class="val">87,600,000</td><td class="val">30,000,000</td></tr>
+<tr><td>근로소득공제</td><td class="val">−12,630,000</td><td class="val">−14,130,000</td><td class="val">−1,500,000</td></tr>
+<tr><td>기본공제</td><td class="val">−1,500,000</td><td class="val">−1,500,000</td><td class="val">0</td></tr>
+<tr><td>4대보험료 공제</td><td class="val">−5,597,208</td><td class="val">−8,107,716</td><td class="val">−2,510,508</td></tr>
+<tr class="hl"><td>과세표준</td><td class="val">37,872,792</td><td class="val">63,862,284</td><td class="val">25,989,492</td></tr>
+<tr><td>산출세액</td><td class="val">4,420,919</td><td class="val">9,566,948</td><td class="val">5,146,029</td></tr>
+<tr><td>근로소득세액공제</td><td class="val">−660,000</td><td class="val">−500,000</td><td class="val">160,000</td></tr>
+<tr class="hl"><td>결정세액 (소득세)</td><td class="val">3,630,919</td><td class="val">8,936,948</td><td class="val">5,306,029</td></tr>
+<tr><td>지방소득세</td><td class="val">363,091</td><td class="val">893,694</td><td class="val">530,603</td></tr>
+<tr class="hl"><td>연 실수령액</td><td class="val">50,408,796</td><td class="val">72,061,656</td><td class="val">21,652,860</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다. 연 실수령액 차이 21,652,860원이 세전 성과급 30,000,000원에서 실제로 남는 몫입니다.</p>
+<p>세금만 보면 산출세액이 4,420,919원에서 9,566,948원으로 5,146,029원 늘고, 근로소득세액공제는 660,000원에서 500,000원으로 줄어듭니다. 소득세 증가분 5,306,029원에 지방소득세 10%를 더하면 세금은 5,836,632원 늘고, 4대보험 증가분 2,510,508원을 더한 8,347,140원이 성과급에서 빠집니다.</p>
+<div class="callout">
+  <strong>계산기의 가정</strong>
+  <p>숫자는 <a href="https://silsoocalc.com/bonus/">성과급 계산기</a>와 같은 코드로 계산했고, 월 비과세액 20만원(식대)과 부양가족 본인 1명, 표준세액공제 13만원만 반영합니다. 자녀세액공제, 연금계좌·의료비·기부금·월세·신용카드 같은 특별세액공제는 개인마다 달라 넣지 않았습니다. 이 공제들을 받으면 결정세액이 줄어 실제 공제율은 표보다 낮아집니다.</p>
+</div>
+
+<h2 id="split">3. 떼이는 금액의 구성 — 국민연금은 상한에서 멈춘다</h2>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공제 항목</th><th>성과급 때문에 늘어난 금액</th><th>성과급 대비</th><th>계산 근거</th></tr></thead>
+  <tbody>
+<tr><td>국민연금</td><td class="val">1,020,300</td><td class="val">3.4%</td><td class="note">보수월액 480 → 730만원, 4.75%×12, 상한 적용</td></tr>
+<tr><td>건강보험 + 장기요양</td><td class="val">1,220,208</td><td class="val">4.1%</td><td class="note">보수월액 증가분 × 4.07%</td></tr>
+<tr><td>고용보험</td><td class="val">270,000</td><td class="val">0.9%</td><td class="note">보수월액 증가분 × 0.9%</td></tr>
+<tr><td>소득세 + 지방소득세</td><td class="val">5,836,632</td><td class="val">19.5%</td><td class="note">산출세액 +5,146,029, 세액공제 660,000→500,000</td></tr>
+    <tr class="hl"><td><strong>공제 합계</strong></td><td class="val"><strong>8,347,140</strong></td><td class="val"><strong>27.8%</strong></td><td class="note">성과급 실수령액 21,652,860원</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원·성과급 3,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다.</p>
+<p>눈여겨볼 것은 <strong>국민연금</strong>입니다. 성과급이 없을 때 보수월액 480만원이던 것이 730만원으로 늘지만, 기준소득월액 상한이 6,590,000원이라 보험료는 313,025원에서 멈춥니다. 상한이 없었다면 1,425,000원 늘었을 국민연금 증가분이 1,020,300원으로 줄어든 것입니다. 월 비과세 20만원을 뺀 보수월액이 659만원을 넘는, 즉 연봉 8,148만원을 넘는 사람은 성과급을 받아도 국민연금이 1원도 더 늘지 않습니다.</p>
+<p>건강보험은 상한이 훨씬 높아(월 보험료 상한 9,183,480원, 보수월액 1억 2,772만원) 보통 성과급을 받은 만큼 그대로 붙고, 장기요양보험료는 건강보험료의 13.14%를 곱해 함께 냅니다. 고용보험은 근로자 몫 0.9%입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세전 성과급</th><th>국민연금</th><th>건강+장기요양</th><th>소득세+지방세</th><th>실수령액</th><th>공제율</th></tr></thead>
+  <tbody>
+<tr><td class="val">500만원</td><td class="val">237,492</td><td class="val">203,364</td><td class="val">703,586</td><td class="val">3,810,564</td><td class="val">23.8%</td></tr>
+<tr><td class="val">1,000만원</td><td class="val">474,996</td><td class="val">406,728</td><td class="val">1,407,168</td><td class="val">7,621,104</td><td class="val">23.8%</td></tr>
+<tr><td class="val">2,000만원</td><td class="val">949,992</td><td class="val">813,468</td><td class="val">3,478,337</td><td class="val">14,578,212</td><td class="val">27.1%</td></tr>
+<tr class="hl"><td class="val">3,000만원</td><td class="val">1,020,300</td><td class="val">1,220,208</td><td class="val">5,836,632</td><td class="val">21,652,860</td><td class="val">27.8%</td></tr>
+<tr><td class="val">5,000만원</td><td class="val">1,020,300</td><td class="val">2,033,676</td><td class="val">10,650,552</td><td class="val">35,845,476</td><td class="val">28.3%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다(고용보험은 세전 성과급의 0.9%로 따로 표시하지 않았습니다). 3,000만원과 5,000만원의 국민연금이 1,020,300원으로 같은 것은 기준소득월액 상한에 이미 걸렸기 때문입니다.</p>
+<p>연봉 6,000만원 기준으로 성과급 500만원이면 공제율이 23.8%, 3,000만원이면 27.8%, 5,000만원이어도 28.3%입니다. 5,000만원은 3,000만원보다 1.7배 크지만 공제율 차이는 작습니다. 국민연금이 상한에서 멈추고 소득세율도 비슷한 구간 안에서 움직이기 때문입니다. 반대로 2,000만원에서 3,000만원으로 넘어갈 때는 과세표준이 24% 구간으로 올라가며 공제율이 27.1%에서 27.8%로 오릅니다.</p>
+
+<h2 id="rate">4. 연봉 대비 50%와 월 기본급 대비 100%는 전혀 다르다</h2>
+<p>삼성전자 OPI(초과이익성과급)와 SK하이닉스 PS(초과이익분배금)는 <strong>연봉 대비 최대 50%</strong>, 삼성전자 TAI(목표달성장려금)와 SK하이닉스 PI(생산성격려금)는 <strong>월 기본급 대비 최대 100%</strong>가 상한으로 알려져 있습니다. 현대자동차는 임금·단체협약에서 기본급 대비로 정하고, LG전자는 사업본부 실적에 따라 연봉 또는 기본급 기준으로 발표합니다. 상한은 제도 구조일 뿐 실제 지급률은 매년 회사가 발표하므로, 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>지급 기준</th><th>지급률</th><th>세전 성과급</th><th>실수령액</th><th>공제율</th></tr></thead>
+  <tbody>
+<tr><td>연봉 대비 (OPI·PS 방식)</td><td class="val">10%</td><td class="val">6,000,000</td><td class="val">4,572,660</td><td class="val">23.8%</td></tr>
+<tr><td>연봉 대비 (OPI·PS 방식)</td><td class="val">20%</td><td class="val">12,000,000</td><td class="val">9,145,308</td><td class="val">23.8%</td></tr>
+<tr><td>연봉 대비 (OPI·PS 방식)</td><td class="val">30%</td><td class="val">18,000,000</td><td class="val">13,222,824</td><td class="val">26.5%</td></tr>
+<tr><td>연봉 대비 (OPI·PS 방식)</td><td class="val">50%</td><td class="val">30,000,000</td><td class="val">21,652,860</td><td class="val">27.8%</td></tr>
+<tr class="hl"><td>월 기본급 대비 (TAI·PI 방식)</td><td class="val">50%</td><td class="val">1,750,000</td><td class="val">1,333,692</td><td class="val">23.8%</td></tr>
+<tr class="hl"><td>월 기본급 대비 (TAI·PI 방식)</td><td class="val">100%</td><td class="val">3,500,000</td><td class="val">2,667,396</td><td class="val">23.8%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 연봉 6,000만원, 월 기본급 350만원, 월 비과세 20만원, 부양가족 본인 1명 기준입니다.</p>
+<p>연봉 6,000만원·월 기본급 350만원인 사람이 &lsquo;50%&rsquo;를 받으면 기준이 연봉이면 3,000만원, 월 기본급이면 175만원으로 같은 50%인데 17배 차이입니다. 기준이 미리 맞춰진 <a href="https://silsoocalc.com/bonus/samsung/">삼성전자</a> · <a href="https://silsoocalc.com/bonus/sk-hynix/">SK하이닉스</a> · <a href="https://silsoocalc.com/bonus/hyundai/">현대자동차</a> · <a href="https://silsoocalc.com/bonus/lg/">LG전자</a> 성과급 계산기에서 바로 확인할 수 있습니다.</p>
+
+<h2 id="cliff">5. 공제율이 튀는 경계 — 총급여 7,000만원·1억 2,000만원</h2>
+<p>성과급이 총급여를 조금만 올려도 세금이 갑자기 늘어나는 구간이 두 곳 있습니다. 근로소득세액공제(소득세법 제59조) 한도가 총급여에 따라 깎이는 지점입니다. 한도가 줄면 소득이 늘어난 만큼이 아니라 <strong>줄어든 한도까지</strong> 세금이 더 붙습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>총급여</th><th>근로소득세액공제 한도</th><th>아래 한도</th></tr></thead>
+  <tbody>
+<tr><td>3,300만원 이하</td><td>740,000원 고정</td><td class="val">740,000원</td></tr>
+<tr><td>3,300만원 초과 ~ 7,000만원 이하</td><td>740,000원 − (총급여 − 3,300만원) × 0.8%</td><td class="val">660,000원</td></tr>
+<tr class="hl"><td>7,000만원 초과 ~ 1억 2,000만원 이하</td><td>660,000원 − (총급여 − 7,000만원) × 50%</td><td class="val">500,000원</td></tr>
+<tr class="hl"><td>1억 2,000만원 초과</td><td>500,000원 − (총급여 − 1억 2,000만원) × 50%</td><td class="val">200,000원</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 제59조 제2항. 총급여는 비과세 소득을 뺀 금액입니다.</p>
+<p>총급여 7,000만원을 넘으면 한도가 66만원에서 50만원까지 줄고 그 폭은 32만원에 불과합니다. 1억 2,000만원을 넘으면 50만원에서 20만원까지 줄고 폭은 60만원입니다. 비과세 식대 월 20만원·부양가족 본인 1명 기준으로 계산기로 재 보면, 총급여 7,000만원 → 7,032만원 구간의 한계부담률은 <strong>69.1%</strong>, 1억 2,000만원 → 1억 2,060만원 구간은 <strong>90.8%</strong>입니다.</p>
+<p>성과급 1,000만원을 받는 사람을 비교해 보면 이렇습니다. 연봉 6,240만원이면 총급여가 7,000만원이라 성과급 실수령액이 7,621,128원이지만, 연봉이 30만원 더 높은 6,270만원이면 7,456,092원으로 오히려 165,036원 줄어듭니다. 연간 총 실수령액은 63,624원만 늘어, 오른 연봉 30만원이 사실상 세금으로 다 나가는 셈입니다. 1억 2,000만원 경계에서는 연봉 11,240만원과 11,300만원의 성과급 실수령액 차이가 397,536원에 이르고, 연간 총 실수령액은 25,296원만 늘어납니다.</p>
+<p>금액과 지급 시기는 회사가 정하므로 개인이 조정하기 어렵습니다. 내 총급여가 이 경계에 걸쳐 있다면, 소득공제로 과세표준을 깎기보다 연금저축·IRP·기부금 같은 <strong>세액공제</strong>로 결정세액을 직접 줄이는 쪽이 경계와 상관없이 확실합니다.</p>
+
+<h2 id="withholding">6. 받는 달에 유독 많이 떼이는 이유 — 원천징수 구조</h2>
+<p>성과급을 받은 달 급여명세서에 소득세가 크게 찍히는 것은 회사가 근로소득 간이세액표로 미리 걷는 금액이기 때문입니다. 상여를 줄 때의 소득세는 소득세법 제136조 제1항이 정한 방식으로 계산합니다. ① <strong>지급대상기간이 있는 상여</strong>는 상여 금액을 지급대상기간의 월수로 나눈 금액을 그 기간의 월평균 급여에 더해 간이세액표 세액을 찾고, 그 세액에 월수를 곱한 뒤 그 기간에 이미 낸 세금을 뺍니다(제1호). 2026년 1년 실적에 대한 성과급을 12월에 받으면 12개월로 나눠 계산해 세금이 12개월에 걸쳐 완만하게 붙습니다. ② <strong>지급대상기간이 없는 상여</strong>는 그 해 1월 1일부터 지급일이 속하는 달까지를 지급대상기간으로 보고, 같은 해에 두 번째 상여를 받으면 직전 지급월의 다음 달부터 이번 지급월까지로 잡습니다(제2호). 1개월 미만의 끝수는 1개월로, 1년을 넘으면 1년으로 봅니다(제3호). 그래서 지급대상기간이 없는 성과급을 1월에 받으면 지급대상기간이 1개월뿐이라 그 달 소득세가 유독 크게 보입니다.</p>
+<p>지급대상기간의 마지막 달이 아닌 달에 지급되는 상여는 지급대상기간이 없는 상여로 봅니다(소득세법 시행령 제195조 제1항 제1호). 연간 성과급을 1월에 받는데 지급대상기간이 &lsquo;1~12월&rsquo;이면 1월은 마지막 달이 아니므로 없는 상여로 계산됩니다. 금액과 지급대상기간이 사전에 정해져 있으면 매월 급여에 나눠 합산해 원천징수할 수도 있습니다(소득세법 시행규칙 제91조 제3항). 어느 경우든 원천징수는 1년 세금을 미리 내는 것이고, 다음 해 2월분 급여를 줄 때 1년 총급여로 다시 계산해 정산합니다(소득세법 제137조). 받는 달에 적게 뗐다면 이듬해 2월 연말정산에서 추가 납부가 나올 수 있습니다.</p>
+
+<h2 id="attribution">7. 12월 지급이면 2026년? — 귀속연도는 지급일이 아니라 확정일</h2>
+<p>근로소득의 수입시기는 소득세법 시행령 제49조가 정합니다. 월급과 정기상여 같은 급여는 근로를 제공한 날, 잉여금처분에 의한 상여는 처분결의일, 법인세 신고·결정에 따른 인정상여는 해당 사업연도 중 근로를 제공한 날입니다. 성과급은 국세청 소득세 집행기준 24-49-2가 따로 기준을 둡니다. 매출액·영업이익률 같은 계량적 요소에 따라 지급하기로 한 성과급은 그 요소가 확정되는 날이 속하는 해, 영업실적과 인사고과를 함께 평가해 차등 지급하는 성과급은 <strong>개인별 지급액이 확정되는 해</strong>의 소득입니다(국세청 해석 서면-2024-원천-1880, 적부-국세청-2025-0181). 그래서 2026년 실적에 대한 성과급이 2027년 1월에 지급되더라도 2026년에 개인별 금액이 확정됐다면 2026년 귀속으로 2027년 2월 연말정산에서 정산되고, 2027년에 평가를 마쳐 금액이 정해지면 2027년 귀속이 됩니다.</p>
+<p>지급을 미뤄도 소득이 사라지지 않게 하는 규정도 있습니다(소득세법 제135조). 1~11월분 급여를 그해 12월 31일까지 주지 않으면 12월 31일에, 12월분 급여를 다음 해 2월 말일까지 주지 않으면 2월 말일에 지급한 것으로 봅니다. 잉여금처분 상여는 처분 결정일부터 3개월이 되는 날까지 주지 않으면 그 날에 지급한 것으로 보되, 11월 1일~12월 31일에 결정됐으면 다음 해 2월 말일을 기준으로 합니다.</p>
+<p>2026년 귀속 연말정산은 2027년 2월에 합니다. 2026년 12월 2일 국회를 통과한 세법 개정(2027년 1월 1일 시행, 공포 전)은 부칙에서 시행 전 과세기간에는 종전 규정을 적용하도록 했으므로, 2026년 귀속에는 부양가족 소득 요건(소득금액 100만원·총급여 500만원 이하), 월세 세액공제 월세 한도 1,000만원, 신용카드 대중교통 40% 공제 같은 종전 규정이 그대로 쓰입니다. 회사가 성과급을 어느 해로 처리했는지는 다음 해 3월 이후 홈택스의 근로소득 지급명세서·원천징수영수증 귀속연도로 확인하는 것이 가장 정확합니다.</p>
+
+<h2 id="insurance">8. 4대보험은 나중에 반영된다 — 국민연금은 다음 해 7월</h2>
+<p>비과세가 아닌 상여금·성과급은 4대보험의 보수총액에 포함됩니다. 다만 받은 달 명세서에서 4대보험이 함께 크게 늘지는 않습니다. <strong>건강보험</strong>은 전년도 보수총액을 매년 3월에 신고받아(2025년부터 국세청 간이지급명세서 연계) 보수월액을 다시 산정해 정산하고 4월분부터 반영합니다(국민건강보험법 시행령 제34조·제39조). 2026년 성과급은 2027년 3월 정산을 거쳐 2027년 4월 보험료부터 붙습니다. <strong>국민연금</strong>은 매년 7월 1일에 전년도 소득총액을 근무일수로 나눈 금액(×30)으로 기준소득월액을 다시 정해 다음 해 6월까지 적용합니다(국민연금법 시행령 제7조). 그래서 2026년 성과급은 2027년 7월 기준소득월액에 들어가 2028년 6월까지 보험료에 반영됩니다. <strong>고용보험</strong>은 보수총액 정산으로 반영해 왔고, 2026년분 정산 절차는 2027년 하위법령 개정에 따라 달라질 수 있습니다.</p>
+<div class="callout">
+  <strong>계산기와 실제 명세서가 다른 지점</strong>
+  <p>성과급 계산기는 성과급을 연봉에 더한 뒤 12개월에 고르게 나눠 4대보험과 소득세를 계산합니다. 실제로는 성과급을 받은 달에 소득세가 몰려 빠지고 4대보험은 위 시점에 정산·재산정되어 붙습니다. 1년 총액 기준 부담은 비슷하지만 어느 달에 얼마가 빠지는지는 반영 시점에 따라 달라집니다.</p>
+</div>
+<p>2027년에 성과급을 받는다면 요율도 달라집니다. 국민연금은 9.5%에서 10%로 오르고(2025년 4월 국민연금법 개정 부칙), 건강보험은 7.19%로 동결되며, 장기요양은 건강보험료의 13.14%에서 13.90%로 오릅니다(장기요양위원회 의결, 시행령 공포 전). 고용보험 2.0% 인상안은 공포 전이라 현행 1.8%로 두었습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>보험</th><th>2026년 근로자 몫</th><th>2027년 근로자 몫</th><th>상태(2026-12-21)</th></tr></thead>
+  <tbody>
+<tr><td>국민연금</td><td class="val">4.75% (총 9.5%)</td><td class="val">5.0% (총 10%)</td><td class="note">확정 — 국민연금법 부칙</td></tr>
+<tr><td>건강보험</td><td class="val">3.595% (총 7.19%)</td><td class="val">3.595% (동결)</td><td class="note">확정 — 건강보험정책심의위원회</td></tr>
+<tr><td>장기요양</td><td class="val">건강보험료의 13.14%</td><td class="val">건강보험료의 13.90%</td><td class="note">의결 — 시행령 공포 전</td></tr>
+<tr><td>고용보험</td><td class="val">0.9% (총 1.8%)</td><td class="val">0.9% (현행 유지)</td><td class="note">미확정 — 2.0% 개정안 공포 전</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">2027년 6월 30일까지는 기준소득월액 상·하한(41만~659만원)이 2026년 값 그대로 적용되고, 2027년 7월 이후 상한은 아직 고시되지 않았습니다.</p>
+<p>연봉 6,000만원·성과급 3,000만원 기준으로 4대보험 증가분은 2026년 요율로 2,510,508원, 2027년 요율이면 2,572,416원으로 61,908원 늘어납니다. 늘어난 보험료는 소득공제가 되어 세금이 약 16,344원 줄지만, 성과급 실수령은 약 45,564원 줄어드는 셈입니다.</p>
+
+<h2 id="severance">9. 성과급은 퇴직금도 늘린다 — 상여금 3/12</h2>
+<p>퇴직금은 퇴직 전 3개월 평균임금으로 계산합니다(근로기준법 제2조 제1항 제6호, 근로자퇴직급여 보장법 제8조). 1년을 단위로 계산되는 상여금은 퇴직 전 12개월 동안 받은 전액을 12개월로 나눈 뒤 3개월분(3/12)만 평균임금에 더합니다(고용노동부 예규 제96호). 단체협약·취업규칙·근로계약에 지급 조건이 정해져 있거나 관례로 계속 지급해 온 상여금은 지급 횟수와 상관없이 들어가고, 지급 여부와 금액을 그때그때 정하는 재량 성과급은 임금성이 인정되지 않으면 빠집니다. 퇴직 전 3개월 임금이 1,500만원(91일)이고 재직기간이 5년(1,825일)인 사람이 연간 상여금 3,000만원을 받았다면, 상여금이 없을 때 퇴직금은 24,725,274원이고, 연 상여금 3,000만원의 3/12인 750만원이 평균임금에 더해지면 37,087,912원으로 12,362,638원 늘어납니다. <a href="https://silsoocalc.com/severance/">퇴직금 계산기</a>에 연간 상여금을 넣어 확인해 보세요.</p>
+
+<h2 id="checklist">10. 성과급 받는 해 연말정산 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>총급여 7,000만원·1억 2,000만원 경계 확인</strong>
+    <p>성과급을 더한 총급여가 이 두 선을 넘으면 근로소득세액공제 한도가 줄어 세금이 갑자기 늘어납니다. 세액공제로 결정세액을 직접 줄이세요.</p>
+  </li>
+  <li>
+    <strong>연금저축·IRP는 12월 31일 전에 납입</strong>
+    <p>총급여 5,500만원을 넘으면 세액공제율이 15%에서 12%(지방소득세 포함 13.2%)로 내려가지만 납입한 해의 세액을 바로 깎습니다. 연금저축 600만원, 퇴직연금까지 합쳐 900만원이 한도입니다.</p>
+  </li>
+  <li>
+    <strong>월세 세액공제·주택청약 소득공제 자격</strong>
+    <p>월세 세액공제는 총급여 8,000만원 이하, 주택청약종합저축 소득공제는 총급여 7,000만원 이하가 요건입니다. 성과급으로 기준을 넘으면 그 해에는 받을 수 없습니다.</p>
+  </li>
+  <li>
+    <strong>신용카드 등 사용액은 총급여의 25%를 넘겨야</strong>
+    <p>2026년 귀속은 신용카드 15%, 체크카드·현금영수증 30%, 대중교통 40% 우대가 그대로입니다. 총급여가 커진 만큼 공제 시작선도 올라갑니다.</p>
+  </li>
+  <li>
+    <strong>부양가족 요건은 2026년 귀속 종전 기준</strong>
+    <p>2026년 귀속은 부양가족 소득금액 100만원 또는 총급여 500만원 이하 기준입니다. 300만원·750만원 완화는 2027년 귀속부터입니다.</p>
+  </li>
+  <li>
+    <strong>귀속연도와 상여금 3/12 확인</strong>
+    <p>성과급은 개인별 지급액이 확정된 해의 소득입니다. 원천징수영수증의 귀속연도·총급여와, 지급 의무 있는 상여금의 3/12이 퇴직금에 반영됐는지 확인하세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 성과급 실수령액 계산하기</strong>
+    <p>연봉과 성과급(금액·연봉 대비 %·월 기본급 대비 %)을 넣으면 4대보험·소득세 공제 내역과 실수령액을 단계별로 보여줍니다.</p>
+  </div>
+  <a class="btn" href="https://silsoocalc.com/bonus/">성과급 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="https://silsoocalc.com/bonus/">성과급 계산기</a>
+  <a href="https://silsoocalc.com/salary/">연봉 실수령액 계산기</a>
+  <a href="https://silsoocalc.com/year-end/">연말정산 환급금 계산기</a>
+  <a href="https://silsoocalc.com/severance/">퇴직금 계산기</a>
+  <a href="https://silsoocalc.com/four-insurance/">4대보험 계산기</a>
+  <a href="https://silsoocalc.com/rates/">2026년 요율 총정리</a>
+</div>
+
+
+<h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>성과급 3,000만원을 받으면 실제로 얼마가 들어오나요?</summary><div class="a">기본 연봉에 따라 다릅니다. 연봉 6,000만원(월 비과세 20만원, 부양가족 본인 1명)이면 세전 3,000만원 중 <b>21,652,860원</b>이 남고 8,347,140원이 빠집니다(공제율 27.8%). 같은 사람이 성과급 없이 연봉에서 4대보험·소득세로 내는 비율은 16.0%입니다.</div></details>
+<details><summary>성과급에서 유독 많이 떼이는 이유가 뭔가요?</summary><div class="a">소득세는 누진세라 소득이 쌓일수록 높은 세율 구간에 들어갑니다. 연봉 6,000만원이면 과세표준이 3,787만원으로 15% 구간인데, 성과급 3,000만원이 더해지면 6,386만원으로 올라 24% 구간까지 차지합니다. 여기에 근로소득공제가 총급여 4,500만~1억원 구간에서 5%, 1억원 초과에서 2%만 늘고, 근로소득세액공제 한도는 총급여 7,000만원과 1억 2,000만원을 넘으면 줄어듭니다.</div></details>
+<details><summary>삼성전자 OPI·SK하이닉스 PS는 연봉의 몇 %인가요?</summary><div class="a">매년 사업부 실적에 따라 달라집니다. 삼성전자 OPI와 SK하이닉스 PS는 연봉 대비 최대 50%, 삼성전자 TAI와 SK하이닉스 PI는 월 기본급 대비 최대 100%가 상한으로 알려져 있지만 실제 지급률은 회사가 그해 발표합니다. 계산기는 지급률을 가정하지 않고 발표된 비율을 직접 입력받습니다. <a href="https://silsoocalc.com/bonus/samsung/">삼성전자</a> · <a href="https://silsoocalc.com/bonus/sk-hynix/">SK하이닉스</a> · <a href="https://silsoocalc.com/bonus/hyundai/">현대자동차</a> · <a href="https://silsoocalc.com/bonus/lg/">LG전자</a> 전용 페이지도 있습니다.</div></details>
+<details><summary>성과급을 12월에 받으면 2026년, 1월에 받으면 2027년 소득인가요?</summary><div class="a">지급일만으로 정해지지 않습니다. 급여·정기상여는 근로를 제공한 날, 잉여금처분 상여는 처분결의일이 기준이고(소득세법 시행령 제49조), 성과급은 국세청 소득세 집행기준 24-49-2에 따라 계량적 요소가 확정되는 날 또는 개인별 지급액이 확정되는 해의 소득입니다(서면-2024-원천-1880, 적부-국세청-2025-0181). 2026년에 금액이 확정됐다면 2027년 1월에 받아도 2026년 귀속입니다. 원천징수영수증의 귀속연도로 확인하세요.</div></details>
+<details><summary>성과급에도 국민연금·건강보험료가 붙나요?</summary><div class="a">붙습니다. 비과세가 아닌 상여금·성과급은 4대보험 보수총액에 포함됩니다. 다만 받은 달 명세서에서 바로 크게 늘지는 않습니다. 건강보험은 다음 해 3월 보수총액 신고로 정산해 4월분부터 반영하고, 국민연금은 다음 해 7월 기준소득월액을 다시 정할 때 반영됩니다. 국민연금은 기준소득월액 상한 6,590,000원이 있어 연봉 8,148만원(월 비과세 20만원 기준)을 넘으면 성과급을 받아도 늘지 않습니다.</div></details>
+<details><summary>성과급도 퇴직금에 들어가나요?</summary><div class="a">지급 조건이 정해져 있거나 관례로 계속 지급해 온 상여금은 임금으로 보아 퇴직 전 12개월 상여금 전액의 3/12을 평균임금에 넣습니다(고용노동부 예규 제96호). 지급 여부·금액을 그때그때 정하는 재량 성과급은 임금성이 인정되지 않으면 빠집니다. 퇴직 전 3개월 임금 1,500만원(91일)·재직 5년 기준으로 퇴직금이 24,725,274원에서 연 상여금 3,000만원을 받으면 37,087,912원으로 늘어납니다.</div></details>
+<details><summary>2027년에 받는 성과급은 세금이 더 늘어나나요?</summary><div class="a">소득세율(6~45%)은 그대로입니다. 4대보험 요율이 국민연금 9.5→10%, 장기요양 13.14→13.90%로 오르고 건강보험 7.19%는 동결입니다. 연봉 6,000만원·성과급 3,000만원이면 4대보험 증가분이 2,510,508원에서 2,572,416원으로 61,908원 늘어 실수령은 약 45,564원 줄어드는 셈입니다. 2026년 12월 2일 통과한 세법 개정은 2027년 1월 1일 시행이라 2026년 귀속 연말정산에는 종전 규정이 적용됩니다.</div></details>
+</div>
+
+    <p class="disclaimer">이 글의 세율·요율·한도는 2026년 12월 21일 현재 시행 중인 소득세법·지방세법·사회보험 법령 기준이며 2026-12-21에 확인했습니다. 2027년 요율은 국민연금(10%)·건강보험(7.19% 동결)처럼 확정된 값과 장기요양(13.90%, 시행령 공포 전)·고용보험(2.0% 개정안, 공포 전)처럼 확정되지 않은 값을 구분해 적었습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 회사의 상여 지급 규정과 개인의 공제 항목에 따라 실제 세액은 달라지므로 원천징수영수증·급여명세서와 국세청 홈택스로 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+
+    <h2 class="sec">이 글에서 쓰는 계산기</h2>
+    <div class="related"><a href="https://silsoocalc.com/bonus/">성과급 실수령액 계산기</a><a href="https://silsoocalc.com/salary/">연봉 실수령액 계산기</a><a href="https://silsoocalc.com/year-end/">연말정산 환급금 계산기</a><a href="https://silsoocalc.com/severance/">퇴직금 계산기</a><a href="https://silsoocalc.com/guides/">가이드 전체</a></div>
+
+    <h2 class="sec">함께 읽으면 좋은 가이드</h2>
+    <div class="related"><a href="https://silsoocalc.com/guides/four-insurance-rates-2026-2027/">4대보험 요율 총정리 2026~2027</a><a href="https://silsoocalc.com/guides/severance-retirement-tax-irp-2026/">퇴직금 계산과 퇴직소득세 — IRP 30~50% 절세</a><a href="https://silsoocalc.com/guides/salary-take-home-pay-2026/">2026~2027 연봉 실수령액 총정리</a></div>
+
+    
+<p class="footer-note">원문: <a href="https://silsoocalc.com/guides/bonus-take-home-pay-tax-2026/" target="_blank" rel="noopener">성과급·상여금 세금과 실수령액 2026 — 실속계산기</a> · <a href="https://silsoocalc.com/guides/" target="_blank" rel="noopener">가이드 전체 보기</a> · <a href="https://silsoocalc.com/" target="_blank" rel="noopener">계산기 모음</a></p>
+</div>
