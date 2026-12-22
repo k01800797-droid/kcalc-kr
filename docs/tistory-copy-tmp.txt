@@ -1,0 +1,93 @@
+<style>
+.ssp-wrap{line-height:1.8;font-size:16px;color:#222}
+.ssp-wrap h2{margin:36px 0 14px;padding-bottom:8px;border-bottom:2px solid #111;font-size:21px;line-height:1.4}
+.ssp-wrap h3{margin:22px 0 10px;font-size:18px}
+.ssp-wrap p{margin:12px 0}
+.ssp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.ssp-table th,.ssp-table td{border:1px solid #d9d9d9;padding:10px 8px;text-align:center;vertical-align:middle}
+.ssp-table th{background:#f6f6f6;font-weight:700}
+.ssp-point{display:block;background:#fff8e1;border-left:4px solid #ffb300;padding:10px 14px;margin:14px 0}
+.ssp-list{margin:10px 0;padding-left:20px}
+.ssp-list li{margin:6px 0}
+.ssp-btn{display:inline-block;padding:11px 22px;background:#111;color:#fff !important;font-weight:700;text-decoration:none;border-radius:6px;margin-top:6px}
+.ssp-note{background:#f7f7f7;border:1px solid #e0e0e0;border-radius:6px;padding:14px 16px;font-size:14px;color:#444}
+</style>
+<div class="ssp-wrap">
+<p>이 포스팅은 선물하기 큐레이터 활동의 일환으로, 주문 발생 시 일정액의 수수료를 제공받습니다.</p>
+<p>2026년 연말, 부담 없는 <strong>1~3만원대</strong> 카카오톡 선물하기 상품 3가지를 골라 비교해 봤습니다. 직접 사용한 후기가 아니라, 2026년 12월 22일 기준 각 상품 페이지에 표시된 가격·후기 수·배송 조건을 정리한 글입니다.</p>
+
+<h2>한눈에 비교</h2>
+<table class="ssp-table">
+<thead>
+<tr>
+<th>상품</th>
+<th>정가 → 판매가</th>
+<th>후기</th>
+<th>배송비</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>수플린 설향 딸기</strong><br>(총 400g 이상 · 12~15입)</td>
+<td>19,900원 → <strong>16,900원</strong><br>(15% 할인)</td>
+<td>4.0점 · 2,286건</td>
+<td>무료<br><span style="font-size:12px;color:#777">제주·도서산간 불가</span></td>
+</tr>
+<tr>
+<td><strong>북해도 수제 티라미수케이크</strong><br>(자사 판매 1위)</td>
+<td>23,500원 → <strong>21,500원</strong><br>(8% 할인)</td>
+<td>4.0점 · 9,868건</td>
+<td>무료<br><span style="font-size:12px;color:#777">제주 4,000원 추가, 제주 외 도서산간 불가</span></td>
+</tr>
+<tr>
+<td><strong>부이 바디 에어 드라이어</strong><br>(헤어타올 증정 단독 구성)</td>
+<td>49,900원 → <strong>34,900원</strong><br>(30% 할인)</td>
+<td>4.0점 · 3,927건</td>
+<td>무료<br><span style="font-size:12px;color:#777">제주·도서산간 3,000원 추가</span></td>
+</tr>
+</tbody>
+</table>
+
+<h2>1. 수플린 설향 딸기 400g 이상 (특품 12~15입)</h2>
+[##_Image|kage@b82YTq/dJMcabzZMPa/AAAAAAAAAAAAAAAAAAAAAGnckzTRB4oJL9cBNSumviRqdowGNhZGEJmZ4_qo4Ydt/img.jpg|alignCenter|width="100%"|_##]
+<p>겨울 제철 과일로 가벼운 연말 인사를 건네기 좋은 국내산 설향 딸기입니다. 총 400g 이상, 특품 12~15입 구성입니다.</p>
+<ul class="ssp-list">
+<li><strong>가격:</strong> 19,900원 → 16,900원 (15% 할인)</li>
+<li><strong>후기:</strong> 4.0점 · 2,286건</li>
+<li><strong>배송비:</strong> 무료 (제주·도서산간 배송 불가)</li>
+<li><strong>이런 분께:</strong> 가격 부담 없이 감사·연말 인사를 전하고 싶은 분</li>
+</ul>
+<p><strong>상품 링크:</strong> <a href="https://gift-link.kakao.com/c/VPd1TvqN" target="_blank" rel="noopener">https://gift-link.kakao.com/c/VPd1TvqN</a></p>
+
+<h2>2. 북해도 수제 티라미수케이크</h2>
+[##_Image|kage@d0i06S/dJMcad5F01F/AAAAAAAAAAAAAAAAAAAAAD2Cn-W1emOEKrEO3jhzGKshg2i6vnCW-I1f_cTh0NoJ/img.jpg|alignCenter|width="100%"|_##]
+<p>북해도스위트코리아의 자사 판매 1위 수제 티라미수케이크입니다. HACCP 인증 제품이고, 크리스마스 토퍼·카드 등 사은품도 챙겨 줍니다(재고 소진 시까지).</p>
+<ul class="ssp-list">
+<li><strong>가격:</strong> 23,500원 → 21,500원 (8% 할인)</li>
+<li><strong>후기:</strong> 4.0점 · 9,868건</li>
+<li><strong>배송비:</strong> 무료 (제주 4,000원 추가, 제주 외 도서산간 불가)</li>
+<li><strong>이런 분께:</strong> 연말 모임·홈파티 디저트, 무난하게 환영받는 케이크 선물을 찾는 분</li>
+</ul>
+<p><strong>상품 링크:</strong> <a href="https://gift-link.kakao.com/c/A12ranUh" target="_blank" rel="noopener">https://gift-link.kakao.com/c/A12ranUh</a></p>
+
+<h2>3. 부이 바디 에어 드라이어</h2>
+[##_Image|kage@c5UtxA/dJMcaansBxb/AAAAAAAAAAAAAAAAAAAAAGFvt_wMgCtRyOJUm6-9hn4xcZmoiVinc1YwfEVD_2yD/img.jpg|alignCenter|width="100%"|_##]
+<p>샤워 후 수건만으로는 덜 마른 느낌이 아쉬울 때 쓰는 부이 바디 에어 드라이어입니다. 단독 구성으로 헤어 전용 타올 증정에 100% 커피쿠폰 혜택도 함께 제공됩니다. 옵션은 화이트·블랙 두 가지입니다.</p>
+<ul class="ssp-list">
+<li><strong>가격:</strong> 49,900원 → 34,900원 (30% 할인)</li>
+<li><strong>후기:</strong> 4.0점 · 3,927건</li>
+<li><strong>배송비:</strong> 무료 (제주·도서산간 3,000원 추가)</li>
+<li><strong>이런 분께:</strong> 집들이·부모님 선물처럼 실용적인 선물을 찾는 분</li>
+</ul>
+<p><strong>상품 링크:</strong> <a href="https://gift-link.kakao.com/c/6pfAtM7m" target="_blank" rel="noopener">https://gift-link.kakao.com/c/6pfAtM7m</a></p>
+
+<h2>고르기 전에 꼭 확인하세요</h2>
+<div class="ssp-note">
+<ul class="ssp-list">
+<li>이 글은 <strong>직접 사용한 후기가 아니라</strong> 상품 페이지 정보(2026년 12월 22일 기준)를 정리한 것입니다.</li>
+<li>가격·할인율·쿠폰·사은품 조건은 수시로 바뀌거나 조기 종료될 수 있으니, 결제 전에 상품 페이지에서 최종 금액을 꼭 확인하세요.</li>
+<li>제주·도서산간 지역은 배송비가 추가되거나 배송이 불가할 수 있습니다.</li>
+<li>이 글의 상품 링크는 선물하기 큐레이터 제휴 링크로, 이를 통해 주문이 발생하면 일정액의 수수료를 받을 수 있습니다.</li>
+</ul>
+</div>
+</div>
