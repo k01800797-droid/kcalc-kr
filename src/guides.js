@@ -12,6 +12,7 @@ import { comma, won as truncate } from './lib/money.js';
 import { SITE } from './site.js';
 import { computeSalary } from './calcs/salary.js';
 import { computeBonus } from './calcs/bonus.js';
+import { computeOvertime } from './calcs/overtime.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
@@ -6076,6 +6077,397 @@ ${bonusRate2027Table()}
 `,
 };
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * 연장·야간·휴일수당 가이드 (2026-12-22)
+ *
+ * 표 숫자는 모두 계산기와 같은 computeOvertime을 직접 호출해 뽑는다.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const OT_WAGES = [2_500_000, 3_000_000, 3_500_000, 4_000_000, 5_000_000, 6_000_000];
+/** 2027년 적용 최저임금 — 고용노동부고시 제2026-60호(2026.8.5.) */
+const OT_2027_MIN_WAGE = 10_700;
+/** 대표 예시: 연장 10시간, 야간 4시간(연장과 겹침), 휴일 8시간 + 초과 2시간 */
+const OT_CASE = { overtimeHours: 10, nightHours: 4, holidayHours: 8, holidayOverHours: 2 };
+
+const ot = (opts) => computeOvertime(opts);
+const otHourly = (monthlyOrdinaryWage) => ot({ monthlyOrdinaryWage }).hourlyOrdinaryWage;
+
+/** 가산율 네 가지 — 계산기 rates를 그대로 읽는다. */
+function otRateTable() {
+  const r = ot({ monthlyOrdinaryWage: 3_000_000 });
+  const rows = [
+    ['연장근로', `${pct(r.rates.overtime - 1, 0)} 이상`, `${r.rates.overtime}배`, '1일 8시간 또는 1주 40시간 초과'],
+    ['야간근로 (오후 10시~오전 6시)', `${pct(r.rates.night, 0)} 가산분`, '연장과 겹치면 2.0배', '기본임금은 소정·연장근로에 포함'],
+    ['휴일근로 8시간 이내', `${pct(r.rates.holiday - 1, 0)} 이상`, `${r.rates.holiday}배`, '주휴일·법정공휴일·약정휴일'],
+    ['휴일근로 8시간 초과', `${pct(r.rates.holidayOver - 1, 0)}`, `${r.rates.holidayOver}배`, '8시간을 넘은 부분에만 2배'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>가산율</th><th>합계(기본임금 포함)</th><th>언제 붙나</th></tr></thead>
+  <tbody>
+${rows.map((r0) => `<tr><td>${r0[0]}</td><td class="val">${r0[1]}</td><td class="val"><strong>${r0[2]}</strong></td><td class="note">${r0[3]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">근로기준법 제56조(2026.12.10 시행, 법률 제21784호). 상시 5인 이상 사업장에 적용합니다.</p>`;
+}
+
+/** 월 통상임금별 통상시급과 1시간·8시간 단가. */
+function otHourlyTable() {
+  const rows = OT_WAGES.map((w) => {
+    const hourly = otHourly(w);
+    const o1 = ot({ monthlyOrdinaryWage: w, overtimeHours: 1 }).overtimePay;
+    const n1 = ot({ monthlyOrdinaryWage: w, nightHours: 1 }).nightPay;
+    const h8 = ot({ monthlyOrdinaryWage: w, holidayHours: 8 }).holidayPay;
+    const h10 = ot({ monthlyOrdinaryWage: w, holidayHours: 8, holidayOverHours: 2 }).total;
+    return `<tr${w === 3_000_000 ? ' class="hl"' : ''}><td class="val">${manwon(w)}</td><td class="val"><strong>${num(hourly)}</strong></td><td class="val">${num(o1)}</td><td class="val">${num(n1)}</td><td class="val">${num(h8)}</td><td class="val">${num(h10)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>월 통상임금</th><th>통상시급 (÷209)</th><th>연장 1시간 (1.5배)</th><th>야간 1시간 (가산 0.5배)</th><th>휴일 8시간 (1.5배)</th><th>휴일 10시간 (8h+2h)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 주 40시간·주 5일·1일 8시간 근무의 월 소정근로시간 209시간 기준입니다. 계산기는 통상시급의 1원 미만을 버립니다. <a href="${UP}overtime/">시간외수당 계산기</a>에 같은 값을 넣으면 같은 숫자가 나옵니다.</p>`;
+}
+
+/** 월 통상임금 300만원, 대표 예시의 계산 순서. */
+function otWalkthroughTable() {
+  const w = 3_000_000;
+  const hourly = otHourly(w);
+  const r = ot({ monthlyOrdinaryWage: w, ...OT_CASE });
+  const lines = [
+    ['통상시급', `${num(w)}원 ÷ 209시간`, hourly, '주 40시간 + 유급 주휴 8시간 기준'],
+    ['연장근로 10시간', `${num(hourly)}원 × 10시간 × 1.5배`, r.overtimePay, '기본 1배 + 가산 0.5배'],
+    ['야간근로 4시간 (가산분)', `${num(hourly)}원 × 4시간 × 0.5배`, r.nightPay, '연장 10시간 속 밤 시간과 겹친 것으로 가정'],
+    ['휴일근로 8시간', `${num(hourly)}원 × 8시간 × 1.5배`, r.holidayPay, '8시간 이내 가산 50%'],
+    ['휴일근로 8시간 초과 2시간', `${num(hourly)}원 × 2시간 × 2.0배`, r.holidayOverPay, '100% 가산'],
+    ['합계', '항목별 수당의 합', r.total, '가산 대상 20시간 + 겹친 야간 4시간'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>계산식</th><th>금액</th><th>메모</th></tr></thead>
+  <tbody>
+${lines.map((l) => `<tr${l[0] === '합계' ? ' class="hl"' : ''}><td>${l[0]}</td><td class="note">${l[1]}</td><td class="val"><strong>${num(l[2])}</strong></td><td class="note">${l[3]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 통상임금 3,000,000원, 연장 10시간·야간 4시간·휴일 8시간+초과 2시간 기준입니다.</p>`;
+}
+
+/** 같은 조건을 월 통상임금별로. */
+function otScenarioTable() {
+  const rows = OT_WAGES.map((w) => {
+    const r = ot({ monthlyOrdinaryWage: w, ...OT_CASE });
+    return `<tr${w === 3_000_000 ? ' class="hl"' : ''}><td class="val">${manwon(w)}</td><td class="val">${num(r.hourlyOrdinaryWage)}</td><td class="val">${num(r.overtimePay)}</td><td class="val">${num(r.nightPay)}</td><td class="val">${num(r.holidayPay)}</td><td class="val">${num(r.holidayOverPay)}</td><td class="val"><strong>${num(r.total)}</strong></td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>월 통상임금</th><th>통상시급</th><th>연장 10시간</th><th>야간 4시간</th><th>휴일 8시간</th><th>휴일 초과 2시간</th><th>합계</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 한 달에 연장 10시간, 밤 시간 4시간(연장과 겹침), 휴일 8시간과 초과 2시간을 더 일한 경우입니다.</p>`;
+}
+
+/** 최저임금 기준 1시간 단가 — 2026·2027년. */
+function otMinWageTable() {
+  const years = [
+    { year: '2026년', hourly: MINIMUM_WAGE.hourly, note: '2026.1.1~12.31' },
+    { year: '2027년', hourly: OT_2027_MIN_WAGE, note: '고용노동부고시 제2026-60호' },
+  ];
+  const rows = years.map((y) => {
+    const m = y.hourly * 209;
+    const base = { monthlyOrdinaryWage: m };
+    const r = {
+      hourly: otHourly(m),
+      o1: ot({ ...base, overtimeHours: 1 }).overtimePay,
+      n1: ot({ ...base, nightHours: 1 }).nightPay,
+      h8: ot({ ...base, holidayHours: 8 }).holidayPay,
+      ho1: ot({ ...base, holidayOverHours: 1 }).holidayOverPay,
+    };
+    return `<tr${y.hourly === OT_2027_MIN_WAGE ? ' class="hl"' : ''}><td>${y.year} <span class="note">(${y.note})</span></td><td class="val">${num(y.hourly)}</td><td class="val">${num(m)}</td><td class="val">${num(r.o1)}</td><td class="val">${num(r.n1)}</td><td class="val">${num(r.h8)}</td><td class="val">${num(r.ho1)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연도</th><th>시급</th><th>월 환산 (209h)</th><th>연장 1시간 (1.5배)</th><th>야간 1시간 (가산 0.5배)</th><th>휴일 8시간 (1.5배)</th><th>휴일 초과 1시간 (2배)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 환산액 = 시급 × 209시간. 2027년 최저임금 월 환산액은 고용노동부 고시값 2,236,300원과 같습니다.</p>`;
+}
+
+/** 5인 이상과 5인 미만의 차이. */
+function otUnder5Table() {
+  const w = 3_000_000;
+  const a = ot({ monthlyOrdinaryWage: w, ...OT_CASE });
+  const b = ot({ monthlyOrdinaryWage: w, ...OT_CASE, under5: true });
+  const rows = [
+    ['연장근로 10시간', a.overtimePay, b.overtimePay],
+    ['야간근로 4시간 (가산분)', a.nightPay, b.nightPay],
+    ['휴일근로 8시간', a.holidayPay, b.holidayPay],
+    ['휴일근로 8시간 초과 2시간', a.holidayOverPay, b.holidayOverPay],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>항목</th><th>상시 5인 이상</th><th>상시 5인 미만</th><th>차이</th></tr></thead>
+  <tbody>
+${rows.map((r0) => `<tr><td>${r0[0]}</td><td class="val">${num(r0[1])}</td><td class="val">${num(r0[2])}</td><td class="val">${num(r0[1] - r0[2])}</td></tr>`).join('\n')}
+    <tr class="hl"><td><strong>합계</strong></td><td class="val"><strong>${num(a.total)}</strong></td><td class="val"><strong>${num(b.total)}</strong></td><td class="val"><strong>${num(a.total - b.total)}</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 통상임금 3,000,000원, 연장 10시간·야간 4시간·휴일 8시간+초과 2시간 기준입니다. 5인 미만은 가산이 없어 실근로 20시간 × 통상시급 1배인 ${num(b.total)}원만 계산됩니다.</p>`;
+}
+
+/** 연장근로 한도. */
+function otLimitTable() {
+  const rows = [
+    ['원칙', '1주 12시간 (총 52시간)', '당사자 간 합의', '제53조 제1항'],
+    ['상시 30인 미만', '1주 8시간 추가 (최대 60시간)', '근로자대표와 서면 합의, 사유·대상 근로자 명시', '제53조 제3항'],
+    ['특별연장근로', '고용노동부장관 인가 범위', '특별한 사정 + 근로자 동의', '제53조 제4항'],
+    ['탄력적 근로시간제 (2주·3개월)', '특정 주 48시간·52시간, 특정 일 12시간', '취업규칙 또는 근로자대표 서면 합의', '제51조'],
+    ['탄력적 근로시간제 (3~6개월)', '1주 52시간, 1일 12시간', '근로자대표 서면 합의, 근로일 종료 후 11시간 이상 연속 휴식', '제51조의2'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>한도</th><th>조건</th><th>근거</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="note">${r[2]}</td><td class="note">${r[3]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">근로기준법 제50조·제51조·제51조의2·제53조(2026.12.10 시행). 제53조 제1항·제2항 위반은 2년 이하 징역 또는 2천만 원 이하 벌금(제110조), 제56조 위반은 5년 이하 징역 또는 5천만 원 이하 벌금(제107조)입니다.</p>`;
+}
+
+/** 통상임금에 들어가는 항목. */
+function otOrdinaryTable() {
+  const rows = [
+    ['기본급, 직무·직책수당 등 정기·일률 고정수당', '포함', '소정근로의 대가'],
+    ['정기상여금·명절상여금 (지급일 재직 조건)', '포함', '대법원 2024.12.19. 선고 2020다247190 전원합의체'],
+    ['소정근로일수 이내 근무일수 조건부 수당', '포함', '같은 판결 — 조건이 붙어도 소정근로 대가'],
+    ['성과급 (근무실적·평가에 따라 지급)', '원칙 제외', '매월 최소 지급분은 포함'],
+    ['주휴수당, 연차수당 같은 법정수당', '제외', '통상임금을 기초로 계산되는 결과값'],
+    ['연장·야간·휴일수당', '제외', '실제로 일한 추가 근로의 대가'],
+    ['실비변상·복리후생 (실제 경비 보전)', '제외', '근로의 대가가 아님'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>임금 항목</th><th>통상임금</th><th>근거</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="note">${r[2]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">근로기준법 시행령 제6조 제1항, 대법원 2024. 12. 19. 선고 2020다247190 전원합의체 판결.</p>`;
+}
+
+const overtimeGuide = {
+  slug: 'overtime-night-holiday-pay-2026',
+  category: '급여·노동',
+  h1: '연장·야간·휴일수당 계산 2026',
+  title:
+    '연장·야간·휴일수당 계산 2026 — 1.5배·2배 가산, 5인 미만·포괄임금·통상임금 총정리',
+  description:
+    '연장근로는 통상임금의 1.5배, 휴일 8시간을 넘으면 2배, 야간은 0.5배 가산이 붙습니다. 월 통상임금 300만원에 연장 10시간·야간 4시간·휴일 10시간이면 가산수당은 473,682원입니다. 209시간으로 통상시급을 구하는 법, 2027년 최저임금 10,700원 기준 단가, 5인 미만·포괄임금·감시단속적 예외, 2024년 대법원 판결이 바꾼 통상임금 범위까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '연장 1.5배·야간 0.5배 추가·휴일 최대 2배. 월 통상임금 300만원이면 연장·야간·휴일 합계 473,682원입니다.',
+  keywords: [
+    '연장수당 계산',
+    '야간수당 계산',
+    '휴일수당 계산',
+    '연장근로수당',
+    '5인 미만 연장수당',
+    '통상시급 계산',
+    '포괄임금제',
+    '휴일근로수당 2배',
+  ],
+  relatedGuides: [
+    'annual-leave-allowance-weekly-holiday-pay-2026',
+    'four-insurance-rates-2026-2027',
+    'severance-retirement-tax-irp-2026',
+  ],
+  related: ['overtime', 'minimum-wage', 'annual-leave', 'salary'],
+  // 노동·임금 안내 글이라 기본(세무) 디스클레이머 대신 노무 안내를 쓴다.
+  disclaimer:
+    '이 글의 가산율·근로시간 규정과 최저임금은 2026년 12월 22일 확인 기준이며, 2026년 최저임금(시급 10,320원)과 2027년 최저임금(10,700원, 고용노동부고시 제2026-60호)으로 계산했습니다. 연장근로 한도를 월·분기·연 단위로 바꾸는 개정안은 2026년 12월 22일 현재 국회 소관위에 계류 중이라 시행 중인 법이 아닙니다. 계산 결과와 글의 숫자는 참고용이며 법률·노무 자문이 아닙니다. 취업규칙·근로계약과 실제 근로시간에 따라 결론이 달라질 수 있으니 개별 사안은 고용노동부(1350)나 공인노무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  faq: [
+    {
+      q: '월급제 직장인인데 연장수당은 얼마인가요?',
+      a: `월 통상임금을 209시간으로 나눠 통상시급을 구한 뒤 시간마다 1.5배를 곱합니다. 월 통상임금 ${manwon(3_000_000)}이면 통상시급은 ${num(otHourly(3_000_000))}원이고, 연장 1시간은 ${num(ot({ monthlyOrdinaryWage: 3_000_000, overtimeHours: 1 }).overtimePay)}원, 10시간이면 ${num(ot({ monthlyOrdinaryWage: 3_000_000, overtimeHours: 10 }).overtimePay)}원입니다.`,
+    },
+    {
+      q: '밤 10시부터 자정까지 연장근로를 하면 수당이 몇 배인가요?',
+      a: `연장 1.5배와 야간 0.5배가 겹쳐 2.0배입니다. 월 통상임금 ${manwon(3_000_000)} 기준 2시간이면 ${num(ot({ monthlyOrdinaryWage: 3_000_000, overtimeHours: 2, nightHours: 2 }).total)}원입니다. 계산기에는 연장근로 시간과 야간근로 시간에 그 2시간을 둘 다 넣으세요.`,
+    },
+    {
+      q: '휴일에 10시간 일하면 얼마인가요?',
+      a: `8시간까지는 1.5배, 넘은 2시간은 2.0배입니다. 월 통상임금 ${manwon(3_000_000)}이면 ${num(ot({ monthlyOrdinaryWage: 3_000_000, holidayHours: 8 }).holidayPay)}원 + ${num(ot({ monthlyOrdinaryWage: 3_000_000, holidayOverHours: 2 }).holidayOverPay)}원 = ${num(ot({ monthlyOrdinaryWage: 3_000_000, holidayHours: 8, holidayOverHours: 2 }).total)}원입니다. 8시간 초과분에 연장 가산이 따로 더 붙지는 않습니다.`,
+    },
+    {
+      q: '5인 미만 사업장은 연장수당을 안 줘도 되나요?',
+      a: `가산수당(1.5배·2배) 의무만 없습니다. 실제 일한 시간만큼의 통상임금 1배는 줘야 합니다. 같은 조건(연장 10시간·야간 4시간·휴일 10시간)이면 5인 이상은 ${num(ot({ monthlyOrdinaryWage: 3_000_000, ...OT_CASE }).total)}원, 5인 미만은 ${num(ot({ monthlyOrdinaryWage: 3_000_000, ...OT_CASE, under5: true }).total)}원입니다. 최저임금·주휴수당·휴게시간은 5인 미만에도 적용됩니다.`,
+    },
+    {
+      q: '포괄임금제면 초과수당을 못 받나요?',
+      a: '아닙니다. 포괄임금 약정이 유효하더라도 실제 근로시간으로 계산한 법정수당이 약정액보다 적으면 그 부분은 무효이고 차액을 청구할 수 있습니다(대법원 2024. 2. 8. 선고 2018다206899). 포괄임금이 최저임금에도 미달하면 약정 자체가 유효하지 않습니다(대법원 2024. 12. 26. 선고 2020다300299). 수당을 줬다고 1주 12시간 한도를 넘겨도 적법해지지는 않습니다.',
+    },
+    {
+      q: '통상임금에 정기상여금도 들어가나요?',
+      a: '들어갑니다. 대법원은 2024. 12. 19. 전원합의체 판결(2020다247190)에서 고정성 기준을 버리고, 지급일 현재 재직 중인 사람에게만 주는 정기상여금도 소정근로의 대가로 정기적·일률적으로 지급하면 통상임금에 해당한다고 봤습니다. 근무실적에 따라 지급되는 성과급은 원칙적으로 제외되고, 매월 최소 지급분만 포함됩니다. 이 판결은 2024년 12월 19일 이후 제공한 연장·야간·휴일근로에 대한 법정수당부터 적용됩니다.',
+    },
+    {
+      q: '연장수당에도 세금과 4대보험이 붙나요?',
+      a: '붙습니다. 연장·야간·휴일수당은 비과세가 아니어서 근로소득에 합산되고 4대보험 보수총액에도 들어갑니다. 퇴직금을 계산할 때 쓰는 평균임금(퇴직 전 3개월 임금총액 기준)에도 그대로 반영됩니다. 세후 실수령액은 <a href="../../salary/">연봉 실수령액 계산기</a>에서 확인하세요.',
+    },
+  ],
+  body: () => {
+    const w = 3_000_000;
+    const hourly = otHourly(w);
+    const ex = ot({ monthlyOrdinaryWage: w, ...OT_CASE });
+    const ex5 = ot({ monthlyOrdinaryWage: w, ...OT_CASE, under5: true });
+    const m2027 = OT_2027_MIN_WAGE * 209;
+    const min2027 = {
+      o1: ot({ monthlyOrdinaryWage: m2027, overtimeHours: 1 }).overtimePay,
+      h8: ot({ monthlyOrdinaryWage: m2027, holidayHours: 8 }).holidayPay,
+      ho1: ot({ monthlyOrdinaryWage: m2027, holidayOverHours: 1 }).holidayOverPay,
+    };
+    const min2026 = {
+      o1: ot({ monthlyOrdinaryWage: MINIMUM_WAGE.hourly * 209, overtimeHours: 1 }).overtimePay,
+    };
+    const overlap2 = ot({ monthlyOrdinaryWage: w, overtimeHours: 2, nightHours: 2 });
+    const holiday10 = ot({ monthlyOrdinaryWage: w, holidayHours: 8, holidayOverHours: 2 });
+    const week12 = ot({ monthlyOrdinaryWage: w, overtimeHours: 12 });
+    const week20 = ot({ monthlyOrdinaryWage: w, overtimeHours: 20 });
+    const dailyLeave = computeAnnualLeave({ monthlyOrdinaryWage: w, unusedDays: 1 }).dailyOrdinaryWage;
+    const inclusiveAgreed = 300_000;
+    return `
+<p class="lead">월 통상임금 ${manwon(w)}(주 40시간)인 직장인이 한 달에 연장 10시간, 야간 4시간, 휴일 8시간과 8시간을 넘는 2시간을 더 일했다고 해 봅시다. 받아야 할 가산수당은 <strong>${won(ex.total)}</strong>입니다. 같은 시간을 상시 5인 미만 사업장에서 일했다면 가산 없이 통상임금 1배인 ${won(ex5.total)}에 그칩니다. 연장은 1.5배, 야간은 가산 0.5배, 휴일은 8시간까지 1.5배·8시간을 넘으면 2배 — 근로기준법 제56조의 구조는 단순하지만 ① 통상시급을 209시간으로 나누는 것, ② 연장과 야간이 겹치면 같은 시간을 두 번 넣는 것, ③ 휴일 8시간 초과분에 연장 가산이 또 붙지 않는다는 것에서 계산이 어긋납니다. 2026년 12월 22일 현재 시행 중인 근로기준법과 2027년 최저임금 ${num(OT_2027_MIN_WAGE)}원 기준으로, <a href="${UP}overtime/">시간외수당 계산기</a>와 같은 코드로 계산 순서를 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#rates">가산수당 3가지 — 1.5배·0.5배·2배</a></li>
+    <li><a href="#hourly">통상시급 = 월 통상임금 ÷ 209</a></li>
+    <li><a href="#calc">300만원·연장 10시간·야간 4시간·휴일 10시간 계산 순서</a></li>
+    <li><a href="#minwage">2027년 최저임금 10,700원이면 단가가 얼마</a></li>
+    <li><a href="#under5">5인 미만 사업장 — 가산은 없어도 1배는 받는다</a></li>
+    <li><a href="#limit">1주 12시간 한도 — 넘기면 수당과 별개로 위법</a></li>
+    <li><a href="#ordinary">통상임금에 무엇이 들어가나 — 2024년 대법원 판결</a></li>
+    <li><a href="#inclusive">포괄임금제여도 차액은 청구한다</a></li>
+    <li><a href="#ripple">연차수당·퇴직금·세금에도 이어진다</a></li>
+    <li><a href="#checklist">지급 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="rates">1. 가산수당 3가지 — 1.5배·0.5배·2배</h2>
+<p>근로기준법 제56조는 상시 5인 이상 사업장에 다음 네 가지 가산을 정합니다. 연장근로에는 통상임금의 50% 이상, 야간근로(오후 10시부터 다음 날 오전 6시까지)에는 50% 이상, 휴일근로는 8시간 이내에는 50% 이상·8시간을 초과한 부분에는 100%를 가산합니다. &lsquo;가산율 50%&rsquo;는 일한 시간의 기본임금 1배에 0.5배를 <strong>더한다</strong>는 뜻이라 합계는 1.5배가 됩니다.</p>
+${otRateTable()}
+<p><strong>연장근로</strong>는 1일 8시간 또는 1주 40시간을 넘은 근로입니다(근로기준법 제50조). 휴게시간은 빼고 실제로 일한 시간을 세며, 사용자의 지휘·감독 아래 대기한 시간은 근로시간에 들어갑니다(제50조 제3항). <strong>휴일근로</strong>는 주휴일, 관공서 공휴일 같은 법정공휴일, 노사가 휴일로 정한 약정휴일에 일한 경우입니다. <strong>야간근로</strong>는 소정근로시간에 포함됐든 아니든 오후 10시~오전 6시에 일한 실제 시간을 셉니다.</p>
+<p>밤 10시부터 자정까지 2시간을 연장근로로 일했다면 연장 1.5배에 야간 0.5배가 겹쳐 <strong>2.0배</strong>입니다. 월 통상임금 ${manwon(w)} 기준으로 ${num(overlap2.overtimePay)}원(연장) + ${num(overlap2.nightPay)}원(야간 가산) = ${won(overlap2.total)}입니다. 계산기에는 연장 시간과 야간 시간에 그 2시간을 <strong>둘 다</strong> 넣어야 합니다. 야간 가산은 &lsquo;밤에 일한 것에 대한 추가 보상&rsquo;이라 그 시간의 기본임금은 이미 연장수당 1.5배 안에 들어 있기 때문입니다.</p>
+<p>휴일에 10시간을 일했다면 8시간은 1.5배, 넘은 2시간은 2.0배로 ${num(holiday10.holidayPay)}원 + ${num(holiday10.holidayOverPay)}원 = ${won(holiday10.total)}입니다. 제56조 제2항 제2호의 100% 가산이 기본임금과 합쳐져 총 2배가 되는 것이라, <strong>8시간 초과 휴일근로에 연장 가산 0.5배가 또 붙지는 않습니다</strong>. 대법원도 휴일 가산과 연장 가산의 중복 지급을 부정했습니다(대법원 2024. 2. 8. 선고 2018다206899).</p>
+
+<h2 id="hourly">2. 통상시급 = 월 통상임금 ÷ 209</h2>
+<p>월급제 근로자의 통상시급은 월 통상임금을 <strong>209시간</strong>으로 나눠 구합니다. 209시간은 1주 소정근로 40시간에 유급 주휴 8시간을 더한 48시간을 한 달 평균 주수로 환산한 값입니다. {(${40}시간 + ${8}시간) × 365일 ÷ 7일 ÷ 12개월} = 208.57시간을 반올림한 수로, 고용노동부 행정해석이 쓰는 기준입니다. 1일 통상임금은 여기에 8시간을 곱합니다.</p>
+${otHourlyTable()}
+<p>월 통상임금 ${manwon(w)}이면 통상시급은 ${num(hourly)}원입니다. 3,000,000 ÷ 209 = 14,354.07…원에서 1원 미만을 버려 ${num(hourly)}원으로 계산합니다. 표에서 연장 1시간 ${num(ot({ monthlyOrdinaryWage: w, overtimeHours: 1 }).overtimePay)}원은 ${num(hourly)}원의 1.5배, 휴일 8시간 ${num(ot({ monthlyOrdinaryWage: w, holidayHours: 8 }).holidayPay)}원은 ${num(hourly)}원 × 8시간 × 1.5배입니다.</p>
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>계산기는 주 40시간·주 5일·1일 8시간 근무의 209시간을 고정으로 씁니다. 단시간 근로자(예: 주 30시간이면 (30+6) ÷ 7 × 365 ÷ 12 = 156.4시간)나 유급휴일이 더 있는 사업장(주 5일 8시간 + 4시간 유급휴일이면 226시간)은 기준시간이 달라져 통상시급이 바뀝니다. 그런 경우에는 시급을 직접 구해 월 통상임금 자리에 &lsquo;시급 × 기준시간&rsquo;을 넣거나, 아래 금액을 참고만 하세요. 계산기는 편의를 위해 통상시급의 1원 미만을 버리므로 급여명세서와 1원 단위 차이가 날 수 있습니다.</p>
+</div>
+
+<h2 id="calc">3. 300만원·연장 10시간·야간 4시간·휴일 10시간 계산 순서</h2>
+<p>앞의 가정을 그대로 계산해 보겠습니다. 야간 4시간은 연장 10시간 안에 밤 시간대가 들어 있다고 보고, 휴일은 8시간에 2시간을 더 일한 것으로 봅니다.</p>
+${otWalkthroughTable()}
+<p>계산기에서 &lsquo;가산 대상 시간&rsquo;은 연장 10시간과 휴일 10시간을 합친 ${ex.totalHours}시간으로 표시됩니다. 야간 4시간은 연장 시간에 겹쳐 들어가는 가산분이라 시간 합계에는 따로 잡히지 않지만 수당에는 ${num(ex.nightPay)}원이 더해져 합계가 ${won(ex.total)}이 됩니다. 같은 조건을 월 통상임금별로 바꾸면 이렇습니다.</p>
+${otScenarioTable()}
+
+<h2 id="minwage">4. 2027년 최저임금 10,700원이면 단가가 얼마</h2>
+<p>2027년 1월 1일부터 12월 31일까지 적용되는 최저임금은 시급 <strong>${num(OT_2027_MIN_WAGE)}원</strong>(월 환산 ${num(m2027)}원, 209시간 기준)입니다(고용노동부고시 제2026-60호, 2026. 8. 5.). 2026년 시급 ${num(MINIMUM_WAGE.hourly)}원보다 ${num(OT_2027_MIN_WAGE - MINIMUM_WAGE.hourly)}원(약 ${pct(OT_2027_MIN_WAGE / MINIMUM_WAGE.hourly - 1)}) 올랐습니다. 최저임금으로 받는 근로자의 연장 시간당 단가는 ${num(min2027.o1)}원, 휴일 8시간은 ${num(min2027.h8)}원, 휴일 8시간 초과 1시간은 ${num(min2027.ho1)}원입니다.</p>
+${otMinWageTable()}
+<p>연장·야간·휴일 가산임금과 연차 미사용수당은 <strong>최저임금에 산입하지 않는 임금</strong>입니다(최저임금법 시행령 제5조 제1항). 그래서 최저임금 미달 여부는 가산수당을 빼고 소정근로의 시급으로 따지고, 가산수당은 최저임금 위에 <strong>더 얹어서</strong> 지급받아야 합니다. 최저임금 기준 월급과 주휴수당은 <a href="${UP}minimum-wage/">최저임금·주휴수당 계산기</a>와 <a href="${UP}part-time-pay/">알바 급여 계산기</a>에서 확인하세요.</p>
+
+<h2 id="under5">5. 5인 미만 사업장 — 가산은 없어도 1배는 받는다</h2>
+<p>근로기준법은 상시 5인 이상 사업장에 적용됩니다(제11조). 5인 미만이면 제56조의 가산수당 의무가 없고 근로시간 규정(제50조·제53조)과 연차(제60조)도 적용되지 않습니다. 다만 <strong>일한 시간만큼의 통상임금 1배</strong>, 최저임금, 주휴수당(제55조 제1항), 휴게시간(제54조)은 5인 미만에도 그대로 적용됩니다.</p>
+${otUnder5Table()}
+<p>5인 이상인지 5인 미만인지는 사업장의 상시 사용 근로자 수로 정합니다(근로기준법 시행령 제7조의2). 법 적용 사유가 생긴 날 전 <strong>1개월 동안의 연인원을 같은 기간 가동일수로 나눠</strong> 산정하고, 그 결과가 5명 미만이어도 5명에 못 미친 일수가 산정기간의 절반 이상이면 5인 미만으로 봅니다. 예를 들어 가동일수 24일·연인원 132명이면 평균 5.5명으로 5인 이상 사업장입니다. 파견근로자는 빼고 기간제·단시간 근로자는 넣으며, 주휴일에 실제로 일하지 않은 사람은 그 날의 근로자 수에 넣지 않습니다(대법원 2024. 1. 25. 선고 2023다275998).</p>
+<p>휴게시간은 근무시간이 4시간이면 30분 이상, 8시간이면 1시간 이상을 근로시간 도중에 줘야 합니다(제54조). 2026년 12월 10일부터는 4시간 근무인 경우 근로자가 휴게시간을 이용하지 않겠다고 <strong>명시적으로 요청하면</strong> 휴게시간을 주지 않아도 됩니다(법률 제21784호로 신설된 제54조 제1항 단서). 여전히 5인 미만 사업장에도 적용되고, 어기면 2년 이하 징역 또는 1천만 원 이하 벌금 대상입니다.</p>
+
+<h2 id="limit">6. 1주 12시간 한도 — 넘기면 수당과 별개로 위법</h2>
+<p>연장근로는 당사자 간 합의로 1주 12시간 한도에서만 할 수 있습니다(제53조 제1항). 1주 40시간에 12시간을 더한 52시간이 원칙입니다. 상시 30인 미만 사업장은 근로자대표와 서면으로 합의하면 사유와 대상 근로자 범위를 정해 1주 8시간을 더, 최대 60시간까지 할 수 있습니다(제53조 제3항). 현행법이 허용하는 최대치를 꽉 채우면 연 624시간인데, 통상시급 ${num(hourly)}원 기준 연장수당만 1주 ${won(week12.total)} × 52주 = ${won(week12.total * 52)}이고, 30인 미만 8시간 추가까지 쓰면 1주 ${won(week20.total)} × 52주 = ${won(week20.total * 52)}에 이릅니다.</p>
+${otLimitTable()}
+<p>2026년 8월 14일 발의된 근로기준법 일부개정안(의안번호 2220602)은 연장근로 한도를 월·분기·반기·연 단위로 달리 정할 수 있게 하는 내용인데, 2026년 12월 22일 현재 소관위원회에 계류 중이라 <strong>시행 중인 법이 아닙니다</strong>. 지금은 위 표의 현행 규정이 그대로 적용됩니다. 합의해도 12시간을 넘겨 일하게 하거나 근로자를 그렇게 두면 수당을 줬더라도 위법이고, 2년 이하 징역 또는 2천만 원 이하 벌금 대상입니다(제110조).</p>
+
+<h2 id="ordinary">7. 통상임금에 무엇이 들어가나 — 2024년 대법원 판결</h2>
+<p>가산수당의 기준이 되는 통상임금은 &lsquo;근로자에게 정기적이고 일률적으로 소정근로 또는 총 근로에 대하여 지급하기로 정한 시간급·일급·주급·월급·도급 금액&rsquo;입니다(근로기준법 시행령 제6조 제1항). 대법원은 2024년 12월 19일 전원합의체 판결(2020다247190)에서 종전의 &lsquo;고정성&rsquo; 기준을 버리고, 지급일 현재 재직 중인 사람에게만 주는 정기상여금이나 소정근로일수 이내의 근무일수를 채워야 주는 수당도 소정근로의 대가라면 통상임금에 넣도록 했습니다.</p>
+${otOrdinaryTable()}
+<p>주휴수당과 연차수당은 통상임금을 기초로 계산되는 결과값이라 통상임금 자체가 아니고, 연장·야간·휴일수당도 실제 추가 근로의 대가라 빠집니다. 새 법리는 2024년 12월 19일 이후 제공한 연장·야간·휴일근로의 법정수당부터 적용됩니다. 그래서 회사가 정기상여금을 통상임금에서 빼고 수당을 계산해 왔다면, 적어도 <strong>2024년 12월 19일 이후 제공한 연장·야간·휴일근로의 수당</strong>은 통상임금에 정기상여금을 넣어 다시 계산해 차액을 확인해 볼 만합니다. 연간 정기상여금이 월 기본급의 600%라면 12로 나눈 50%를 월 통상임금에 더해 계산기에 넣으면 됩니다.</p>
+
+<h2 id="inclusive">8. 포괄임금제여도 차액은 청구한다</h2>
+<p>포괄임금제는 기본임금과 법정수당을 구분하지 않고 일정액을 월급으로 정해 지급하는 약정입니다. 근로시간 산정이 어려운 경우 등 실질적인 필요가 있고 근로자에게 불리하지 않아야 유효하며(대법원 2016. 10. 13. 선고 2016도1060, 대법원 2022. 2. 10. 선고 2018다298904), 계약서에 포괄임금이라고 쓰지 않았으면 묵시적 합의가 있었는지가 문제됩니다. 약정이 유효해도 포괄임금에 포함된 법정수당이 근로기준법 기준에 미달하면 그 부분은 무효이고 사용자는 차액을 지급해야 합니다(대법원 2024. 2. 8. 선고 2018다206899). 포괄임금이 최저임금에까지 미달하면 약정이 유효하다고 볼 수 없습니다(대법원 2024. 12. 26. 선고 2020다300299).</p>
+<p>예를 들어 기본급 ${manwon(w)}에 연장수당 ${manwon(inclusiveAgreed)}을 포함해 월 ${manwon(w + inclusiveAgreed)}으로 약정했는데, 실제로는 매달 연장 10시간·야간 4시간·휴일 10시간을 일했다면 법정수당은 ${won(ex.total)}입니다. 약정액 ${manwon(inclusiveAgreed)}과의 차액 ${won(ex.total - inclusiveAgreed)}을 청구할 수 있습니다. 이때 월 통상임금은 기본급 ${manwon(w)} 기준이지, 연장수당을 더한 ${manwon(w + inclusiveAgreed)}이 아닙니다(연장수당은 통상임금이 아닙니다). <strong>포괄임금제라는 이유로 주 12시간 한도가 없어지지는 않습니다.</strong></p>
+<p>감시 또는 단속적 근로자로서 사용자가 고용노동부장관의 승인을 받은 사람은 근로시간·휴게·휴일 규정 적용이 제외되어 가산수당 의무가 없습니다(제63조 제3호, 시행규칙 제10조). 승인 기준은 감시업무가 주업무이고 심신 피로가 적은 노무일 것, 사업주 지배하의 1일 근로시간이 12시간 이내일 것 등입니다(근로감독관 집무규정 제68조). 승인을 받았더라도 최저임금은 적용되고, 승인 대상·요건은 실제 업무 내용에 따라 까다롭게 따집니다.</p>
+
+<h2 id="ripple">9. 연차수당·퇴직금·세금에도 이어진다</h2>
+<p>같은 통상시급이 다른 급여 계산에도 그대로 쓰입니다. 월 통상임금 ${manwon(w)}이면 1일 통상임금 ${num(hourly)}원 × 8시간, 곧 ${won(dailyLeave)}이 남은 연차 1일의 연차수당이 됩니다(<a href="${UP}annual-leave/">연차수당 계산기</a>, <a href="../annual-leave-allowance-weekly-holiday-pay-2026/">연차수당 계산과 주휴수당 조건</a>).</p>
+<p>퇴직금은 통상임금이 아니라 <strong>평균임금</strong>으로 계산하는데, 퇴직 전 3개월 동안 받은 임금총액에 연장·야간·휴일수당이 그대로 들어갑니다(<a href="${UP}severance/">퇴직금 계산기</a>). 연장수당이 많은 사람은 평균임금이 통상임금보다 크게 높아집니다. 세금과 4대보험도 붙습니다 — 연장수당은 근로소득에 합산되고 국민연금·건강보험·고용보험의 보수총액에도 들어갑니다(<a href="${UP}salary/">연봉 실수령액 계산기</a>, <a href="${UP}four-insurance/">4대보험 계산기</a>, 그리고 <a href="../four-insurance-rates-2026-2027/">4대보험 요율 총정리</a>).</p>
+
+<h2 id="checklist">10. 지급 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>소정근로시간과 209시간 확인</strong>
+    <p>주 5일·1일 8시간이 아니면 월 소정근로시간이 달라져 통상시급이 바뀝니다. 근로계약서·취업규칙의 근로시간과 받은 월급이 209시간을 기준으로 나뉘는지 확인하세요.</p>
+  </li>
+  <li>
+    <strong>통상임금 범위 다시 보기</strong>
+    <p>기본급과 고정수당 외에 정기상여금·명절상여금도 2024년 대법원 판결로 통상임금에 들어갑니다. 회사가 통상임금에서 빼고 계산했다면 2024년 12월 19일 이후 근로분의 차액을 확인하세요.</p>
+  </li>
+  <li>
+    <strong>근로시간 기록</strong>
+    <p>휴게시간을 뺀 실근로시간으로, 밤 10시~오전 6시와 휴일 8시간 초과 여부를 구분해 적어 두세요. 연장과 야간이 겹친 시간은 두 항목에 모두 적고, 근무표·출퇴근 기록을 남겨 두세요.</p>
+  </li>
+  <li>
+    <strong>1주 12시간·52시간 넘었는지</strong>
+    <p>넘으면 수당과 별개로 2년 이하 징역·2천만 원 이하 벌금 대상입니다. 30인 미만 8시간 추가는 근로자대표 서면합의가 있어야 합니다.</p>
+  </li>
+  <li>
+    <strong>5인 미만인지 확인</strong>
+    <p>가산수당은 없어도 일한 시간의 통상임금 1배, 최저임금, 주휴수당, 휴게시간은 챙겨야 합니다. 상시근로자 수는 최근 1개월 연인원 ÷ 가동일수로 확인합니다.</p>
+  </li>
+  <li>
+    <strong>미지급 수당은 3년 안에</strong>
+    <p>임금채권 소멸시효는 3년이고 임금 정기지급일부터 셉니다(근로기준법 제49조). 급여명세서를 모아 두고, 회사와 정리가 안 되면 고용노동부(1350)나 관할 노동청에 진정할 수 있습니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>내 시간외수당 계산하기</strong>
+    <p>월 통상임금과 연장·야간·휴일근로 시간을 넣으면 항목별 가산수당과 통상시급을 단계별로 보여줍니다. 5인 미만 사업장 여부도 반영합니다.</p>
+  </div>
+  <a class="btn" href="${UP}overtime/">시간외수당 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}overtime/">시간외수당 계산기</a>
+  <a href="${UP}minimum-wage/">최저임금·주휴수당 계산기</a>
+  <a href="${UP}annual-leave/">연차수당 계산기</a>
+  <a href="${UP}salary/">연봉 실수령액 계산기</a>
+  <a href="${UP}part-time-pay/">알바 급여 계산기</a>
+  <a href="${UP}severance/">퇴직금 계산기</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -6097,6 +6489,7 @@ export const GUIDES = [
   inheritanceGuide,
   carTaxGuide,
   bonusGuide,
+  overtimeGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
