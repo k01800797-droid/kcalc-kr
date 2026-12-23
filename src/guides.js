@@ -30,6 +30,7 @@ import { computeMinimumWage } from './calcs/minimum-wage.js';
 import { computeGiftTax } from './calcs/gift-tax.js';
 import { computeInheritance } from './calcs/inheritance-tax.js';
 import { computeCarTax } from './calcs/car-tax.js';
+import { computeVat } from './calcs/vat.js';
 import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
@@ -6468,6 +6469,480 @@ ${otOrdinaryTable()}
   },
 };
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * 부가가치세 2기 확정신고 가이드 (2026-12-23)
+ *
+ * 공급가액↔부가세 변환은 계산기와 같은 computeVat을 직접 호출한다.
+ * 신고서 계산(예정고지·세액공제·간이과세)은 vat.js와 같은 상수(10%·반올림)로
+ * 헬퍼에서 계산해 계산기 변환 결과와 어긋나지 않게 맞춘다.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const vatSupply = (amount) => computeVat({ mode: 'supply', amount });
+const vatTotal = (amount) => computeVat({ mode: 'total', amount });
+
+/** 신용카드·현금영수증 매출세액공제율 — 부가가치세법 제46조 제1항(2026.12.31까지, 2026-12-22 개정으로 2027.12.31까지 연장) */
+const VAT_CARD_RATE = 0.013;
+/** 예정고지 미징수 기준 — 제48조 제3항 제1호(50만원 미만) */
+const VAT_PREPAID_MIN = 500_000;
+
+/** 예정고지액 — 직전 과세기간 납부세액의 50%, 1,000원 미만 단수 절사 */
+function vatPrepaidOf(priorTax) {
+  const half = Math.floor((priorTax * 0.5) / 1_000) * 1_000;
+  return { half, collected: half >= VAT_PREPAID_MIN };
+}
+
+/** 2026년 2기 확정신고 — 일반과세자 예시 */
+const VAT_GEN = {
+  invoiceSupply: 80_000_000,
+  cardTotal: 22_000_000,
+  inputInvoiceSupply: 50_000_000,
+  inputCardTotal: 11_000_000,
+  priorPeriodTax: 3_200_000,
+  eFileCredit: 5_000,
+};
+
+function vatGeneralCase() {
+  const inv = vatSupply(VAT_GEN.invoiceSupply);
+  const card = vatTotal(VAT_GEN.cardTotal);
+  const inInv = vatSupply(VAT_GEN.inputInvoiceSupply);
+  const inCard = vatTotal(VAT_GEN.inputCardTotal);
+  const taxBase = inv.supply + card.supply;
+  const outputTax = inv.vat + card.vat;
+  const inputTax = inInv.vat + inCard.vat;
+  const baseTax = outputTax - inputTax;
+  const cardCredit = Math.round(VAT_GEN.cardTotal * VAT_CARD_RATE);
+  const prepaid = vatPrepaidOf(VAT_GEN.priorPeriodTax).half;
+  const final = baseTax - cardCredit - VAT_GEN.eFileCredit - prepaid;
+  return {
+    inv, card, inInv, inCard, taxBase, outputTax, inputTax, baseTax,
+    cardCredit, eFileCredit: VAT_GEN.eFileCredit, prepaid, final,
+  };
+}
+
+/** 2026년 확정신고 — 소매업 간이과세자 예시(공급대가 6,000만원, 전액 카드결제) */
+const VAT_SIMPLE = {
+  supplyTotal: 60_000_000,
+  inputSupplyTotal: 20_000_000,
+  cardSales: 60_000_000,
+  rate: 0.15,
+  eFileCredit: 5_000,
+};
+
+function vatSimpleCase() {
+  const computed = Math.round(VAT_SIMPLE.supplyTotal * VAT_SIMPLE.rate * 0.1);
+  const inputCredit = Math.round(VAT_SIMPLE.inputSupplyTotal * 0.005);
+  const cardCredit = Math.round(VAT_SIMPLE.cardSales * VAT_CARD_RATE);
+  const creditTotal = inputCredit + cardCredit + VAT_SIMPLE.eFileCredit;
+  const final = Math.max(0, computed - creditTotal);
+  return {
+    computed, inputCredit, cardCredit, eFileCredit: VAT_SIMPLE.eFileCredit,
+    creditTotal, final,
+  };
+}
+
+/** 간이과세자 업종별 부가가치율 — 부가가치세법 시행령 제111조 제2항 */
+const VAT_SIMPLE_RATES = [
+  { label: '소매업·음식점업·재생용 재료 수집 및 판매업', rate: 15 },
+  { label: '제조업·농업·임업·어업·소화물 전문 운송업', rate: 20 },
+  { label: '숙박업', rate: 25 },
+  { label: '건설업·운수 및 창고업(소화물 전문 운송업 제외)·정보통신업·그 밖의 서비스업', rate: 30 },
+  { label: '금융·보험 관련 서비스업, 전문·과학 및 기술서비스업(인물사진·행사용 영상 촬영업 제외), 사업시설관리·사업지원 및 임대서비스업, 부동산 관련 서비스업, 부동산 임대업', rate: 40 },
+];
+
+function vatPeriodTable() {
+  const rows = [
+    ['개인 일반과세자', '2026. 7. 1.~12. 31.', '2027. 1. 25.(월)', '1월·7월 확정신고, 4월·10월 예정고지'],
+    ['법인 (10월 예정신고를 한 경우)', '2026. 10. 1.~12. 31.', '2027. 1. 25.(월)', '7~9월분은 예정신고에서 이미 신고'],
+    ['소규모 법인 (예정고지 대상)', '2026. 7. 1.~12. 31.', '2027. 1. 25.(월)', '직전 과세기간 공급가액 1억 5,000만원 미만'],
+    ['간이과세자', '2026. 1. 1.~12. 31.', '2027. 1. 25.(월)', '연 1회 신고, 7월 예정부과'],
+    ['폐업한 사업자', '과세기간 개시일~폐업일', '폐업일이 속한 달의 다음 달 25일', '부가가치세법 제49조 제1항 단서'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>신고 대상 기간</th><th>신고·납부 기한</th><th>메모</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="val"><strong>${r[2]}</strong></td><td class="note">${r[3]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">부가가치세법 제5조·제49조·제67조, 2027년 1월 25일은 월요일이라 기한이 밀리지 않습니다(국세기본법 제5조).</p>`;
+}
+
+function vatAddTable() {
+  const amounts = [1_000_000, 5_000_000, 10_000_000, 50_000_000, 100_000_000];
+  const rows = amounts.map((a) => {
+    const r = vatSupply(a);
+    return `<tr${a === 10_000_000 ? ' class="hl"' : ''}><td class="val">${num(r.supply)}</td><td class="val"><strong>${num(r.vat)}</strong></td><td class="val">${num(r.total)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공급가액</th><th>부가가치세 (10%)</th><th>합계금액 (부가세 포함)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. <a href="${UP}vat/">부가세 계산기</a>에서 &lsquo;공급가액 → 부가세 포함 합계&rsquo;를 고른 결과와 같은 값입니다.</p>`;
+}
+
+function vatReverseTable() {
+  const totals = [10_000, 1_000_000, 11_000_000, 22_000_000, 33_000_000, 110_000_000];
+  const rows = totals.map((a) => {
+    const r = vatTotal(a);
+    return `<tr${a === 22_000_000 ? ' class="hl"' : ''}><td class="val">${num(r.total)}</td><td class="val"><strong>${num(r.supply)}</strong></td><td class="val">${num(r.vat)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>합계금액</th><th>공급가액 (÷ 1.1 반올림)</th><th>부가가치세 (합계 − 공급가액)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 합계 10,000원처럼 나누어떨어지지 않는 경우 공급가액만 반올림하고 부가세는 차액으로 잡습니다.</p>`;
+}
+
+function vatGeneralStepsTable() {
+  const c = vatGeneralCase();
+  const lines = [
+    ['세금계산서 매출 공급가액', c.inv.supply, '공급가액 그대로'],
+    ['카드 매출 공급가액', c.card.supply, `${num(VAT_GEN.cardTotal)} ÷ 1.1`],
+    ['과세표준 합계', c.taxBase, `${num(c.inv.supply)} + ${num(c.card.supply)}`],
+    ['매출세액', c.outputTax, `과세표준 ${num(c.taxBase)} × 10% (세금계산서 ${num(c.inv.vat)} + 카드 ${num(c.card.vat)})`],
+    ['세금계산서 매입 공급가액', c.inInv.supply, '공급가액 그대로'],
+    ['사업용 카드 매입 공급가액', c.inCard.supply, `${num(VAT_GEN.inputCardTotal)} ÷ 1.1`],
+    ['매입세액 합계', c.inputTax, `세금계산서 ${num(c.inInv.vat)} + 카드 ${num(c.inCard.vat)}`],
+    ['납부세액 (매출 − 매입)', c.baseTax, `${num(c.outputTax)} − ${num(c.inputTax)}`],
+    ['신용카드 매출세액공제', -c.cardCredit, `${num(VAT_GEN.cardTotal)} × 1.3% (연 1,000만원 한도)`],
+    ['전자신고 세액공제', -c.eFileCredit, '홈택스 직접 전자신고'],
+    ['예정고지 기납부세액', -c.prepaid, `1기 납부세액 ${num(VAT_GEN.priorPeriodTax)} × 50%`],
+  ];
+  const rows = lines.map((l) => `<tr><td>${l[0]}</td><td class="val"><strong>${num(l[1])}</strong></td><td class="note">${l[2]}</td></tr>`).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>금액</th><th>계산식</th></tr></thead>
+  <tbody>
+${rows}
+    <tr class="hl"><td><strong>차가감 납부세액</strong></td><td class="val"><strong>${num(c.final)}</strong></td><td class="note">${num(c.baseTax)} − ${num(c.cardCredit)} − ${num(c.eFileCredit)} − ${num(c.prepaid)}</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 개인 일반과세자 2026년 제2기 기준. 카드 매입은 사업용 카드 수령명세서를 제출한 것으로 봤습니다.</p>`;
+}
+
+function vatPrepaidTable() {
+  const prior = [400_000, 900_000, 999_000, 1_000_000, 2_000_000, 3_200_000, 10_000_000];
+  const rows = prior.map((p) => {
+    const r = vatPrepaidOf(p);
+    return `<tr${p === 1_000_000 ? ' class="hl"' : ''}><td class="val">${num(p)}</td><td class="val">${num(r.half)}</td><td class="val"><strong>${r.collected ? '고지' : '미징수'}</strong></td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>직전 과세기간 납부세액</th><th>예정고지액 (50%, 1,000원 미만 절사)</th><th>50만원 기준</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 부가가치세법 제48조 제3항. 고지액이 50만원 미만이면 징수하지 않습니다. 999,000원의 50%는 499,500원이지만 1,000원 미만 단수 500원을 버려 499,000원이 됩니다.</p>`;
+}
+
+function vatSimpleRateTable() {
+  const rows = VAT_SIMPLE_RATES.map((r) => {
+    const at60 = Math.round(60_000_000 * (r.rate / 100) * 0.1);
+    const at100 = Math.round(100_000_000 * (r.rate / 100) * 0.1);
+    return `<tr${r.rate === 15 ? ' class="hl"' : ''}><td>${r.label}</td><td class="val"><strong>${r.rate}%</strong></td><td class="val">${num(at60)}</td><td class="val">${num(at100)}</td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>업종</th><th>부가가치율</th><th>공급대가 6,000만원</th><th>공급대가 1억원</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 납부세액 = 공급대가 × 부가가치율 × 10%(부가가치세법 제63조 제2항, 시행령 제111조 제2항). 매입 공제·세액공제를 빼기 전 금액입니다.</p>`;
+}
+
+function vatSimpleStepsTable() {
+  const c = vatSimpleCase();
+  const lines = [
+    ['과세표준 (공급대가)', VAT_SIMPLE.supplyTotal, '2026년 1~12월 카드 매출'],
+    ['납부세액', c.computed, `소매업 부가가치율 15% — ${num(VAT_SIMPLE.supplyTotal)} × 15% × 10%`],
+    ['매입세금계산서 수취 공제', -c.inputCredit, `공급대가 ${num(VAT_SIMPLE.inputSupplyTotal)} × 0.5%`],
+    ['신용카드 매출세액공제', -c.cardCredit, `${num(VAT_SIMPLE.cardSales)} × 1.3%`],
+    ['전자신고 세액공제', -c.eFileCredit, '홈택스 직접 전자신고'],
+  ];
+  const rows = lines.map((l) => `<tr><td>${l[0]}</td><td class="val"><strong>${num(l[1])}</strong></td><td class="note">${l[2]}</td></tr>`).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>계산 단계</th><th>금액</th><th>계산식</th></tr></thead>
+  <tbody>
+${rows}
+    <tr class="hl"><td><strong>차가감 납부세액</strong></td><td class="val"><strong>${num(c.final)}</strong></td><td class="note">${num(c.computed)} − ${num(c.creditTotal)}(공제 합계)</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 소매업 간이과세자, 공급대가 6,000만원 전액 카드결제·매입 세금계산서 2,000만원 기준. 7월 예정부과 고지가 없던 사업자로 봤습니다.</p>`;
+}
+
+function vatCreditTable() {
+  const rows = [
+    ['신용카드·현금영수증 매출세액공제', '결제금액(부가세 포함)의 1.3%', '연 1,000만원', '주로 소비자를 상대하는 개인사업자(직전 공급가액 10억원 이하)·영수증 발급 간이과세자', '법 제46조 제1항'],
+    ['전자세금계산서 발급세액공제', '건당 200원', '연 100만원', '직전 연도 공급가액 3억원 미만 개인사업자. 간이과세자는 2023.7.1. 공급분부터', '법 제47조 제1항·제63조 제4항'],
+    ['전자신고 세액공제', '건당 5,000원', '—', '홈택스에서 직접 전자신고. 매출·매입이 없는 일반과세자는 제외', '조특법 제104조의8 제2항'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공제</th><th>공제율·금액</th><th>한도</th><th>대상</th><th>근거</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="val">${r[2]}</td><td class="note">${r[3]}</td><td class="note">${r[4]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">2026년 2기(2026년 공급분) 기준입니다. 전자신고 세액공제는 2026년 2월 27일 시행령 개정으로 1만원에서 5,000원으로 줄었습니다.</p>`;
+}
+
+function vatPenaltyTable() {
+  const rows = [
+    ['무신고', '납부할 세액의 20% (부정행위 40%)', '국세기본법 제47조의2'],
+    ['과소신고', '과소신고 세액의 10% (부정행위 40%)', '국세기본법 제47조의3'],
+    ['납부지연', '1일 0.022% (연 약 8.03%)', '국세기본법 제47조의4'],
+    ['세금계산서 지연발급', '공급가액의 1%', '부가가치세법 제60조 제2항 제1호'],
+    ['세금계산서 미발급', '공급가액의 2% (전자 의무자의 종이 발급은 1%)', '부가가치세법 제60조 제2항 제2호'],
+    ['전자세금계산서 지연전송', '공급가액의 0.3%', '부가가치세법 제60조 제2항 제3호'],
+    ['전자세금계산서 미전송', '공급가액의 0.5%', '부가가치세법 제60조 제2항 제4호'],
+    ['가공세금계산서', '공급가액의 4% (2026.1.1. 시행)', '부가가치세법 제60조 제3항 제1호'],
+    ['사업자등록 지연', '공급가액의 1%', '부가가치세법 제60조 제1항 제1호'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>위반</th><th>가산세</th><th>근거</th></tr></thead>
+  <tbody>
+${rows.map((r) => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="note">${r[2]}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">신고 가산세는 납부할 세액 기준, 세금계산서 가산세는 공급가액 기준입니다. 세금계산서 관련 가산세는 의무 종류별로 5천만원(중소기업이 아닌 기업은 1억원) 한도이며 고의 위반은 한도가 없습니다.</p>`;
+}
+
+function vatLateTable() {
+  const unpaidTax = 2_000_000;
+  const penalty = Math.round(unpaidTax * 0.2);
+  const steps = [
+    ['1주일 이내 (2027.1.1. 시행)', 75],
+    ['1주일 초과 1개월 이내', 50],
+    ['1개월 초과 3개월 이내', 30],
+    ['3개월 초과 6개월 이내', 20],
+    ['6개월 초과', 0],
+  ];
+  const rows = steps.map(([label, rate]) => {
+    const saved = Math.round(penalty * (rate / 100));
+    return `<tr${rate === 75 ? ' class="hl"' : ''}><td>${label}</td><td class="val">${rate ? `${rate}%` : '없음'}</td><td class="val">${num(saved)}</td><td class="val"><strong>${num(penalty - saved)}</strong></td></tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>기한후신고 시점 (법정신고기한 경과 후)</th><th>무신고가산세 감면</th><th>감면액</th><th>실제 부담</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 납부할 세액 ${num(unpaidTax)}원을 신고하지 않았을 때의 무신고가산세(20% = ${num(penalty)}원) 기준. 1주일 이내 75% 감면은 2026.12.22. 공포된 국세기본법(법률 제22143호, 2027.1.1. 시행)부터 적용됩니다. 납부지연가산세는 별도로 1일 0.022%씩 붙습니다.</p>`;
+}
+
+const vatGuide = {
+  slug: 'vat-second-period-final-return-2027',
+  category: '세금',
+  h1: '2026 부가가치세 2기 확정신고 총정리',
+  title:
+    '2026년 2기 부가가치세 확정신고 2027년 1월 25일 마감 — 일반·간이과세자 계산·예정고지·가산세',
+  description:
+    '2026년 2기 부가가치세 확정신고 기한은 2027년 1월 25일(월)입니다. 일반과세자는 7~12월, 간이과세자는 1~12월 실적을 신고합니다. 공급가액 1억원·매입 6,000만원이면 납부세액 400만원에서 카드 세액공제 286,000원과 10월 예정고지 160만원을 빼 2,109,000원을 냅니다. 공급가액·부가세 변환, 예정고지 50% 계산, 간이과세자 업종별 부가가치율, 신용카드 1.3%·전자세금계산서·전자신고 세액공제, 세금계산서 기한과 가산세, 2027년 개정법까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '공급가액 1억원·매입 6,000만원이면 납부세액 400만원. 예정고지 160만원과 카드 세액공제를 빼면 2,109,000원입니다.',
+  disclaimer:
+    '이 글의 세율·한도·기한은 2026년 12월 23일 현재 시행 중인 부가가치세법·국세기본법·조세특례제한법과 2026년 12월 22일 공포된 개정법(법률 제22149호·제22143호) 기준이며 2026-12-23에 확인했습니다. 2027년 1월 1일 시행 개정 내용은 따로 표시했습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 매출·매입의 증빙과 공제 가능 여부는 사업장마다 달라 실제 신고 전에는 국세청 홈택스 신고도움자료나 세무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '부가가치세 확정신고',
+    '2026년 2기 부가세',
+    '부가세 신고 기간',
+    '간이과세자 부가가치세',
+    '부가가치세 예정고지',
+    '부가가치세 가산세',
+    '신용카드 매출세액공제',
+    '부가세 계산',
+  ],
+  relatedGuides: [
+    'freelancer-33-refund-2026',
+    'income-deduction-vs-tax-credit-2026',
+    'year-end-tax-refund-checklist-2026',
+  ],
+  related: ['vat', 'freelancer-tax', 'brokerage-fee'],
+  faq: [
+    {
+      q: '2026년 2기 부가가치세 신고는 언제까지인가요?',
+      a: '2027년 1월 25일(월)까지입니다. 과세기간이 끝난 후 25일 이내이고(부가가치세법 제49조 제1항), 1월 25일이 월요일이라 기한이 밀리지 않습니다(국세기본법 제5조). 개인 일반과세자는 2026년 7~12월 실적을, 간이과세자는 2026년 1~12월 실적을 신고합니다.',
+    },
+    {
+      q: '10월에 예정고지로 낸 세금은 어떻게 처리하나요?',
+      a: `확정신고서의 예정고지세액란에 적어 뺍니다. 예정고지액은 직전 과세기간 납부세액의 50%(1,000원 미만 절사)이고, 50만원 미만이면 고지되지 않습니다(부가가치세법 제48조 제3항). 예: 1기 납부세액 ${won(VAT_GEN.priorPeriodTax)}의 50%인 ${won(vatPrepaidOf(VAT_GEN.priorPeriodTax).half)}을 10월에 냈다면 이번 신고에서 그만큼 빼고 냅니다.`,
+    },
+    {
+      q: '간이과세자는 부가세를 얼마 내나요?',
+      a: `공급대가 × 업종별 부가가치율 × 10%로 계산합니다(부가가치세법 제63조 제2항). 소매업(15%)으로 공급대가 ${manwon(VAT_SIMPLE.supplyTotal)}이면 ${won(vatSimpleCase().computed)}입니다. 매입 세금계산서 공급대가의 0.5%, 카드 매출의 1.3%, 전자신고 5,000원을 빼면 ${won(vatSimpleCase().final)}이 남습니다. 공급대가가 4,800만원 미만이면 납부의무가 면제되지만 신고는 해야 합니다(제69조 제1항).`,
+    },
+    {
+      q: '부가세 포함 금액에서 공급가액은 어떻게 구하나요?',
+      a: `합계금액을 1.1로 나눠 반올림한 금액이 공급가액이고, 부가세는 합계에서 공급가액을 뺀 차액입니다. 합계 ${won(vatTotal(10_000).total)}이면 공급가액 ${won(vatTotal(10_000).supply)}, 부가세 ${won(vatTotal(10_000).vat)}입니다. 합계의 10%를 부가세로 잡으면 11만원짜리 물건의 부가세를 1만 1,000원으로 잘못 계산하게 됩니다. <a href="../../vat/">부가세 계산기</a>에서 바로 확인할 수 있습니다.`,
+    },
+    {
+      q: '세금계산서를 늦게 발급하면 가산세가 얼마인가요?',
+      a: '월합계 세금계산서라면 공급일이 속한 달의 다음 달 10일까지 발급할 수 있고, 2026년 12월 공급분은 2027년 1월 11일(월)까지입니다(부가가치세법 제34조 제3항). 이 기한을 넘겨 확정신고기한(1월 25일)까지 발급하면 공급가액의 1%, 확정신고기한까지도 발급하지 않으면 2%가 붙습니다(제60조 제2항). 전자세금계산서 발급명세를 늦게 전송하면 0.3%, 전송하지 않으면 0.5%가 더해집니다.',
+    },
+    {
+      q: '신고 기한을 놓치면 어떻게 되나요?',
+      a: '무신고가산세 납부할 세액의 20%(부정행위 40%)에 납부지연가산세 1일 0.022%가 붙습니다(국세기본법 제47조의2·제47조의4). 세무서가 결정·통지하기 전에 기한후신고를 하면 감면받는데, 2027년 1월 1일 시행 개정법(법률 제22143호)부터는 기한 후 1주일 이내 신고하면 무신고가산세의 75%를 감면하고, 1주일 초과 1개월 이내는 50%입니다. 납부할 세액 200만원이면 무신고가산세 40만원 중 1주일 이내 신고 시 10만원만 냅니다.',
+    },
+    {
+      q: '신용카드 매출세액공제 1.3%는 2027년에도 계속되나요?',
+      a: '2027년 12월 31일까지 1년 연장됐습니다. 2026년 12월 22일 공포된 부가가치세법 개정(법률 제22149호)으로 제46조 제1항 제3호의 우대 공제율 1.3%와 연 1,000만원 한도가 2027년 공급분까지 유지됩니다. 원래 일몰 뒤에는 기본 공제율 1%·연 500만원으로 돌아갈 예정이었습니다. 2026년 2기 신고(2026년 공급분)에는 이미 1.3%·1,000만원이 적용됩니다.',
+    },
+  ],
+  body: () => {
+    const g = vatGeneralCase();
+    const s = vatSimpleCase();
+    return `
+<p class="lead">2026년 2기 부가가치세 확정신고 기한은 <strong>2027년 1월 25일(월)</strong>입니다. 1월 25일이 월요일이라 기한이 밀리지 않습니다(국세기본법 제5조). 개인 일반과세자는 2026년 7~12월 실적을, 간이과세자는 2026년 1~12월 실적을 신고합니다. 세금계산서 매출 8,000만원과 카드 매출 2,200만원, 세금계산서·카드 매입 6,000만원이면 납부세액은 ${won(g.baseTax)}이고, 신용카드 매출세액공제 ${won(g.cardCredit)}과 전자신고 세액공제 ${won(g.eFileCredit)}, 10월 예정고지 ${won(g.prepaid)}을 빼면 실제 낼 세금은 <strong>${won(g.final)}</strong>입니다. 2026년 12월 23일 현재 시행 법령과 같은 달 22일 공포된 개정법을 기준으로, <a href="${UP}vat/">부가세 계산기</a>와 같은 코드로 신고 순서를 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#period">2027년 1월 25일 마감 — 누가 무엇을 신고하나</a></li>
+    <li><a href="#convert">공급가액과 부가세 — 11만원이면 부가세는 1만원</a></li>
+    <li><a href="#general">일반과세자 계산 5단계 — 매출세액 − 매입세액</a></li>
+    <li><a href="#prepaid">예정고지 — 10월에 낸 세액은 기납부세액으로 뺀다</a></li>
+    <li><a href="#simple">간이과세자 — 공급대가 × 부가가치율 × 10%</a></li>
+    <li><a href="#credit">세액공제 3가지 — 카드 1.3%·전자세금계산서·전자신고</a></li>
+    <li><a href="#invoice">세금계산서 기한과 가산세 — 12월분은 1월 11일까지</a></li>
+    <li><a href="#late">늦었을 때 — 무신고 20%·납부지연 0.022%·기한후신고</a></li>
+    <li><a href="#refund">환급과 2027년부터 달라지는 것</a></li>
+    <li><a href="#checklist">신고 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="period">1. 2027년 1월 25일(월) 마감 — 누가 무엇을 신고하나</h2>
+<p>부가가치세 과세기간은 1월 1일~6월 30일(제1기)과 7월 1일~12월 31일(제2기) 두 번이고(부가가치세법 제5조 제1항), 사업자는 과세기간이 끝난 후 25일 이내에 확정신고와 납부를 해야 합니다(제49조 제1항). 간이과세자는 1년을 한 과세기간으로 보고 같은 기한에 한 번 신고합니다(제67조 제1항). 그래서 같은 1월 25일이어도 사업자 유형마다 신고 대상 기간이 다릅니다.</p>
+${vatPeriodTable()}
+<p>2026년 7월 1일에 간이과세자에서 일반과세자로 바뀐 사업자는 7~12월분만 신고합니다(제5조 제4항). 개인 일반과세자는 4월·10월에 예정신고를 하지 않고 예정고지서로 낸 세금이 있으면 이번 신고에서 기납부세액으로 뺍니다. 예정고지서를 받았다고 신고가 면제되지는 않습니다.</p>
+<p>홈택스의 미리채움·신고도움자료는 대부분 자동으로 채워지지만 실제 장부와 대조해야 합니다. 10~12월 카드 매출 자료는 2027년 1월 15일경부터 반영됩니다.</p>
+
+<h2 id="convert">2. 공급가액과 부가세 — 11만원이면 부가세는 1만원</h2>
+<p>일반과세자의 부가가치세율은 10%입니다(부가가치세법 제30조). 세금계산서와 신고서는 부가세를 뺀 <strong>공급가액</strong>을 기준으로 쓰고, 카드·현금영수증으로 받은 돈은 부가세가 섞인 <strong>합계금액(공급대가)</strong>입니다. 받은 돈은 1.1로 나눠 공급가액으로 바꿉니다.</p>
+${vatAddTable()}
+<p>자주 하는 실수는 합계금액의 10%를 부가세로 잡는 것입니다. 11만원짜리 물건은 공급가액 10만원 + 부가세 1만원이고, 합계에서 역산할 때는 <strong>11만원 ÷ 1.1 = 10만원</strong>이 먼저입니다. 합계의 10%인 1만 1,000원을 부가세로 계산하면 공급가액이 9만 9,000원이 되어 맞지 않습니다.</p>
+${vatReverseTable()}
+<p><strong>공급가액만 반올림하고 부가세는 합계에서 공급가액을 뺀 차액</strong>으로 잡는 이유는 1원 때문입니다. 합계 10,000원이면 10,000 ÷ 1.1 = 9,090.9원을 반올림한 공급가액 9,091원이 먼저이고, 부가세는 10,000 − 9,091 = 909원입니다. 두 금액을 각각 반올림해 더하면 1원이 어긋나는 경우가 생깁니다. 면세 대상(기초생활 필수품·의료·교육·도서 등, 제26조)은 이 계산을 하지 않습니다.</p>
+
+<h2 id="general">3. 일반과세자 계산 5단계 — 매출세액 − 매입세액</h2>
+<p>일반과세자의 납부세액은 복잡하지 않습니다. ① 매출세액에서 ② 매입세액을 빼고, ③ 경감·공제세액을 빼고, ④ 이미 낸 예정고지세액을 빼고, ⑤ 가산세를 더하는 순서입니다. 2026년 2기의 예시를 끝까지 계산해 보겠습니다.</p>
+${vatGeneralStepsTable()}
+<p>과세표준 ${won(g.taxBase)}의 매출세액은 ${won(g.outputTax)}, 매입세액은 ${won(g.inputTax)}이라 납부세액은 ${won(g.baseTax)}입니다. 카드 매출세액공제 ${won(g.cardCredit)}, 전자신고 세액공제 ${won(g.eFileCredit)}, 10월 예정고지 ${won(g.prepaid)}을 빼면 <strong>${won(g.final)}</strong>을 1월 25일까지 냅니다.</p>
+<div class="callout">
+  <strong>계산기가 계산하는 범위</strong>
+  <p>이 사이트에서 쓸 수 있는 <a href="${UP}vat/">부가세 계산기</a>는 공급가액·부가가치세·합계금액의 상호 변환만 계산합니다. 위 신고서 계산은 같은 10%·반올림 규칙으로 직접 계산했고, 예정고지·세액공제·간이과세는 계산기에 아직 없습니다. 실제 신고·납부는 홈택스에서 하세요.</p>
+</div>
+<p>사업용 신용카드 사용분은 <strong>신용카드매출전표등 수령명세서</strong>를 제출해야 매입세액으로 공제됩니다(제38조·제46조 제3항). 반대로 개인 지출, 접대비, 비영업용 승용자동차 유지비, 토지·면세사업 관련 매입, 필요적 기재사항이 빠지거나 사실과 다른 세금계산서는 <strong>공제하지 못합니다</strong>(제39조).</p>
+
+<h2 id="prepaid">4. 예정고지 — 10월에 낸 세액은 기납부세액으로 뺀다</h2>
+<p>개인 일반과세자는 예정신고 의무가 없고, 대신 4월과 10월에 <strong>예정고지서</strong>를 받아 세금의 일부를 먼저 냅니다(부가가치세법 제48조 제3항). 금액은 직전 과세기간(6개월) 납부세액의 50%이고, 1,000원 미만 단수는 버립니다. 징수할 금액이 <strong>50만원 미만</strong>이면 고지하지 않습니다.</p>
+${vatPrepaidTable()}
+<p>2026년 10월 예정고지 납부기한은 10월 25일이 일요일이어서 10월 26일(월)로 밀렸습니다(국세기본법 제5조). 기한 안에 냈으면 확정신고서의 &lsquo;예정고지세액&rsquo;란에 적어 빼고, 내지 않았으면 고지세액의 3%와 납부지연가산세가 붙습니다.</p>
+<p>예정고지 대상이어도 사업이 부진하거나 조기환급을 받으려면 예정신고를 할 수 있고, 그렇게 하면 예정고지는 취소됩니다(제48조 제4항). 반대로 간이과세자에서 일반과세자로 바뀐 사업자는 예정고지 대상에서 빠집니다(제48조 제3항 제2호).</p>
+
+<h2 id="simple">5. 간이과세자 — 공급대가 × 부가가치율 × 10%</h2>
+<p>간이과세자는 직전 연도 공급대가 합계액이 <strong>1억 400만원 미만</strong>인 개인사업자입니다(부가가치세법 제61조 제1항, 시행령 제109조 제1항). 부동산 임대업과 과세유흥장소는 4,800만원 미만이어야 합니다. 매입·매출 세금계산서를 일일이 맞추는 대신, 공급대가에 업종별 부가가치율과 10%를 곱해 세금을 냅니다(제63조 제2항).</p>
+${vatSimpleRateTable()}
+<p>업종별 부가가치율은 15~40%이고(시행령 제111조 제2항), 소매·음식점은 매출의 1.5%, 부동산임대·전문서비스는 4.0%로 세 부담이 2.6배 넘게 차이 납니다. 공급대가가 <strong>4,800만원 미만</strong>이면 납부의무가 면제되지만(제69조 제1항) <strong>신고 의무는 남습니다</strong>. 신고를 건너뛰면 무신고 가산세 대상이 되고, 신규·휴업·폐업 사업자는 공급대가를 12개월로 환산해 비교합니다(제69조 제3항).</p>
+${vatSimpleStepsTable()}
+<p>소매업 간이과세자(15%)가 공급대가 6,000만원을 카드로 받고 매입 세금계산서 2,000만원을 받았다면 계산은 위와 같습니다. 매출세액 ${won(s.computed)}에서 매입 공제 ${won(s.inputCredit)}, 카드 매출세액공제 ${won(s.cardCredit)}, 전자신고 세액공제 ${won(s.eFileCredit)}을 빼면 남는 세금은 <strong>${won(s.final)}</strong>입니다. 간이과세자는 세금계산서를 받은 매입의 공급대가에 0.5%를 곱해 공제하고(제63조 제3항), 의제매입세액공제는 받을 수 없습니다. 공제액 합계가 납부세액을 넘어도 초과분은 환급되지 않습니다(제63조 제6항).</p>
+<p>7월 예정부과(직전 과세기간 납부세액의 50%)나 세금계산서 발급에 따른 7월 예정신고로 낸 세액은 확정신고서의 예정부과(신고)세액란에 적어 뺍니다(제66조·제67조 제2항). 예정부과액이 50만원 미만이면 고지되지 않습니다.</p>
+
+<h2 id="credit">6. 세액공제 3가지 — 카드 1.3%·전자세금계산서·전자신고</h2>
+<p>납부세액을 직접 줄여 주는 세액공제는 빠뜨리기 쉽습니다. 2026년 2기 확정신고의 대표 공제 세 가지입니다.</p>
+${vatCreditTable()}
+<p><strong>신용카드 매출세액공제</strong>는 카드·현금영수증으로 결제받은 금액(부가세 포함)의 1.3%이고 연 1,000만원 한도입니다(부가가치세법 제46조 제1항). 법인과 직전 공급가액이 사업장 기준 10억원을 넘는 개인사업자는 빠지고, 주로 소비자를 상대하는 개인사업자(소매·음식점·숙박·미용업 등)와 영수증 발급 간이과세자가 받습니다. 한도는 카드 매출이 연 7억 6,923만원을 넘으면 걸립니다. 공제액이 납부세액을 넘으면 초과분은 공제·환급되지 않습니다(제46조 제2항).</p>
+<p>일반과세자가 받은 공제액은 종합소득세 <strong>총수입금액에 산입</strong>되므로(소득세법 집행기준 39-0-16) 5월 종합소득세 신고 때 매출에 더해야 합니다. 간이과세자는 총수입금액에 더하지 않고 필요경비에 산입할 부가가치세를 줄입니다(추계 신고는 예외).</p>
+<p><strong>전자세금계산서 발급세액공제</strong>는 직전 연도 공급가액(면세분 포함) 3억원 미만인 개인사업자가 전자세금계산서를 발급·전송하면 건당 200원, 연 100만원까지입니다(제47조 제1항). 2023년 7월 1일 공급분부터 간이과세자도 받을 수 있습니다(제63조 제4항). 전송하지 않으면 공제되지 않고, 신고서와 함께 발급세액공제신고서를 제출해야 합니다.</p>
+<p><strong>전자신고 세액공제</strong>는 홈택스에서 직접 전자신고 하면 5,000원입니다(조세특례제한법 제104조의8 제2항, 시행령 제104조의5 제4항). 2026년 2월 27일 시행령 개정으로 1만원에서 5,000원으로 줄었고, 매출·매입이 없는 일반과세자는 받지 못합니다.</p>
+<p>음식점업 개인사업자는 면세 농산물 매입의 <strong>의제매입세액공제</strong>도 챙겨야 합니다. 연 매출 4억원(과세표준 2억원) 이하이면 9/109(2028년 12월 31일까지), 넘으면 8/108, 법인 등은 6/106입니다. 면세 농산물 109만원을 샀다면 9만원을 매입세액으로 공제합니다.</p>
+
+<h2 id="invoice">7. 세금계산서 기한과 가산세 — 12월분은 1월 11일까지</h2>
+<p>세금계산서는 원칙적으로 공급한 때에 발급하지만, 월합계 세금계산서는 공급일이 속한 달의 다음 달 10일까지 발급할 수 있습니다(부가가치세법 제34조 제3항). 2026년 12월 공급분의 발급기한은 2027년 1월 10일이 일요일이어서 <strong>2027년 1월 11일(월)</strong>까지입니다. 이 날을 넘겨 확정신고기한(1월 25일)까지 발급하면 공급가액의 1%, 확정신고기한까지도 발급하지 않으면 2%가 가산세로 붙습니다(제60조 제2항).</p>
+<p>법인사업자와 직전 연도 사업장별 공급가액(면세 포함) 합계가 8,000만원 이상인 개인사업자는 전자세금계산서를 발급해야 합니다(제32조 제2항, 시행령 제68조 제1항). 2026년 공급가액이 8,000만원 이상이면 2027년 7월 1일부터 의무가 시작되고, 한 번 대상이 되면 매출이 줄어도 의무가 이어집니다. 전자세금계산서는 발급일의 다음 날까지 국세청에 전송해야 합니다(제32조 제3항).</p>
+${vatPenaltyTable()}
+<p>가산세는 세액이 아니라 <strong>공급가액</strong> 기준이라 금액이 커질 수 있습니다. 간이과세자에게도 세금계산서 가산세(지연발급 1%·미발급 2%)가 공급대가 기준으로 부과됩니다(제68조의2).</p>
+
+<h2 id="late">8. 늦었을 때 — 무신고 20%·납부지연 0.022%·기한후신고</h2>
+<p>신고기한을 넘기면 국세기본법이 정한 가산세가 붙습니다. 무신고는 납부할 세액의 20%(부정행위 40%), 과소신고는 과소신고 세액의 10%(부정행위 40%)이고, 신고를 했든 안 했든 납부가 늦으면 납부지연가산세가 1일 <strong>0.022%</strong>(연 약 8%) 붙습니다(국세기본법 제47조의2~제47조의4). 납부세액 200만원을 30일 늦게 내면 납부지연가산세만 13,200원입니다.</p>
+${vatLateTable()}
+<p>기한을 놓쳤어도 세무서가 결정·통지하기 전에 <strong>기한후신고</strong>를 하면 무신고가산세를 감면받습니다(국세기본법 제45조의3·제48조 제2항). 2026년 12월 22일 공포된 국세기본법 개정(법률 제22143호, 2027년 1월 1일 시행)으로 기한 후 <strong>1주일 이내</strong> 신고하면 감면율이 50%에서 75%로 올라갑니다. 2027년 1월 25일 기한을 넘겼다면 2월 1일까지 기한후신고를 해야 75%를 받을 수 있습니다. 신고한 뒤에 빠뜨린 매출을 찾았다면 수정신고로 고치는데, 기한 후 1개월 이내 90%, 3개월 이내 75%, 6개월 이내 50%를 감면받습니다(제48조 제2항 제1호).</p>
+
+<h2 id="refund">9. 환급과 2027년부터 달라지는 것</h2>
+<p>매입세액이 매출세액보다 많으면 환급세액이 생깁니다. 확정신고한 사업자는 신고기한이 지난 후 <strong>30일 이내</strong>에 환급받고, 영세율 적용·사업설비 신설·재무구조개선계획 이행 중인 사업자는 <strong>15일 이내</strong>에 조기환급받습니다(부가가치세법 제59조, 시행령 제107조). 조기환급 대상자는 과세기간 최종 3개월 중 매월·매 2개월 단위로 먼저 신고할 수 있고, 신고서에 환급받을 계좌를 적어 두면 됩니다.</p>
+<p>2026년 12월 22일 공포되어 2027년 1월 1일 시행되는 부가가치세법 개정(법률 제22149호)으로 몇 가지가 바뀝니다. <strong>신용카드 매출세액공제 우대</strong>(1.3%, 연 1,000만원)의 적용기한이 2027년 12월 31일까지 1년 연장되고, 음식점업 <strong>의제매입세액 우대 공제율</strong>(9/109)은 2028년 12월 31일까지 2년 연장됩니다. 문학관 입장료도 부가세 면세 대상에 추가되고, 소액·특수용 담배의 면세 근거는 삭제됩니다. 세금계산서의 &lsquo;작성 연월일&rsquo;을 &lsquo;공급 연월일&rsquo;로 바꾸는 개정은 2027년 7월 1일부터 시행됩니다. 이번 2026년 2기 신고에는 종전 규정이 그대로 적용됩니다.</p>
+
+<h2 id="checklist">10. 신고 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>신고 유형과 대상 기간 확인</strong>
+    <p>개인 일반과세자는 7~12월, 간이과세자는 1~12월입니다. 2026년 중 과세유형이 바뀌었거나 휴업·폐업했다면 기간이 나뉩니다.</p>
+  </li>
+  <li>
+    <strong>매출 누락·중복 대조</strong>
+    <p>전자세금계산서·카드·현금영수증·오픈마켓 정산서를 실제 장부와 맞춰 보세요. 카드 매출은 부가세 포함 금액이라 과세표준에는 1.1로 나눈 공급가액을 넣습니다.</p>
+  </li>
+  <li>
+    <strong>공제되지 않는 매입세액 걸러내기</strong>
+    <p>개인 지출, 접대비, 비영업용 승용자동차 유지비, 토지, 면세사업 관련 매입은 공제하지 못합니다. 사업용 신용카드는 홈택스에 등록하고 수령명세서를 제출하세요.</p>
+  </li>
+  <li>
+    <strong>예정고지·예정부과세액 빼기</strong>
+    <p>10월 예정고지(일반)와 7월 예정부과(간이)로 낸 세액은 기납부세액으로 적어 뺍니다. 50만원 미만은 고지되지 않습니다.</p>
+  </li>
+  <li>
+    <strong>세액공제 빠뜨리지 않기</strong>
+    <p>카드·현금영수증 매출의 1.3%(연 1,000만원 한도), 전자세금계산서 건당 200원, 전자신고 5,000원, 음식점 의제매입세액(9/109)을 확인하세요.</p>
+  </li>
+  <li>
+    <strong>세금계산서 발급·전송 기한</strong>
+    <p>2026년 12월 공급분 월합계 세금계산서는 2027년 1월 11일(월)까지 발급하고, 전자세금계산서는 발급일 다음 날까지 전송합니다.</p>
+  </li>
+  <li>
+    <strong>2027년 1월 25일(월)까지 납부</strong>
+    <p>기한을 넘기면 무신고 20%와 납부지연 0.022%/일이 붙습니다. 늦었더라도 1주일 안에 기한후신고하면 무신고가산세 75%를 감면받습니다(2027.1.1. 시행).</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>공급가액·부가세 변환하기</strong>
+    <p>공급가액에서 부가세를 더하거나, 합계금액을 1.1로 나눠 공급가액을 역산합니다. 반올림으로 1원이 어긋나지 않게 처리했습니다.</p>
+  </div>
+  <a class="btn" href="${UP}vat/">부가세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}vat/">부가세 계산기</a>
+  <a href="${UP}freelancer-tax/">프리랜서 3.3% 계산기</a>
+  <a href="${UP}brokerage-fee/">부동산 중개수수료 계산기</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -6490,6 +6965,7 @@ export const GUIDES = [
   carTaxGuide,
   bonusGuide,
   overtimeGuide,
+  vatGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
