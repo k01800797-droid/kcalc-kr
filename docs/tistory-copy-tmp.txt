@@ -1,0 +1,269 @@
+<div class="kcalc">
+<style>
+.kcalc{font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all}
+.kcalc p.lead{font-size:16px;color:#333b47;margin:0 0 20px}
+.kcalc nav.toc{border:1px solid #e3e6ea;background:#fafbfc;border-radius:8px;padding:14px 18px;margin:22px 0;font-size:14px;line-height:1.9}
+.kcalc nav.toc a{color:#2f6feb;text-decoration:none}
+.kcalc h2{font-size:20px;line-height:1.45;margin:34px 0 12px;padding-bottom:8px;border-bottom:2px solid #eef1f5;color:#1d2430}
+.kcalc h3{font-size:17px;line-height:1.5;margin:24px 0 10px;color:#1d2430}
+.kcalc .steps-wrap{overflow-x:auto;margin:18px 0}
+.kcalc table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;margin:18px 0}
+.kcalc th{background:#f4f6f9;border:1px solid #e0e4e9;padding:9px 10px;font-weight:700;text-align:center;color:#2b3440}
+.kcalc td{border:1px solid #e0e4e9;padding:9px 10px;vertical-align:middle}
+.kcalc td.val{text-align:right;white-space:nowrap}
+.kcalc td.note{color:#5b6470;font-size:13px;line-height:1.6}
+.kcalc tr.hl{background:#eef4ff}
+.kcalc p.table-note{font-size:12px;color:#6b7480;line-height:1.7;margin:6px 0 20px}
+.kcalc .callout{background:#f5f8ff;border-left:4px solid #2f6feb;border-radius:4px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .notes{background:#f8f9fb;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .checklist{background:#fbfcfd;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px;line-height:1.9}
+.kcalc details{border:1px solid #e3e6ea;border-radius:8px;padding:12px 14px;margin:10px 0;background:#fff}
+.kcalc summary{font-weight:700;cursor:pointer;font-size:15px;color:#1d2430}
+.kcalc details .a{margin-top:10px;color:#3a4250;font-size:14px;line-height:1.8}
+.kcalc .related a{display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;border:1px solid #d8dee6;border-radius:18px;font-size:13px;color:#2f6feb;text-decoration:none;background:#fff}
+.kcalc .guide-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#f2f6ff;border:1px solid #d9e4fb;border-radius:10px;padding:16px 18px;margin:26px 0}
+.kcalc a.btn{display:inline-block;background:#2f6feb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.kcalc p.disclaimer{font-size:12px;color:#7a828c;line-height:1.8;margin:30px 0 0;padding-top:14px;border-top:1px solid #eceff3}
+.kcalc a{color:#2f6feb}
+.kcalc .topnote{font-size:13px;color:#6b7480;line-height:1.7;margin:0 0 18px}
+.kcalc .ogimg{text-align:center;margin:0 0 22px}
+.kcalc .ogimg img{max-width:100%;height:auto;border-radius:10px;border:1px solid #eceff3}
+.kcalc .footer-note{font-size:13px;color:#6b7480;line-height:1.8;margin:22px 0 0}
+</style>
+<p class="topnote">이 글은 <a href="https://silsoocalc.com/guides/deposit-interest-tax-2026/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>를 티스토리에 옮긴 것입니다. 숫자는 2026-12-24 기준 제도이고, <a href="https://silsoocalc.com/" target="_blank" rel="noopener">실속계산기</a>에서 내 조건으로 직접 바꿔 볼 수 있습니다.</p>
+<p class="ogimg"><img src="https://silsoocalc.com/og/deposit-interest-tax-2026.png" alt="예금·적금 이자와 이자소득세 15.4%"></p>
+<p class="lead">정기예금 1,000만원을 연 3.0%로 12개월 맡기면 세전 이자 <strong>300,000원</strong>에서 소득세 42,000원과 지방소득세 4,200원을 떼고 <strong>253,800원</strong>을 받습니다. 합계 15.4%입니다. 같은 600만원을 월 50만원씩 12개월 적금(연 3.5%)으로 넣으면 세전 이자는 210,000원이 아니라 <strong>113,750원</strong>입니다. 매달 넣는 돈마다 이자가 붙는 기간이 다르기 때문입니다. 2026년 12월 24일 현재 시행 중인 소득세법·조세특례제한법과 <a href="https://silsoocalc.com/deposit/">예적금 이자 계산기</a>가 같은 코드로 계산한 숫자로, 15.4%의 구조부터 적금의 함정, 금융소득 2,000만원 기준, 비과세·저율과세 상품까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#rate">이자소득세 15.4% = 소득세 14% + 지방소득세 1.4%</a></li>
+    <li><a href="#deposit">정기예금 — 단리·월복리, 기간·금리별 세후 이자</a></li>
+    <li><a href="#savings">적금 — 같은 3.5%라도 이자가 절반인 이유</a></li>
+    <li><a href="#round">10원 미만 절사 — 계산기와 통장이 몇 원 다른 이유</a></li>
+    <li><a href="#maturity">만기·중도해지·연장 — 이자를 받는 날이 속한 해의 소득</a></li>
+    <li><a href="#limit">금융소득 2,000만원 — 넘으면 종합과세</a></li>
+    <li><a href="#nontax">비과세종합저축 — 원금 5,000만원까지 0%</a></li>
+    <li><a href="#isa">ISA 200만·400만 비과세와 2027년 생산적금융 ISA</a></li>
+    <li><a href="#coop">상호금융 조합예탁금 — 2026년 가입 5.9%</a></li>
+    <li><a href="#checklist">만기 전 체크리스트 — 예금자보호 1억원까지</a></li>
+  </ol>
+</nav>
+
+<h2 id="rate">1. 이자소득세 15.4% = 소득세 14% + 지방소득세 1.4%</h2>
+<p>예금·적금 이자에 붙는 &lsquo;이자소득세 15.4%&rsquo;는 한 가지 세금이 아닙니다. <strong>소득세 14%</strong>가 먼저이고(소득세법 제129조 제1항 제1호 라목 &lsquo;그 밖의 이자소득&rsquo;), 그 소득세의 10%인 <strong>개인지방소득세 1.4%</strong>가 특별징수로 따라붙습니다(지방세법 제103조의13). 14% + 1.4% = 15.4%입니다. 은행·저축은행·증권사·상호금융이 이자를 지급할 때 미리 떼어 국가와 지방자치단체에 내므로, 연간 금융소득이 2,000만원 이하라면 따로 신고하거나 환급받을 일이 없습니다.</p>
+<p>한국은행 기준금리는 2026년 11월 26일 연 2.50%에서 3.25%로 올랐습니다. 예금 금리는 은행·기간·우대조건마다 달라 아래 표는 2.5~4.0%를 예시로 계산했습니다. 어떤 금리든 세후 수익률은 <strong>표시금리 × 0.846</strong>이라 연 3.0%는 2.538%, 3.5%는 2.961%, 4.0%는 3.384%입니다. 광고의 세전 금리만 비교하면 세금을 뺀 손익을 놓칩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연이율</th><th>세전 이자</th><th>소득세 14%</th><th>지방소득세 1.4%</th><th>세후 이자</th><th>만기 수령액</th><th>세후 연수익률</th></tr></thead>
+  <tbody>
+<tr><td class="val">2.5%</td><td class="val">250,000</td><td class="val">35,000</td><td class="val">3,500</td><td class="val"><strong>211,500</strong></td><td class="val">10,211,500</td><td class="val">2.115%</td></tr>
+<tr><td class="val">3.0%</td><td class="val">300,000</td><td class="val">42,000</td><td class="val">4,200</td><td class="val"><strong>253,800</strong></td><td class="val">10,253,800</td><td class="val">2.538%</td></tr>
+<tr class="hl"><td class="val">3.5%</td><td class="val">350,000</td><td class="val">49,000</td><td class="val">4,900</td><td class="val"><strong>296,100</strong></td><td class="val">10,296,100</td><td class="val">2.961%</td></tr>
+<tr><td class="val">4.0%</td><td class="val">400,000</td><td class="val">56,000</td><td class="val">5,600</td><td class="val"><strong>338,400</strong></td><td class="val">10,338,400</td><td class="val">3.384%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 정기예금 1,000만원을 12개월 단리로 맡긴 경우. <a href="https://silsoocalc.com/deposit/">예적금 이자 계산기</a>에 같은 값을 넣은 결과입니다. 세후 연수익률은 세후 이자 ÷ 원금(연 환산)으로, 표시금리 × 0.846과 같습니다.</p>
+<p>1,000만원·연 3.0%·12개월이면 세전 300,000원 → 소득세 42,000원 → 지방소득세 4,200원 → 세후 253,800원, 만기 <strong>10,253,800원</strong>입니다. 세금은 이자에만 붙습니다.</p>
+
+<h2 id="deposit">2. 정기예금 — 단리·월복리, 기간·금리별 세후 이자</h2>
+<p>목돈을 한 번에 맡기는 정기예금은 대부분 <strong>만기 일시지급 단리</strong>입니다. 세전 이자 = 원금 × 연이율 × 개월 수 ÷ 12로 계산합니다. 기간을 2배로 늘리면 이자도 2배가 되고, 세후 연수익률은 금리와 세율에만 달려 그대로입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연이율</th><th>기간</th><th>세전 이자</th><th>이자소득세 15.4%</th><th>세후 이자</th><th>만기 수령액</th></tr></thead>
+  <tbody>
+<tr><td class="val">3.0%</td><td class="val">6개월</td><td class="val">150,000</td><td class="val">23,100</td><td class="val"><strong>126,900</strong></td><td class="val">10,126,900</td></tr>
+<tr><td class="val">3.0%</td><td class="val">12개월</td><td class="val">300,000</td><td class="val">46,200</td><td class="val"><strong>253,800</strong></td><td class="val">10,253,800</td></tr>
+<tr><td class="val">3.0%</td><td class="val">24개월</td><td class="val">600,000</td><td class="val">92,400</td><td class="val"><strong>507,600</strong></td><td class="val">10,507,600</td></tr>
+<tr><td class="val">3.0%</td><td class="val">36개월</td><td class="val">900,000</td><td class="val">138,600</td><td class="val"><strong>761,400</strong></td><td class="val">10,761,400</td></tr>
+<tr><td class="val">3.5%</td><td class="val">6개월</td><td class="val">175,000</td><td class="val">26,950</td><td class="val"><strong>148,050</strong></td><td class="val">10,148,050</td></tr>
+<tr class="hl"><td class="val">3.5%</td><td class="val">12개월</td><td class="val">350,000</td><td class="val">53,900</td><td class="val"><strong>296,100</strong></td><td class="val">10,296,100</td></tr>
+<tr><td class="val">3.5%</td><td class="val">24개월</td><td class="val">700,000</td><td class="val">107,800</td><td class="val"><strong>592,200</strong></td><td class="val">10,592,200</td></tr>
+<tr><td class="val">3.5%</td><td class="val">36개월</td><td class="val">1,050,000</td><td class="val">161,700</td><td class="val"><strong>888,300</strong></td><td class="val">10,888,300</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 정기예금 1,000만원·단리. 기간이 2배가 되면 이자도 2배가 되지만 세후 연수익률은 2.538%·2.961%로 금리에만 달려 있습니다.</p>
+<p>원금 3,000만원·연 3.0%·12개월이면 세전 900,000원, 세금 138,600원, 세후 761,400원입니다. 5,000만원·연 3.0%면 세전 1,500,000원, 세금 231,000원, 세후 1,269,000원이고, 이 5,000만원이 <strong>비과세종합저축</strong>이라면 세금 231,000원이 0원이 됩니다(7번). 연 3.5%면 세금은 269,500원입니다.</p>
+<p>이자를 월 단위로 원금에 붙이는 <strong>월복리</strong> 예금은 이자 = 원금 × ((1 + 월이율)<sup>개월</sup> − 1)로 계산합니다. 1,000만원·연 3.5%로 비교하면 12개월은 단리 350,000원 vs 월복리 355,670원(+5,670원), 36개월은 단리 1,050,000원 vs 월복리 1,105,409원(+55,409원)입니다. 세후로는 36개월에 935,176원 vs 888,300원으로 차이가 46,876원 벌어집니다.</p>
+
+<h2 id="savings">3. 적금 — 같은 3.5%라도 이자가 절반인 이유</h2>
+<p>매달 돈을 넣는 적금은 회차마다 예치 기간이 다릅니다. 12개월 적금의 1회차 납입금은 12개월치 이자를, 마지막 회차는 1개월치 이자만 받습니다. 단리 적금의 세전 이자는 <strong>월납입액 × 월이율 × n(n+1)÷2</strong>입니다(1부터 n까지의 합). 월 50만원·연 3.5%·12개월이면 500,000 × (3.5%÷12) × 78 = 113,750원입니다. 납입 원금 600만원에 3.5%를 곱한 21만원과는 거리가 멉니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연이율</th><th>납입 원금</th><th>세전 이자</th><th>이자소득세 15.4%</th><th>세후 이자</th><th>만기 수령액</th><th>연환산 세후수익률</th></tr></thead>
+  <tbody>
+<tr><td class="val">2.5%</td><td class="val">6,000,000</td><td class="val">81,250</td><td class="val">12,513</td><td class="val"><strong>68,737</strong></td><td class="val">6,068,737</td><td class="val">1.146%</td></tr>
+<tr><td class="val">3.0%</td><td class="val">6,000,000</td><td class="val">97,500</td><td class="val">15,015</td><td class="val"><strong>82,485</strong></td><td class="val">6,082,485</td><td class="val">1.375%</td></tr>
+<tr class="hl"><td class="val">3.5%</td><td class="val">6,000,000</td><td class="val">113,750</td><td class="val">17,518</td><td class="val"><strong>96,232</strong></td><td class="val">6,096,232</td><td class="val">1.604%</td></tr>
+<tr><td class="val">4.0%</td><td class="val">6,000,000</td><td class="val">130,000</td><td class="val">20,020</td><td class="val"><strong>109,980</strong></td><td class="val">6,109,980</td><td class="val">1.833%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 50만원씩 12개월, 단리(매월 초 납입 가정). 연환산 세후수익률은 세후 이자 ÷ 납입 원금입니다.</p>
+<p>12개월 적금의 세전 실효수익률은 (12+1)÷(2×12) = <strong>표시금리의 54.17%</strong>입니다. 연 3.5% 적금이면 1.896%이고, 15.4% 세금을 빼면 세후 연수익률은 <strong>1.604%</strong>(3.0%면 1.375%)에 그칩니다. 은행 앱의 &lsquo;연 3.5%&rsquo;와 통장에 찍히는 이자의 차이는 착시가 아니라 적금의 구조입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>같은 600만원·연 3.5%·12개월</th><th>납입 원금</th><th>세전 이자</th><th>이자소득세</th><th>세후 이자</th><th>세후 연수익률</th></tr></thead>
+  <tbody>
+<tr><td>정기예금 — 600만원 한 번에</td><td class="val">6,000,000</td><td class="val">210,000</td><td class="val">32,340</td><td class="val"><strong>177,660</strong></td><td class="val">2.961%</td></tr>
+<tr><td>정기적금 — 월 50만원 × 12회</td><td class="val">6,000,000</td><td class="val">113,750</td><td class="val">17,518</td><td class="val"><strong>96,232</strong></td><td class="val">1.604%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. <a href="https://silsoocalc.com/deposit/">예적금 이자 계산기</a>에서 &lsquo;예금&rsquo;과 &lsquo;적금&rsquo;을 각각 골라 같은 금리·기간으로 계산한 값입니다. 세전 이자 차이 96,250원, 세후 차이 81,428원입니다.</p>
+<p>같은 600만원을 같은 3.5%로 12개월 굴린다면 정기예금 이자가 적금보다 세전 96,250원, 세후 81,428원 많습니다. 목돈이 이미 있다면 예금이 유리하고, 적금은 목돈이 없어 매달 모아야 할 때 쓰는 도구입니다. 적금 기간을 24개월로 늘리면 3.5% 기준 세후 연환산 수익률은 1.542%, 36개월은 1.522%로 오히려 내려갑니다(12개월 1.604%).</p>
+<p>적금이 월복리이면 남은 개월만큼 복리로 불어난 합계를 더합니다. 월 50만원·3.5%·12개월이면 단리 113,750원 vs 월복리 114,975원으로 차이는 1,225원뿐입니다.</p>
+
+<h2 id="round">4. 10원 미만 절사 — 계산기와 통장이 몇 원 다른 이유</h2>
+<p>실제 원천징수는 15.4%를 한 번에 곱하지 않습니다. ① 소득세 = 세전 이자 × 14%를 10원 미만 절사하고, ② 지방소득세 = 그 소득세 × 10%를 다시 10원 미만 절사합니다(국고금관리법 제47조). 세전 이자가 113,750원이면 소득세 15,925원 → 15,920원, 지방소득세 1,592원 → 1,590원, 합계 17,510원, 세후 96,240원입니다. 81,250원이면 세금 12,500원, 세후 68,750원입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>사례</th><th>세전 이자</th><th>소득세 14%<br>(10원 미만 절사)</th><th>지방소득세 10%<br>(10원 미만 절사)</th><th>실제 세금 합계</th><th>계산기 세금<br>(15.4% 일괄 반올림)</th><th>차이</th></tr></thead>
+  <tbody>
+<tr><td>정기예금 1,000만원·3.0%·12개월</td><td class="val">300,000</td><td class="val">42,000</td><td class="val">4,200</td><td class="val"><strong>46,200</strong></td><td class="val">46,200</td><td class="val">0원</td></tr>
+<tr class="hl"><td>정기적금 월 50만원·3.5%·12개월</td><td class="val">113,750</td><td class="val">15,920</td><td class="val">1,590</td><td class="val"><strong>17,510</strong></td><td class="val">17,518</td><td class="val">8원</td></tr>
+<tr class="hl"><td>정기적금 월 50만원·2.5%·12개월</td><td class="val">81,250</td><td class="val">11,370</td><td class="val">1,130</td><td class="val"><strong>12,500</strong></td><td class="val">12,513</td><td class="val">13원</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 실제 원천징수는 국고금관리법 제47조에 따라 소득세와 지방소득세를 각각 10원 미만 절사합니다. 계산기는 이자 × 15.4%를 원 단위로 반올림해 몇 원~십몇 원 차이가 납니다.</p>
+<p>이 사이트 계산기는 이자 × 15.4%를 원 단위로 반올림해서 계산합니다. 이자가 30만원·35만원처럼 딱 떨어지면 실제와 같지만, 적금처럼 끝수가 있는 이자에서는 세금이 8원(113,750원)~13원(81,250원) 많게 나옵니다. 은행이 일수로 이자를 계산하면 월 단위 계산과 몇십 원 더 차이가 날 수 있습니다. 소득세 1,000원 미만이면 걷지 않는 소액부징수(소득세법 제86조)도 이자소득에는 적용되지 않습니다.</p>
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>단리·만기 일시지급, 적금은 매월 초 납입, 일반과세 15.4% 일괄 원 단위 반올림을 가정합니다. 비과세 체크박스는 세금을 0으로 만드는 기능만 하고, ISA 한도·종합과세·중도해지이율·우대금리·일할 계산은 반영하지 않습니다. 실제 금액은 가입한 금융회사의 상품설명서와 만기 해지 예상 조회로 확인하세요.</p>
+</div>
+
+<h2 id="maturity">5. 만기·중도해지·연장 — 이자를 받는 날이 속한 해의 소득</h2>
+<p>예금·적금 이자의 수입시기는 실제로 이자를 지급받는 날입니다(소득세법 시행령 제45조 제4호). 만기 일시지급 상품이면 만기일, 해지하면 해지일, 계약을 연장하면 연장일, 이자를 원금에 전입하는 특약이면 전입일이 과세 시점입니다. 3,000만원을 연 3.5%로 3년 만기(만기 일시지급)에 맡기면 세전 이자 3,150,000원이 3년차 한 해에 몰립니다. 반면 1년마다 이자를 지급받는 상품이면 같은 기간 연 1,050,000원씩 세 해에 나뉩니다. 세율은 같아도 금융소득 2,000만원 기준(6번)을 넘느냐가 달라집니다.</p>
+<p>만기 전에 해지하면 약관이 정한 <strong>중도해지이율</strong>이 적용됩니다. 약정금리보다 낮은 경우가 대부분이고, 이자와 함께 해지일이 속한 해의 소득으로 잡힙니다. 반대로 만기를 앞두고 은행이 자동으로 연장해 버리면 연장일의 이자가 그 해 소득이 되고 다음 기간 금리는 그날의 금리로 다시 정해집니다. 더 높은 금리의 상품이나 비과세 한도가 남아 있다면 만기일 전후로 옮기는 것이 좋습니다.</p>
+<p><strong>예금자보호 한도는 2025년 9월 1일부터 1인당 1억원</strong>입니다(그 전 가입분 포함). 한 금융회사에 있는 모든 예·적금의 원금과 소정의 이자를 합쳐 1억원까지 보호하고, 다른 금융회사는 각각 1억원입니다. 은행·저축은행뿐 아니라 농협·수협·신협·새마을금고·산림조합 같은 상호금융도 각 중앙회 기금으로 1억원까지 보호합니다. 펀드·ELS처럼 운용실적에 따라 지급액이 변하는 상품은 보호되지 않으며, 한 금융회사에 1억원을 넘겨 맡기면 초과분은 파산 절차에서 일부만 배당받을 수 있습니다.</p>
+
+<h2 id="limit">6. 금융소득 2,000만원 — 넘으면 종합과세</h2>
+<p>이자소득과 배당소득을 합친 금액이 연 <strong>2,000만원 이하</strong>이고 국내에서 원천징수된 소득이면 종합소득과세표준에 합산하지 않습니다(소득세법 제14조 제3항 제6호). 15.4% 원천징수로 과세가 끝나는 &lsquo;분리과세&rsquo;입니다. 기준은 통장에 들어온 세후 금액이 아니라 <strong>세전 이자·배당</strong>이고, 비과세·분리과세 소득은 빼고 셉니다. 부부는 합산하지 않으므로 각자 2,000만원까지 분리과세로 끝납니다. 연 3.0% 예금으로 이자 2,000만원을 채우려면 원금이 약 6억 6,667만원, 3.5%면 약 5억 7,143만원입니다.</p>
+<p>합계가 2,000만원을 넘으면 다음 해 5월 1~31일 종합소득세를 신고합니다. 전액을 다른 소득에 얹는 것이 아니라 <strong>2,000만원까지는 14%</strong>, <strong>초과분만 다른 종합소득과 합산</strong>해 기본세율(6~45%)로 계산하고, ① 종합과세 방식과 ② 분리과세 방식 중 큰 금액을 고릅니다(소득세법 제62조 비교과세). 그래서 금융소득 3,000만원도 다른 소득이 없으면 14% 원천징수로 끝나지만 근로소득이 있으면 세금이 크게 늘어납니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>다른 종합소득의<br>과세표준</th><th>① 종합과세 방식</th><th>② 분리과세 방식</th><th>적용 산출세액<br>(둘 중 큰 금액)</th><th>이미 원천징수된<br>소득세 (14%)</th><th>5월에 더 내는<br>소득세</th></tr></thead>
+  <tbody>
+<tr><td class="val">없음</td><td class="val">3,400,000</td><td class="val">4,200,000</td><td class="val"><strong>4,200,000</strong></td><td class="val">4,200,000</td><td class="val"><strong>0</strong></td></tr>
+<tr><td class="val">3,000만원</td><td class="val">7,540,000</td><td class="val">7,440,000</td><td class="val"><strong>7,540,000</strong></td><td class="val">4,200,000</td><td class="val"><strong>3,340,000</strong></td></tr>
+<tr class="hl"><td class="val">5,000만원</td><td class="val">11,440,000</td><td class="val">10,440,000</td><td class="val"><strong>11,440,000</strong></td><td class="val">4,200,000</td><td class="val"><strong>7,240,000</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원, 소득세만 표시(지방소득세는 산출세액의 10% 별도). 금융소득 3,000만원·소득세법 제62조 비교과세. 다른 종합소득의 &lsquo;과세표준&rsquo;은 소득공제를 뺀 금액입니다.</p>
+<p>금융소득 3,000만원에 다른 종합소득 과세표준이 5,000만원이면 산출세액은 11,440,000원으로, 원천징수된 소득세 4,200,000원을 빼고 5월에 7,240,000원을 더 냅니다(지방소득세 별도). 직장가입자는 급여 외 소득이 연 2,000만원을 넘으면 건강보험료(소득월액보험료)도 다음 해에 추가로 붙습니다. 절세 순서는 ① 만기 연도를 나눠 한 해 이자를 2,000만원 아래로 ② 부부 명의로 분산 ③ 비과세종합저축·ISA로 옮기기입니다. 배당까지 포함한 계산은 <a href="https://silsoocalc.com/guides/dividend-tax-financial-income-2026/">배당소득세와 금융소득종합과세</a> 글과 <a href="https://silsoocalc.com/dividend/">배당금 실수령액 계산기</a>에서 이어서 볼 수 있습니다.</p>
+
+<h2 id="nontax">7. 비과세종합저축 — 원금 5,000만원까지 0%</h2>
+<p>조세특례제한법 제88조의2는 다음 중 하나에 해당하는 거주자가 <strong>1명당 저축원금 5,000만원 이하</strong>인 비과세종합저축에 <strong>2028년 12월 31일까지 가입</strong>하면 그 저축에서 생기는 이자·배당에 소득세를 부과하지 않습니다. 대상은 ① 65세 이상 기초연금 수급자 ② 등록 장애인 ③ 독립유공자와 그 유족·가족 ④ 국가유공자 상이자 ⑤ 기초생활수급자 ⑥ 고엽제후유의증환자 ⑦ 5·18민주화운동부상자입니다. &lsquo;65세 이상이면 모두&rsquo;가 아니라 기초연금 수급자여야 한다는 점을 놓치기 쉽습니다.</p>
+<p>한도는 이자가 아니라 <strong>저축원금(계약금액)</strong> 기준이고, 모든 금융회사·공제회에 가입한 계약금액을 <strong>합쳐서</strong> 5,000만원입니다(시행령 제82조의2 제2항). 이자가 원금에 전입된 금액은 한도 계산에 넣지 않으며, 일부를 인출하면 저축원금부터 빠져나간 것으로 봅니다. 가입할 때 &lsquo;비과세 적용 신청&rsquo;을 해야 하고, 계약기간이 끝난 뒤 생기는 이자는 다시 과세됩니다(시행령 제82조의2 제5항). 5,000만원을 연 3.0%로 1년 맡기면 이자 1,500,000원의 세금 231,000원을 아끼고, 연 3.5%면 269,500원을 아낍니다.</p>
+
+<h2 id="isa">8. ISA 200만·400만 비과세와 2027년 생산적금융 ISA</h2>
+<p>개인종합자산관리계좌(ISA)는 예금·적금·펀드·국내 상장주식 등을 한 계좌에 담고 <strong>손익통산한 순이익</strong>이 일반형 200만원, 서민형·농어민형 400만원까지 비과세됩니다(조세특례제한법 제91조의18). 초과분은 9% + 지방소득세 0.9% = <strong>9.9% 분리과세</strong>이고 종합소득에 합산되지 않습니다. 1인 1계좌, 계약기간 3년 이상, 납입한도 연 2,000만원·총 1억원(못 채운 연간 한도는 이월)입니다. 서민형은 직전 과세기간 총급여 5,000만원 이하 또는 종합소득금액 3,800만원 이하이어야 하고, 직전 3개 과세기간 중 한 번이라도 금융소득종합과세 대상이었다면 가입할 수 없습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>ISA 과세대상 순이익</th><th>일반 계좌 (15.4%)</th><th>ISA 일반형<br>(200만 비과세)</th><th>ISA 서민·농어민형<br>(400만 비과세)</th><th>일반형 절세액</th></tr></thead>
+  <tbody>
+<tr><td class="val">200만원</td><td class="val">308,000</td><td class="val"><strong>0</strong></td><td class="val">0</td><td class="val">308,000</td></tr>
+<tr class="hl"><td class="val">500만원</td><td class="val">770,000</td><td class="val"><strong>297,000</strong></td><td class="val">99,000</td><td class="val">473,000</td></tr>
+<tr><td class="val">1,000만원</td><td class="val">1,540,000</td><td class="val"><strong>792,000</strong></td><td class="val">594,000</td><td class="val">748,000</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. ISA는 손익통산한 순이익에서 비과세 한도를 뺀 금액에만 9% + 지방소득세 0.9% = 9.9%를 매깁니다. 200만원 비과세는 308,000원, 400만원 비과세는 616,000원을 아끼는 것과 같습니다.</p>
+<p>200만원 비과세는 15.4%로 내면 308,000원, 400만원은 616,000원의 세금을 아끼는 것과 같습니다. 한도를 넘는 수익도 9.9%로 끝나 일반 계좌보다 유리합니다. 3년 전에 해지하면 비과세받은 세금을 추징하지만, 납입원금 안에서 인출하는 것은 중도해지로 보지 않습니다. 만기 잔액을 연금계좌로 옮기면 추가 세액공제가 붙습니다(<a href="https://silsoocalc.com/pension-tax/">연금저축·IRP 세액공제 계산기</a>).</p>
+<p><strong>2027년에는 생산적금융 ISA가 새로 생깁니다.</strong> 2026년 12월 22일 공포된 조세특례제한법 개정(법률 제22152호, 제91조의29 신설, 2027년 1월 1일 시행)으로 국내 상장주식·국내 주식형 펀드·국민성장펀드·BDC·예탁금 등 <strong>국내 자산</strong>에서 나오는 이자·배당을 한도 없이 비과세합니다. 납입한도는 연 2,000만원·총 2억원이고, 청년형(만 15~34세·총급여 7,500만원 이하 등)은 납입금의 10%(연 200만원 한도)를 소득공제합니다. 다만 <strong>예금·적금은 운용 대상이 아니고</strong> 해외지수 ETF도 담을 수 없으며, 금융소득종합과세자는 가입할 수 없습니다. 계좌 출시는 2027년 하반기로 예고됐습니다.</p>
+<p>만 19~34세 청년에게는 <strong>청년미래적금</strong>(2026년 6월 출시, 3년 만기, 월 최대 50만원·연 600만원, 1인 1계좌)도 있습니다. 이자소득이 비과세되고(조세특례제한법 제91조의25, 2028년 12월 31일까지 가입분) 2027년 1월 1일부터 비과세 소득요건이 폐지되며 3차 모집이 2027년 1분기로 예고됐습니다(금융위원회 2026년 12월 3일).</p>
+
+<h2 id="coop">9. 상호금융 조합예탁금 — 2026년 가입 5.9%</h2>
+<p>농협·수협·산림조합·신협·새마을금고 같은 상호금융의 조합원·준조합원·계원·회원 예탁금은 <strong>1명당 3,000만원까지</strong>(모든 조합 합산) 일반 예금과 다른 세율이 적용됩니다(조세특례제한법 제89조의3). 세율은 이자가 생긴 해가 아니라 <strong>가입한 해</strong>로 정해집니다. 2025년 12월 31일까지 가입분은 소득세가 비과세이고 농어촌특별세 1.4%만 붙습니다. 2026년에 가입하면 소득세 5% + 농특세 0.9% = <strong>5.9%</strong>, 2027년 1월 1일 이후 가입하면 소득세 9% + 농특세 0.5% = <strong>9.5%</strong>입니다. 지방소득세는 없고 금융소득 2,000만원 합산에서도 빠집니다. 3,000만원을 넘는 부분은 일반 예금처럼 15.4%입니다.</p>
+<p>단, 직전 과세기간 총급여 7,000만원 이하(종합소득금액 6,000만원 이하)인 저소득자와 농협·수협·산림조합의 조합원은 <strong>2026~2028년 가입분 소득세가 0%</strong>입니다(같은 조 제2항, 농특세 1.4%만). 소득 기준으로 받으려면 세무서에서 소득확인증명서를 발급받아 조합에 내야 합니다. 2026년 가입이 2027년 가입(9.5%)보다 3.6%포인트 낮습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>3,000만원·연 3.5%·12개월</th><th>소득세</th><th>농어촌특별세<br>(일반 예금은 지방소득세)</th><th>세금 합계</th><th>세후 이자</th></tr></thead>
+  <tbody>
+<tr><td>일반 예금 (15.4%)</td><td class="val">147,000</td><td class="val">14,700</td><td class="val">161,700</td><td class="val"><strong>888,300</strong></td></tr>
+<tr><td>조합 예탁금 — 2025.12.31.까지 가입</td><td class="val">0</td><td class="val">14,700</td><td class="val">14,700</td><td class="val"><strong>1,035,300</strong></td></tr>
+<tr class="hl"><td>조합 예탁금 — 2026년 가입 (5% + 0.9%)</td><td class="val">52,500</td><td class="val">9,450</td><td class="val">61,950</td><td class="val"><strong>988,050</strong></td></tr>
+<tr><td>조합 예탁금 — 2027년 이후 가입 (9% + 0.5%)</td><td class="val">94,500</td><td class="val">5,250</td><td class="val">99,750</td><td class="val"><strong>950,250</strong></td></tr>
+<tr><td>저소득·조합원 — 2026~2028년 가입 (0% + 1.4%)</td><td class="val">0</td><td class="val">14,700</td><td class="val">14,700</td><td class="val"><strong>1,035,300</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 세전 이자 1,050,000원(계산기 값). 조합등예탁금은 지방소득세가 없고 종합소득에도 합산하지 않습니다(조세특례제한법 제89조의3). 농어촌특별세는 (이자 × 14% − 낸 소득세) × 10%입니다(농어촌특별세법 제5조 제4항). 농어민·저소득 근로자는 농특세도 빠질 수 있습니다.</p>
+<p>표의 세전 이자 1,050,000원은 3,000만원·3.5%·12개월의 계산기 값이고, 2026년 가입이면 세금 61,950원으로 일반 예금(161,700원)보다 99,750원 적습니다.</p>
+
+<h2 id="checklist">10. 만기 전 체크리스트 — 예금자보호 1억원까지</h2>
+<ol class="checklist">
+  <li>
+    <strong>세전 금리가 아니라 세후 금리로 비교</strong>
+    <p>일반과세 예금은 표시금리 × 0.846이 세후 수익률입니다. 적금은 12개월 기준 0.542를 한 번 더 곱합니다(연 3.5% → 세후 약 1.60%).</p>
+  </li>
+  <li>
+    <strong>목돈이면 예금, 매달 모으면 적금</strong>
+    <p>같은 600만원·3.5%·12개월이면 예금 세후 이자 177,660원, 적금 96,232원으로 81,428원 차이입니다.</p>
+  </li>
+  <li>
+    <strong>만기 연도와 이자 합계 확인</strong>
+    <p>이자는 받는 날이 속한 해의 소득입니다. 3년 만기 일시지급 상품은 이자가 한 해에 몰리므로, 이자·배당 합계가 2,000만원을 넘지 않게 만기를 나누세요. 부부는 각자 2,000만원입니다.</p>
+  </li>
+  <li>
+    <strong>비과세종합저축·ISA 대상인지 먼저 확인</strong>
+    <p>기초연금 수급자·장애인 등은 원금 5,000만원까지 비과세종합저축으로 받을 수 있습니다. 총급여 5,000만원 이하라면 ISA 서민형(400만원 비과세)을 고려하세요.</p>
+  </li>
+  <li>
+    <strong>상호금융 예탁금은 가입 시점이 세율</strong>
+    <p>저소득자·조합원에 해당하면 소득확인증명서를 준비해 2026~2028년 가입분 0%를 챙기고, 아니면 2026년 가입(5.9%)과 2027년 가입(9.5%)의 차이를 비교하세요.</p>
+  </li>
+  <li>
+    <strong>예금자보호 1억원은 금융회사별</strong>
+    <p>한 금융회사의 모든 예·적금 원금과 이자를 합쳐 1억원까지 보호됩니다. 한 곳에 1억원을 넘기지 말고, 상호금융은 각 중앙회 기금 보호라는 점을 확인하세요.</p>
+  </li>
+  <li>
+    <strong>만기일·자동 연장·중도해지이율 확인</strong>
+    <p>만기일이 지나면 자동 연장되어 그날 이자가 과세되고 금리가 다시 정해질 수 있습니다. 급한 돈은 만기가 짧은 상품에 넣으세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>예금·적금 세후 이자 계산하기</strong>
+    <p>예금은 목돈 단리·월복리, 적금은 월 납입액 기준으로 세전 이자→15.4% 세금→세후 이자→만기 수령액까지 한 줄씩 펼쳐 보여줍니다.</p>
+  </div>
+  <a class="btn" href="https://silsoocalc.com/deposit/">예적금 이자 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="https://silsoocalc.com/deposit/">예적금 이자 계산기</a>
+  <a href="https://silsoocalc.com/dividend/">배당금 실수령액 계산기</a>
+  <a href="https://silsoocalc.com/pension-tax/">연금저축·IRP 세액공제 계산기</a>
+  <a href="https://silsoocalc.com/rates/">2026년 요율 총정리</a>
+</div>
+
+
+<h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>예금 이자 15.4%는 어떻게 계산하나요?</summary><div class="a">이자 전액에 15.4%를 한 번에 곱하는 것이 아니라 두 단계입니다. ① 소득세 = 세전 이자 × 14%(소득세법 제129조 제1항 제1호 라목), ② 지방소득세 = 그 소득세 × 10%(지방세법 제103조의13). 세전 이자 300,000원이면 소득세 42,000원 + 지방소득세 4,200원 = 46,200원을 떼고 253,800원을 받습니다. 각 세액은 10원 미만을 버립니다(국고금관리법 제47조).</div></details>
+<details><summary>적금과 예금은 같은 금리인데 왜 이자가 다르나요?</summary><div class="a">예금은 원금 전체가 12개월 내내 이자를 받지만, 적금은 첫 회차만 12개월이고 마지막 회차는 1개월만 이자를 받습니다. 600만원·연 3.5%·12개월이면 예금 세전 이자는 210,000원, 월 50만원 적금은 113,750원으로 96,250원 차이입니다. 세후로는 177,660원과 96,232원, 81,428원 차이입니다. 12개월 적금의 세전 실효수익률은 표시금리의 54.2%(6.5÷12)입니다.</div></details>
+<details><summary>이자소득세는 언제 떼나요? 만기 전에 해지하면요?</summary><div class="a">예금·적금 이자는 실제로 지급받는 날 금융회사가 원천징수합니다. 만기 일시지급이면 만기일, 중도해지면 해지일이 수입시기이고 그 날이 속한 해의 소득입니다(소득세법 시행령 제45조 제4호). 중도해지하면 약관이 정한 중도해지이율이 적용돼 약정금리보다 이자가 줄어드는 경우가 대부분입니다. 계약기간을 연장하면 연장일, 이자를 원금에 전입하는 특약이면 전입일이 과세 시점입니다.</div></details>
+<details><summary>이자가 연 2,000만원을 넘으면 세금이 얼마나 늘어나요?</summary><div class="a">연간 이자·배당 합계(세전, 비과세·분리과세 제외)가 2,000만원을 넘으면 금융소득종합과세 대상이 되어 다음 해 5월 종합소득세를 신고합니다. 2,000만원까지는 14%를 적용하고 초과분만 다른 종합소득과 합산하며, 두 방식 중 큰 금액을 산출세액으로 합니다(소득세법 제62조). 금융소득 3,000만원에 다른 종합소득 과세표준이 5,000만원이면 소득세는 11,440,000원으로, 원천징수된 4,200,000원을 빼고 5월에 7,240,000원을 더 냅니다(지방소득세 별도).</div></details>
+<details><summary>비과세종합저축은 누가 얼마까지 넣을 수 있나요?</summary><div class="a">65세 이상 기초연금 수급자, 등록 장애인, 독립유공자와 그 유족·가족, 국가유공자 상이자, 기초생활수급자, 고엽제후유의증환자, 5·18민주화운동부상자가 1명당 저축원금 5,000만원까지 가입할 수 있습니다(조세특례제한법 제88조의2, 2028년 12월 31일까지 가입분). 모든 금융회사의 계약금액을 합쳐 5,000만원이고, 만기 뒤 발생하는 이자는 다시 과세됩니다. 5,000만원·연 3.0%면 1년 이자 1,500,000원의 세금 231,000원을 아낍니다.</div></details>
+<details><summary>ISA 비과세 한도는 얼마인가요?</summary><div class="a">계좌 안 손익통산 순이익 기준으로 일반형 200만원, 서민형·농어민형 400만원까지 비과세이고 초과분은 9% + 지방소득세 0.9% = 9.9% 분리과세입니다(조세특례제한법 제91조의18). 서민형은 직전 과세기간 총급여 5,000만원 이하 또는 종합소득금액 3,800만원 이하 등이 요건입니다. 납입은 연 2,000만원·총 1억원까지, 의무가입기간은 3년이며 3년 전 해지하면 비과세 혜택을 추징합니다. 예금·적금도 ISA 안에서 담을 수 있습니다.</div></details>
+<details><summary>농협·신협·새마을금고 예탁금은 세금이 더 낮나요?</summary><div class="a">네. 조합등예탁금은 1명당 3,000만원까지 2026년에 가입하면 소득세 5% + 농어촌특별세 0.9% = 5.9%, 2027년 이후 가입하면 9% + 0.5% = 9.5%입니다. 2025년 12월 31일까지 가입분은 소득세 없이 농특세 1.4%만 냅니다. 직전 총급여 7,000만원 이하 등 저소득자나 농협·수협·산림조합 조합원은 2026~2028년 가입분 소득세가 0%(농특세 1.4%)입니다. 한도를 넘는 부분은 일반 예금처럼 15.4%입니다.</div></details>
+<details><summary>예금자보호는 얼마까지 되나요?</summary><div class="a">2025년 9월 1일부터 예금자 1명당 한 금융회사에서 원금과 이자를 합쳐 1억원까지 보호됩니다. 은행·저축은행뿐 아니라 농협·수협·신협·새마을금고·산림조합 같은 상호금융도 각 중앙회 기금으로 1억원까지 보호합니다. 같은 금융회사의 여러 계·적금은 합산하고, 다른 금융회사는 각각 1억원입니다. 펀드처럼 운용실적에 따라 지급액이 변하는 상품은 보호되지 않습니다.</div></details>
+</div>
+
+    <p class="disclaimer">이 글의 세율·한도·제도는 2026년 12월 24일 현재 시행 중인 소득세법·지방세법·조세특례제한법·농어촌특별세법과 2026년 12월 22일 공포된 조세특례제한법 개정(법률 제22152호, 2027년 1월 1일 시행) 기준이며 2026-12-24에 확인했습니다. 예금·적금 금리는 상품마다 다르므로 본문의 2.5~4.0%는 계산 예시입니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률·투자 자문이 아니며 특정 상품을 권하지 않습니다. 실제 세금과 만기 수령액은 가입한 금융회사의 상품설명서와 약관, 국세청 안내를 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+
+    <h2 class="sec">이 글에서 쓰는 계산기</h2>
+    <div class="related"><a href="https://silsoocalc.com/deposit/">예금·적금 이자 계산기</a><a href="https://silsoocalc.com/dividend/">배당금 실수령액 계산기</a><a href="https://silsoocalc.com/pension-tax/">연금저축·IRP 세액공제 계산기</a><a href="https://silsoocalc.com/guides/">가이드 전체</a></div>
+
+    <h2 class="sec">함께 읽으면 좋은 가이드</h2>
+    <div class="related"><a href="https://silsoocalc.com/guides/dividend-tax-financial-income-2026/">배당소득세와 금융소득종합과세 2,000만원 기준</a><a href="https://silsoocalc.com/guides/income-deduction-vs-tax-credit-2026/">소득공제 vs 세액공제, 뭐가 유리한가</a><a href="https://silsoocalc.com/guides/year-end-tax-refund-checklist-2026/">12월 31일 전 연말정산 환급금 늘리는 5가지</a></div>
+
+    
+<p class="footer-note">원문: <a href="https://silsoocalc.com/guides/deposit-interest-tax-2026/" target="_blank" rel="noopener">예금·적금 이자와 이자소득세 15.4% — 실속계산기</a> · <a href="https://silsoocalc.com/guides/" target="_blank" rel="noopener">가이드 전체 보기</a> · <a href="https://silsoocalc.com/" target="_blank" rel="noopener">계산기 모음</a></p>
+</div>
