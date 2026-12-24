@@ -1,0 +1,83 @@
+<style>
+.ssp-wrap{line-height:1.8;font-size:16px;color:#222}
+.ssp-wrap h2{margin:36px 0 14px;padding-bottom:8px;border-bottom:2px solid #111;font-size:21px;line-height:1.4}
+.ssp-wrap p{margin:12px 0}
+.ssp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.ssp-table th,.ssp-table td{border:1px solid #d9d9d9;padding:10px 8px;text-align:center;vertical-align:middle}
+.ssp-table th{background:#f6f6f6;font-weight:700}
+.ssp-list{margin:10px 0;padding-left:20px}
+.ssp-list li{margin:6px 0}
+.ssp-note{background:#f7f7f7;border:1px solid #e0e0e0;border-radius:6px;padding:14px 16px;font-size:14px;color:#444}
+.ssp-disclosure{background:#fff8e1;border-left:4px solid #ffb300;padding:10px 14px;margin:14px 0;font-size:14px;color:#444}
+</style>
+<div class="ssp-wrap">
+<div class="ssp-disclosure">
+<p>이 글에는 추후 제휴 링크가 포함될 수 있으며, 링크를 통한 예약 시 일정 수수료를 받을 수 있습니다. 이용 가격은 동일합니다.</p>
+<p>※ 아래 요금·취소 조건·부대시설 운영 정보는 2026년 12월 22일 조회·예약 기준이며, 날짜와 환율에 따라 달라질 수 있습니다.</p>
+</div>
+
+<p>2027년 1월(1/7~1/11, 4박 5일) 성인 2명과 만 6세·만 1세 아이 둘, 4인 가족으로 오키나와 여행을 준비하면서 가장 오래 고민한 게 숙소였습니다.</p>
+<p>한 곳에 4박을 쭉 묵을까 하다가, 동선과 분위기를 둘 다 챙기고 싶어서 <strong>중부(차탄) 2박 + 북부(온나/나고 쪽) 2박</strong>으로 나눠 예약했습니다. 실제로 예약하면서 비교했던 가격과 아기 동반 조건을 그대로 정리해 둡니다.</p>
+
+<h2>1. 한눈에 보는 두 숙소 비교</h2>
+<table class="ssp-table">
+<thead>
+<tr>
+<th>항목</th>
+<th>리가 로얄 리조트 오키나와 차탄</th>
+<th>오리엔탈 호텔 오키나와 리조트 &amp; 스파</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>숙박 일정</strong></td>
+<td>1/7~1/9 (2박)</td>
+<td>1/9~1/11 (2박)</td>
+</tr>
+<tr>
+<td><strong>객실 · 식사</strong></td>
+<td>디럭스 스위트 4인 (조식 미포함)</td>
+<td>수페리어 트윈룸 4인 (조식 포함)</td>
+</tr>
+<tr>
+<td><strong>예약 금액</strong></td>
+<td>46,527엔 (약 386,556원*)</td>
+<td>459,314원 (6개 사이트 비교 최저가)</td>
+</tr>
+<tr>
+<td><strong>무료취소</strong></td>
+<td>2027-01-05 23:59까지</td>
+<td>2026-12-26까지</td>
+</tr>
+<tr>
+<td><strong>비고</strong></td>
+<td>인피니티풀 2027-03-31까지 휴장</td>
+<td>2위 사이트(509,211원) 대비 약 4.9만 원 절감</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:14px;color:#555">* 2026년 12월 22일 환율 100엔 = 830.82원 기준. 4박 합계 약 <strong>845,870원</strong>.</p>
+
+<h2>2. 전반 2박: 리가 로얄 리조트 오키나와 차탄</h2>
+<p>공항에서 첫날 이동 거리가 부담되지 않으면서 넓은 스위트룸을 원해서 골랐습니다.</p>
+<ul class="ssp-list">
+<li><strong>장점:</strong> 4인이 쓰기 넉넉한 디럭스 스위트, 차탄 지역 접근성, 1/5까지 넉넉한 무료취소 기한</li>
+<li><strong>아쉬운 점:</strong> 겨울철이라 <strong>인피니티풀이 2027년 3월 31일까지 휴장</strong>합니다. 수영장을 보고 고르신다면 꼭 날짜를 확인하세요.</li>
+<li><strong>아기 편의 요청 결과:</strong> 조기 도착 시 <strong>짐 보관 가능</strong>, <strong>베드가드·발돋움대 제공 가능</strong>, 아기 욕조는 불가로 답변받았습니다.</li>
+</ul>
+
+<h2>3. 후반 2박: 오리엔탈 호텔 오키나와 리조트 &amp; 스파</h2>
+<p>아이들과 리조트 조식을 편하게 먹으려고 후반 2박은 <strong>조식 포함</strong> 조건으로 잡았습니다. 예약 전 6개 사이트를 비교해 보니 같은 객실·조식 포함 기준에서 459,314원이 최저가였고, 2위(509,211원)와 약 5만 원 가까이 차이가 났습니다.</p>
+<ul class="ssp-list">
+<li><strong>장점:</strong> 4인 조식 포함, 가격 비교 효율이 좋음, 리조트형 부대시설</li>
+<li><strong>유의점:</strong> 무료취소 마감(12/26)이 리가 로얄보다 훨씬 빠릅니다. 예약할 때 꼭 취소 기한을 캘린더에 적어 두는 게 안전해요.</li>
+</ul>
+
+<h2>4. 4박 5일 전체 예산 참고 (항공·렌터카)</h2>
+<ul class="ssp-list">
+<li><strong>항공:</strong> 진에어 직항 4인 1,410,600원 (1/7 09:20 출발 → 1/11 14:55 귀국)</li>
+<li><strong>숙소:</strong> 2박+2박 합계 약 845,870원</li>
+<li><strong>렌터카:</strong> 중형 SUV(카시트 2개·풀커버 포함) 33,950엔 (약 282,063원, 현장 결제)</li>
+</ul>
+<p>실제 다녀온 뒤 객실 사진, 아기 동반 만족도, 이동 동선 후기도 이어서 업데이트할 예정입니다.</p>
+</div>
