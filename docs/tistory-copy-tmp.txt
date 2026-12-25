@@ -1,0 +1,295 @@
+<div class="kcalc">
+<style>
+.kcalc{font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all}
+.kcalc p.lead{font-size:16px;color:#333b47;margin:0 0 20px}
+.kcalc nav.toc{border:1px solid #e3e6ea;background:#fafbfc;border-radius:8px;padding:14px 18px;margin:22px 0;font-size:14px;line-height:1.9}
+.kcalc nav.toc a{color:#2f6feb;text-decoration:none}
+.kcalc h2{font-size:20px;line-height:1.45;margin:34px 0 12px;padding-bottom:8px;border-bottom:2px solid #eef1f5;color:#1d2430}
+.kcalc h3{font-size:17px;line-height:1.5;margin:24px 0 10px;color:#1d2430}
+.kcalc .steps-wrap{overflow-x:auto;margin:18px 0}
+.kcalc table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;margin:18px 0}
+.kcalc th{background:#f4f6f9;border:1px solid #e0e4e9;padding:9px 10px;font-weight:700;text-align:center;color:#2b3440}
+.kcalc td{border:1px solid #e0e4e9;padding:9px 10px;vertical-align:middle}
+.kcalc td.val{text-align:right;white-space:nowrap}
+.kcalc td.note{color:#5b6470;font-size:13px;line-height:1.6}
+.kcalc tr.hl{background:#eef4ff}
+.kcalc p.table-note{font-size:12px;color:#6b7480;line-height:1.7;margin:6px 0 20px}
+.kcalc .callout{background:#f5f8ff;border-left:4px solid #2f6feb;border-radius:4px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .notes{background:#f8f9fb;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px}
+.kcalc .checklist{background:#fbfcfd;border:1px solid #e6e9ee;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:14px;line-height:1.9}
+.kcalc details{border:1px solid #e3e6ea;border-radius:8px;padding:12px 14px;margin:10px 0;background:#fff}
+.kcalc summary{font-weight:700;cursor:pointer;font-size:15px;color:#1d2430}
+.kcalc details .a{margin-top:10px;color:#3a4250;font-size:14px;line-height:1.8}
+.kcalc .related a{display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;border:1px solid #d8dee6;border-radius:18px;font-size:13px;color:#2f6feb;text-decoration:none;background:#fff}
+.kcalc .guide-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#f2f6ff;border:1px solid #d9e4fb;border-radius:10px;padding:16px 18px;margin:26px 0}
+.kcalc a.btn{display:inline-block;background:#2f6feb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.kcalc p.disclaimer{font-size:12px;color:#7a828c;line-height:1.8;margin:30px 0 0;padding-top:14px;border-top:1px solid #eceff3}
+.kcalc a{color:#2f6feb}
+.kcalc .topnote{font-size:13px;color:#6b7480;line-height:1.7;margin:0 0 18px}
+.kcalc .ogimg{text-align:center;margin:0 0 22px}
+.kcalc .ogimg img{max-width:100%;height:auto;border-radius:10px;border:1px solid #eceff3}
+.kcalc .footer-note{font-size:13px;color:#6b7480;line-height:1.8;margin:22px 0 0}
+</style>
+<p class="topnote">이 글은 <a href="https://silsoocalc.com/guides/jeonse-conversion-rate-2026/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>를 티스토리에 옮긴 것입니다. 숫자는 2026-12-25 기준 제도이고, <a href="https://silsoocalc.com/" target="_blank" rel="noopener">실속계산기</a>에서 내 조건으로 직접 바꿔 볼 수 있습니다.</p>
+<p class="ogimg"><img src="https://silsoocalc.com/og/jeonse-conversion-rate-2026.png" alt="전월세 전환율 5.25%, 월세 얼마?"></p>
+<p class="lead">전세 3억원을 보증금 1억원과 월세로 바꾸면 2026년 12월 25일 기준 법정 전환율 상한 <strong>5.25%</strong>로 월세는 <strong>875,000원</strong>입니다. 계산기 기본값 5.5%로 넣으면 916,666원으로 한 달에 <strong>41,666원</strong> 더 나옵니다. 상한은 한국은행 기준금리(2026년 11월 26일 3.25%)에 연 2%를 더한 비율이고, 기준금리가 움직이면 함께 바뀝니다. <a href="https://silsoocalc.com/jeonse/">전월세 전환 계산기</a>와 같은 코드로 계산한 숫자로, 전환율 상한의 구조부터 전세·월세 손익 비교, 월세 세액공제, 전세보증금 반환보증까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#cap">전환율 상한 5.25% — 기준금리 3.25% + 2%</a></li>
+    <li><a href="#steps">전세 3억 → 보증금 1억, 월세 계산 3단계</a></li>
+    <li><a href="#rate">전환율별 월세 — 4.0~7.0%</a></li>
+    <li><a href="#deposit">보증금을 얼마나 남길까 — 보증금별 월세와 역산</a></li>
+    <li><a href="#limit">상한은 언제 적용되나 — 갱신·전환, 초과분 반환청구</a></li>
+    <li><a href="#compare">전세 vs 월세 — 2억의 운용수익률, 대출금리와 비교</a></li>
+    <li><a href="#credit">월세 세액공제 — 2026년 1,000만, 2027년 1,400만</a></li>
+    <li><a href="#hug">전세보증금 반환보증 — 7억·90% 규칙·보증료</a></li>
+    <li><a href="#loan">버팀목 전세자금대출 — 2.5~3.5%와 한도</a></li>
+    <li><a href="#checklist">계약 전 체크리스트 — 전월세 신고 30일·확정일자</a></li>
+  </ol>
+</nav>
+
+<h2 id="cap">1. 전환율 상한 5.25% — 기준금리 3.25% + 2%</h2>
+<p>전월세 전환율은 전세 보증금의 일부를 월세로 돌릴 때 그 금액에 곱하는 연이율입니다. 법이 상한을 두고 있습니다. 주택임대차보호법 제7조의2는 보증금의 전부 또는 일부를 월세로 전환할 때 ① 은행 대출금리와 지역 경제 여건 등을 고려해 대통령령으로 정한 비율(연 10%, 시행령 제9조 제1항)과 ② 한국은행 기준금리에 연 2%(시행령 제9조 제2항)를 더한 비율 중 낮은 비율을 곱한 월세를 넘을 수 없다고 정합니다. 2026년 12월 25일 현재 기준금리는 3.25%이므로 상한은 3.25% + 2% = <strong>5.25%</strong>입니다. 10%보다 낮으니 5.25%가 적용됩니다.</p>
+<p>기준금리는 2026년 11월 26일 금융통화위원회에서 3.00%에서 3.25%로 올랐습니다. 2025년 5월부터 지켜온 2.50%가 2026년 7월 2.75%, 8월 3.00%, 11월 3.25%가 되면서 법정 상한도 4.50% → 4.75% → 5.00% → 5.25%로 따라 올랐습니다. 기준금리가 바뀐 날부터 새 상한이 적용되고, 다음 통화정책방향 결정에 따라 또 달라질 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>기준금리 결정일</th><th>한국은행<br>기준금리</th><th>전환율 상한<br>(기준금리+2%)</th><th>전세 3억 → 보증금 1억<br>월세(상한 적용)</th></tr></thead>
+  <tbody>
+<tr><td>2024-10-11</td><td class="val">3.25%</td><td class="val"><strong>5.25%</strong></td><td class="val">875,000</td></tr>
+<tr><td>2024-11-28</td><td class="val">3.00%</td><td class="val"><strong>5.00%</strong></td><td class="val">833,333</td></tr>
+<tr><td>2025-02-25</td><td class="val">2.75%</td><td class="val"><strong>4.75%</strong></td><td class="val">791,666</td></tr>
+<tr><td>2025-05-29</td><td class="val">2.50%</td><td class="val"><strong>4.50%</strong></td><td class="val">750,000</td></tr>
+<tr><td>2026-07-16</td><td class="val">2.75%</td><td class="val"><strong>4.75%</strong></td><td class="val">791,666</td></tr>
+<tr><td>2026-08-27</td><td class="val">3.00%</td><td class="val"><strong>5.00%</strong></td><td class="val">833,333</td></tr>
+<tr class="hl"><td>2026-11-26</td><td class="val">3.25%</td><td class="val"><strong>5.25%</strong></td><td class="val">875,000</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 상한 = min(10%, 기준금리 + 2%). 기준금리는 결정일부터 적용됩니다(한국은행 통화정책방향, 주택임대차보호법 제7조의2·시행령 제9조). 월세는 <a href="https://silsoocalc.com/jeonse/">전월세 전환 계산기</a>로 계산한 값입니다.</p>
+<p>상한이 오르면 임대인이 받을 수 있는 월세도 늘어납니다. 같은 2억원 전환에서 4.50%일 때 750,000원이던 월세가 5.25%에서는 875,000원으로 125,000원 늘었습니다. 이 상한은 임대인이 받을 수 있는 최대치일 뿐이고, 실제 전환율은 그보다 낮게 협의할 수 있습니다.</p>
+
+<h2 id="steps">2. 전세 3억 → 보증금 1억, 월세 계산 3단계</h2>
+<p>계산은 세 단계입니다. ① 월세로 돌리는 보증금 = 기존 보증금 − 바꿀 보증금 ② 연간 환산액 = ① × 전환율 ③ 월세 = ② ÷ 12. 전세 3억원을 보증금 1억원과 월세로 바꾸면 ① 2억원 ② 2억원 × 5.25% = 10,500,000원 ③ 10,500,000원 ÷ 12 = 875,000원입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+<tr><td>① 월세로 돌리는 보증금</td><td class="val"><strong>200,000,000</strong></td><td class="note">3억원 − 1억원</td></tr>
+<tr><td>② 연간 환산액</td><td class="val"><strong>10,500,000</strong></td><td class="note">2억원 × 5.25%</td></tr>
+<tr class="hl"><td>③ 월세</td><td class="val"><strong>875,000</strong></td><td class="note">연간 환산액 ÷ 12개월</td></tr>
+<tr><td>연간 월세 총액</td><td class="val"><strong>10,500,000</strong></td><td class="note">월세 875,000원 × 12</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 전세 3억원을 보증금 1억원과 월세로 바꿀 때, 전환율은 법정 상한 5.25%를 넣었습니다.</p>
+<p>같은 조건을 계산기 기본값 5.5%로 계산하면 월세가 916,666원, 연간 10,999,992원입니다. 상한 5.25%와 비교하면 한 달 41,666원, 1년 499,992원을 더 내는 셈입니다. 기본값 5.5%는 예시일 뿐 지금의 법정 상한(5.25%)보다 높으므로, 갱신 전환이라면 전환율 칸을 5.25로 바꿔 넣으세요. 계산기는 원 단위 미만을 버리므로(916,666.67원 → 916,666원) 몇 원 차이가 납니다.</p>
+
+<h2 id="rate">3. 전환율별 월세 — 4.0~7.0%</h2>
+<p>전환율 1%포인트 차이는 2억원 기준 한 달에 16,666원, 4억원 기준 33,333원입니다. 표처럼 전환율을 5.25%에서 6.0%로 올리면 2억원 전환의 월세가 875,000원에서 1,000,000원으로 뛰어 연 1,500,000원을 더 냅니다. 신규 계약 시장의 실제 전환율은 통계청이 공표하는 지역별 전월세전환율로 확인할 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>전환율</th><th>전세 3억 → 보증금 1억<br>월세 (2억원 전환)</th><th>연간 월세</th><th>전세 5억 → 보증금 1억<br>월세 (4억원 전환)</th></tr></thead>
+  <tbody>
+<tr><td class="val">4.0%</td><td class="val"><strong>666,666</strong></td><td class="val">7,999,992</td><td class="val">1,333,333</td></tr>
+<tr><td class="val">4.5%</td><td class="val"><strong>750,000</strong></td><td class="val">9,000,000</td><td class="val">1,500,000</td></tr>
+<tr><td class="val">5.0%</td><td class="val"><strong>833,333</strong></td><td class="val">9,999,996</td><td class="val">1,666,666</td></tr>
+<tr class="hl"><td class="val">5.25% (상한)</td><td class="val"><strong>875,000</strong></td><td class="val">10,500,000</td><td class="val">1,750,000</td></tr>
+<tr><td class="val">5.5%</td><td class="val"><strong>916,666</strong></td><td class="val">10,999,992</td><td class="val">1,833,333</td></tr>
+<tr><td class="val">6.0%</td><td class="val"><strong>1,000,000</strong></td><td class="val">12,000,000</td><td class="val">2,000,000</td></tr>
+<tr><td class="val">6.5%</td><td class="val"><strong>1,083,333</strong></td><td class="val">12,999,996</td><td class="val">2,166,666</td></tr>
+<tr><td class="val">7.0%</td><td class="val"><strong>1,166,666</strong></td><td class="val">13,999,992</td><td class="val">2,333,333</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 소수점 아래는 계산기와 같이 버립니다. 파란 줄이 2026년 12월 25일 현재 법정 상한입니다.</p>
+
+<h2 id="deposit">4. 보증금을 얼마나 남길까 — 보증금별 월세와 역산</h2>
+<p>보증금을 5,000만원 더 남기면 월세는 5.25% 기준 218,750원 줄어듭니다(5,000만원 × 5.25% ÷ 12). 보증금 1억원을 남길 때와 0원(순수 월세)일 때는 월세가 875,000원과 1,312,500원으로 437,500원 차이입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>바꿀 보증금</th><th>월세로 돌리는 금액</th><th>5.25% (상한)<br>월세</th><th>5.5% (계산기 기본)<br>월세</th><th>차이</th></tr></thead>
+  <tbody>
+<tr><td class="val">0원 (순수 월세)</td><td class="val">3억원</td><td class="val"><strong>1,312,500</strong></td><td class="val">1,375,000</td><td class="val">62,500</td></tr>
+<tr><td class="val">5,000만원</td><td class="val">2억 5,000만원</td><td class="val"><strong>1,093,750</strong></td><td class="val">1,145,833</td><td class="val">52,083</td></tr>
+<tr class="hl"><td class="val">1억원</td><td class="val">2억원</td><td class="val"><strong>875,000</strong></td><td class="val">916,666</td><td class="val">41,666</td></tr>
+<tr><td class="val">1억 5,000만원</td><td class="val">1억 5,000만원</td><td class="val"><strong>656,250</strong></td><td class="val">687,500</td><td class="val">31,250</td></tr>
+<tr><td class="val">2억원</td><td class="val">1억원</td><td class="val"><strong>437,500</strong></td><td class="val">458,333</td><td class="val">20,833</td></tr>
+<tr><td class="val">2억 5,000만원</td><td class="val">5,000만원</td><td class="val"><strong>218,750</strong></td><td class="val">229,166</td><td class="val">10,416</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 전세 3억원 기준. 보증금을 5,000만원 더 남기면 월세는 218,750원(5,000만원 × 5.25% ÷ 12) 줄어듭니다.</p>
+<p>반대로 &lsquo;월세가 얼마면 보증금을 얼마로 올려야 하나&rsquo;는 월세 × 12 ÷ 전환율로 계산합니다. 월세 100만원이면 5.25%에서 보증금 228,571,428원, 5.5%에서는 218,181,818원입니다. 같은 월세라도 전환율이 낮을수록 보증금으로 바꿀 때 더 많은 금액을 인정받습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>월세</th><th>5.25%로 환산한<br>보증금</th><th>5.5%로 환산한<br>보증금</th><th>차이<br>(5.25%−5.5%)</th></tr></thead>
+  <tbody>
+<tr><td class="val">500,000</td><td class="val"><strong>114,285,714</strong></td><td class="val">109,090,909</td><td class="val">5,194,805</td></tr>
+<tr><td class="val">700,000</td><td class="val"><strong>160,000,000</strong></td><td class="val">152,727,273</td><td class="val">7,272,727</td></tr>
+<tr class="hl"><td class="val">875,000</td><td class="val"><strong>200,000,000</strong></td><td class="val">190,909,091</td><td class="val">9,090,909</td></tr>
+<tr><td class="val">1,000,000</td><td class="val"><strong>228,571,429</strong></td><td class="val">218,181,818</td><td class="val">10,389,611</td></tr>
+<tr><td class="val">1,200,000</td><td class="val"><strong>274,285,714</strong></td><td class="val">261,818,182</td><td class="val">12,467,532</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월세 × 12 ÷ 전환율. 예를 들어 월세 100만원이면 12,000,000 ÷ 0.0525 = 228,571,429원입니다.</p>
+
+<h2 id="limit">5. 상한은 언제 적용되나 — 갱신·전환, 초과분 반환청구</h2>
+<p>법 조문은 &lsquo;보증금의 전부 또는 일부를 월 단위의 차임으로 전환하는 경우&rsquo;에 상한을 둡니다. 전세로 살다가 갱신하면서 보증금 일부를 월세로 돌리거나 계약 기간 중에 전환할 때가 대표적입니다. 갱신 계약이라면 상한을 넘길 수 없고, 넘겨 받은 월세는 초과 지급한 차임에 해당해 반환을 청구할 수 있습니다(주택임대차보호법 제10조의2).</p>
+<p>처음부터 보증금과 월세를 정해 새로 계약하는 신규 계약에는 이 상한이 직접 강제되지 않습니다. 다만 시세보다 높은 전환율은 세입자에게 불리하므로 상한과 예금금리·대출금리를 근거로 협상하세요.</p>
+<p>계약갱신청구권을 쓰면 구조가 하나 더 얽힙니다. 임차인은 임대차기간이 끝나기 6개월 전부터 2개월 전까지 갱신을 요구할 수 있고, 임대인은 정당한 사유 없이 거절하지 못합니다(제6조의3 제1항). 갱신은 1회, 기간은 2년이며(제2항) 갱신되는 계약은 전 임대차와 같은 조건이 원칙입니다. 차임과 보증금은 제7조 범위에서만 늘릴 수 있는데, 증액 상한은 약정 차임·보증금의 20분의 1(5%)입니다(제7조 제2항). 갱신 시 전세를 월세로 바꾸는 것은 임차인 동의가 있어야 하고, 동의해 전환하면 그때도 제7조의2의 5.25% 상한이 적용됩니다(국토교통부 해설).</p>
+<p>통지를 하지 않으면 묵시적으로 갱신됩니다. 임대인이 기간이 끝나기 6개월 전부터 2개월 전까지 갱신 거절이나 조건 변경을 통지하지 않으면 전 계약과 같은 조건으로 2년 연장됩니다(제6조 제1항). 갱신 시점을 앞두고 있다면 이 기간 안에 의사를 남겨 두세요.</p>
+<p>예를 들어 보증금 1억원·월세 875,000원(전환율 5.25%) 계약을 갱신하며 월세만 올린다면, 이 계약의 환산보증금은 1억원 + 875,000원 × 12 ÷ 5.25% = 3억원입니다. 5% 상한을 적용하면 환산보증금 3억 1,500만원까지, 월세만으로는 940,625원까지입니다.</p>
+
+<h2 id="compare">6. 전세 vs 월세 — 2억의 운용수익률, 대출금리와 비교</h2>
+<p>보증금을 2억원 줄이면 그 돈이 내 손에 돌아오지만 매달 875,000원을 냅니다. 돌려받은 2억원으로 세후 5.25%(연 10,500,000원)를 벌면 월세와 맞먹습니다. 이 돈을 정기예금에 넣는다면 이자소득세 15.4%를 뗀 뒤이므로 세전 금리로는 5.25% ÷ 0.846 = <strong>6.21%</strong>는 되어야 합니다.</p>
+<p>2026년 12월 현재 시중 정기예금 금리를 3.0~4.0%로 잡으면 세후 수익률은 2.5~3.4%에 그쳐, 월세로 바꾸는 쪽이 매달 수십만 원 불리합니다. 반대로 보증금을 낮춰 받은 목돈을 굴릴 곳이 마땅치 않다면 전세를 유지하는 편이 낫습니다. 예금 이자와 세금 계산은 <a href="https://silsoocalc.com/guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세</a> 글에서 이어서 볼 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정기예금 금리<br>(세전)</th><th>세후 수익률</th><th>2억원 연 이자<br>(세후)</th><th>월 환산</th><th>월세 875,000원과<br>차이</th></tr></thead>
+  <tbody>
+<tr><td class="val">3.00%</td><td class="val">2.538%</td><td class="val">5,076,000</td><td class="val">423,000</td><td class="val"><strong>-452,000</strong></td></tr>
+<tr><td class="val">3.50%</td><td class="val">2.961%</td><td class="val">5,922,000</td><td class="val">493,500</td><td class="val"><strong>-381,500</strong></td></tr>
+<tr><td class="val">4.00%</td><td class="val">3.384%</td><td class="val">6,768,000</td><td class="val">564,000</td><td class="val"><strong>-311,000</strong></td></tr>
+<tr><td class="val">5.00%</td><td class="val">4.230%</td><td class="val">8,460,000</td><td class="val">705,000</td><td class="val"><strong>-170,000</strong></td></tr>
+<tr class="hl"><td class="val">6.21% (손익분기)</td><td class="val">5.254%</td><td class="val">10,507,320</td><td class="val">875,610</td><td class="val"><strong>+610</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2억원을 12개월 단리 정기예금에 넣었을 때 15.4%를 뗀 세후 이자(예적금 이자 계산기와 같은 코드). 예금 금리는 예시입니다.</p>
+<p>전세자금대출을 쓰고 있다면 비교 대상이 대출금리로 바뀝니다. 2026년 10월 19일 고시 기준 버팀목 전세자금대출 금리는 연 2.5~3.5%로 법정 전환율 5.25%보다 낮습니다. 2억원을 3.2%로 빌리고 있다면 연 이자는 6,400,000원(월 533,333원)으로, 같은 2억원을 월세 875,000원으로 바꾸는 것보다 연 4,100,000원 쌉니다. 다만 버팀목 한도는 수도권 1억 2,000만원이라 2억원 전부를 빌릴 수는 없습니다(9번).</p>
+<p>임대인 입장에서도 계산이 같습니다. 보증금 2억원을 월세로 돌려 받는 5.25%는 은행 예금(세전 3%대)보다 높은 수익률입니다. 임대인이 전환을 제안하는 이유이기도 하지만, 그 비용을 세입자가 낸다는 점을 기억하고 협상해야 합니다.</p>
+
+<h2 id="credit">7. 월세 세액공제 — 2026년 1,000만, 2027년 1,400만</h2>
+<p>월세를 내는 무주택 근로자는 연말정산에서 월세액의 15~17%를 세액공제받습니다(조세특례제한법 제95조의2). 과세기간 종료일(12월 31일) 현재 무주택 세대의 세대주이고, 총급여 8,000만원 이하(종합소득금액 7,000만원 초과 제외)여야 합니다. 세대주가 다른 주택 관련 공제를 받지 않으면 세대원도 받을 수 있습니다.</p>
+<p>공제율은 총급여 5,500만원 이하(종합소득금액 4,500만원 이하) 17%, 5,500만원 초과~8,000만원 이하 15%입니다. 2026년에 지급한 월세의 공제 대상 한도는 연 1,000만원입니다.</p>
+<p>2027년 1월 1일 이후 지급하는 월세부터는 한도가 연 1,400만원으로 늘고, 시행령이 정하는 청년은 2027~2029년 지급분에 총급여와 관계없이 17%를 받습니다(2026년 12월 22일 공포, 법률 제22152호 제95조의2). 2027년 1~2월에 하는 2026년 귀속 연말정산에는 종전 한도 1,000만원이 그대로 적용됩니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>월세</th><th>2026년 지급분<br>17%</th><th>2026년 지급분<br>15%</th><th>2027년 지급분<br>17%</th><th>2027년 지급분<br>15%</th></tr></thead>
+  <tbody>
+<tr><td class="val">875,000원<br>(연 10,500,000원)</td><td class="val">1,700,000</td><td class="val">1,500,000</td><td class="val"><strong>1,785,000</strong></td><td class="val">1,575,000</td></tr>
+<tr class="hl"><td class="val">1,200,000원<br>(연 14,400,000원)</td><td class="val">1,700,000</td><td class="val">1,500,000</td><td class="val"><strong>2,380,000</strong></td><td class="val">2,100,000</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 공제 대상 월세액 한도는 2026년 지급분 연 1,000만원, 2027년 1월 1일 이후 지급분 연 1,400만원입니다(조세특례제한법 제95조의2). 17%는 총급여 5,500만원 이하 또는 2027~2029년 지급분의 청년, 15%는 그 밖의 총급여 8,000만원 이하입니다.</p>
+<p>요건도 확인하세요. 임차 주택이 국민주택규모(85㎡ 이하, 수도권·도시지역 외는 100㎡) 또는 기준시가 4억원 이하이고, 임대차계약서 주소와 주민등록 주소가 같아야 합니다(전입신고 필수). 자녀·손자녀가 3명 이상이면 2026년 1월 1일 지급분부터 100㎡까지 인정됩니다. 2026년 1월 1일 지급분부터는 직장 때문에 따로 사는 맞벌이 배우자도 요건을 갖추면 자기 월세를 공제받을 수 있고, 부부 합산 한도는 1,000만원입니다.</p>
+<p>신청은 연말정산 때 회사에 주민등록표등본·임대차계약증서 사본·월세 지급 증빙(계좌이체 내역 등)을 내면 됩니다. 회사에서 빠졌다면 5월 종합소득세 신고 때 반영할 수 있습니다.</p>
+<p>세액공제는 산출세액에서 빼는 것이어서 실제 환급액은 결정세액과 이미 낸 세금에 따라 달라집니다. 월세 875,000원·총급여 5,500만원 이하라면 공제액은 2026년 지급분 1,700,000원(월 141,667원), 2027년 지급분 1,785,000원(월 148,750원)입니다.</p>
+
+<h2 id="hug">8. 전세보증금 반환보증 — 7억·90% 규칙·보증료</h2>
+<p>전세보증금반환보증은 집주인이 보증금을 돌려주지 않으면 보증기관이 대신 돌려주는 보증입니다. HUG(주택도시보증공사) 기준으로 전세보증금이 수도권 7억원, 그 외 지역 5억원 이하이고, 보증금과 선순위채권의 합이 주택가격의 90% 이내여야 합니다. 선순위채권(근저당 등)은 주택가격의 60%를 넘으면 가입할 수 없습니다.</p>
+<p>전입신고와 확정일자를 갖추고 실제 거주하며, 계약기간이 1년 이상이어야 합니다. 신청 기한은 잔금지급일과 전입신고일 중 늦은 날부터 계약기간의 1/2이 지나기 전(2년 계약이면 약 1년)입니다. 등기부에 경매·압류·가등기 같은 권리침해가 없어야 하고, 위반건축물(아파트 제외)은 대상이 아닙니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>전세보증금</th><th>연 보증료율<br>(아파트·부채비율 70% 이하)</th><th>2년 보증료</th><th>보증료 세액공제<br>(12%, 보증금 3억 이하)</th></tr></thead>
+  <tbody>
+<tr><td class="val">1억원</td><td class="val">0.097%</td><td class="val"><strong>194,000</strong></td><td class="val">23,280</td></tr>
+<tr><td class="val">2억원</td><td class="val">0.102%</td><td class="val"><strong>408,000</strong></td><td class="val">48,960</td></tr>
+<tr class="hl"><td class="val">3억원</td><td class="val">0.107%</td><td class="val"><strong>642,000</strong></td><td class="val">77,040</td></tr>
+<tr><td class="val">5억원</td><td class="val">0.107%</td><td class="val"><strong>1,070,000</strong></td><td class="val">해당 없음<br>(보증금 3억 초과)</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 보증료 = 보증금액 × 보증료율 × 계약기간(일) ÷ 365. HUG 보증료율은 보증금 구간·주택 유형·부채비율에 따라 연 0.097~0.211%입니다. 세액공제는 다른 보장성보험료와 합산해 연 100만원 한도입니다.</p>
+<p>보증료 = 보증금액 × 보증료율 × 계약기간(일) ÷ 365이고, 보증료율은 보증금 구간·주택 유형·부채비율에 따라 연 0.097~0.211%입니다. 3억원·아파트·부채비율 70% 이하·2년이면 642,000원입니다. HUG 외에 HF·SGI 등 다른 보증기관도 있으니 조건과 보증료를 비교하세요.</p>
+<p>보증을 받으려면 확정일자부 임대차계약서, 전입세대열람내역서, 보증금 지급 서류, 주민등록등본을 준비해 HUG 모바일이나 지사에 신청합니다. 공인중개사가 날인한 계약서가 필요하므로 직거래라면 미리 확인하세요.</p>
+<p>연말정산에서 보증료도 챙길 수 있습니다. 보증대상 임차보증금이 3억원 이하이면 보증료를 보장성보험료 세액공제(12%)로 받습니다(소득세법 제59조의4 제1항, 시행령 제118조의4 제2항 제6호). 다른 보장성보험료와 합산해 연 100만원 한도입니다. 보증금이 3억원을 넘으면 공제 대상에서 빠지고, 3억원 아파트의 보증료 642,000원을 그해에 냈다면 공제액은 77,040원입니다.</p>
+<div class="callout">
+  <strong>HUG가 쓰는 전환율은 법정 상한과 다릅니다</strong>
+  <p>반전세(보증금+월세)의 가입 한도를 볼 때 HUG는 월세를 자체 전월세전환율로 보증금으로 환산합니다. 환산 보증금 = 보증금 + (월세 × 12) ÷ 전환율. 2026년 7월 1일 신청분부터 6.5%가 적용되고, HUG 공지(2026년 12월 18일)에 따라 2027년 1월 1일 이후 신규 신청분부터는 6.7%로 오릅니다. 전환율이 오르면 환산 금액은 작아지므로, 경계선 계약은 신청 시점에 따라 가입 여부가 갈릴 수 있습니다.</p>
+</div>
+
+<h2 id="loan">9. 버팀목 전세자금대출 — 2.5~3.5%와 한도</h2>
+<p>주택도시기금 버팀목 전세자금대출은 부부합산 연소득 5,000만원 이하(2자녀 이상 6,000만원, 신혼가구 7,500만원 이하), 순자산 3.45억원 이하, 무주택 세대주가 대상입니다. 임차보증금의 5% 이상을 지급하고, 전용면적 85㎡ 이하(수도권 외 읍·면 100㎡), 보증금 수도권 3억원·그 외 2억원 이하(신혼·2자녀는 수도권 4억원·그 외 3억원)여야 합니다.</p>
+<p>한도는 임차보증금의 70% 이내에서 수도권 1억 2,000만원, 수도권 외 8,000만원입니다. 신혼·2자녀 이상은 80% 이내에서 2억 5,000만원(주택금융신용보증서는 2억 2,200만원), 청년전용은 80% 이내 1억 5,000만원(만 25세 미만 단독세대주 1억 2,000만원)입니다. 금리는 2026년 10월 19일 고시 기준 연 2.5~3.5%(신혼 1.9~3.3%, 청년 2.2~3.3%)이고 소득과 보증금에 따라 달라집니다. 우대금리는 최대 0.5%포인트(기초생활수급자·차상위·한부모 1.0, 다자녀 0.7)입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>부부합산 연소득</th><th>기본금리<br>(보증금 3억원)</th><th>1억 2,000만원 대출<br>연 이자</th><th>월 이자</th></tr></thead>
+  <tbody>
+<tr><td>2,000만원 이하</td><td class="val">2.7%</td><td class="val"><strong>3,240,000</strong></td><td class="val">270,000</td></tr>
+<tr><td>2,000만원 초과~4,000만원 이하</td><td class="val">2.9%</td><td class="val"><strong>3,480,000</strong></td><td class="val">290,000</td></tr>
+<tr class="hl"><td>4,000만원 초과~6,000만원 이하</td><td class="val">3.2%</td><td class="val"><strong>3,840,000</strong></td><td class="val">320,000</td></tr>
+<tr><td>6,000만원 초과~7,500만원 이하 (신혼)</td><td class="val">3.5%</td><td class="val"><strong>4,200,000</strong></td><td class="val">350,000</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 주택도시기금 버팀목 전세자금대출, 2026년 10월 19일 고시 기준(적용 기간 2026.10.19~2027.9.30). 우대금리는 따로 붙습니다.</p>
+<p>3억원 보증금 기준으로 1억 2,000만원을 빌리면 세금이 아니라 이자로 한 달 27~35만원을 냅니다. 같은 조건 전세를 월세로 바꾸면 월세가 87만원대로 올라가므로, 대출 한도 안에서 전세를 유지할 수 있다면 전세가 유리합니다. 다만 집주인이 법인인 경우, 보증금이 기준을 넘는 경우는 추가 심사가 필요하고 실제 한도는 보증금의 70%와 보증기관 심사를 함께 봅니다. 잔금일·전입일 중 빠른 날부터 3개월 안에 신청하세요.</p>
+
+<h2 id="checklist">10. 계약 전 체크리스트 — 전월세 신고 30일·확정일자</h2>
+<ol class="checklist">
+  <li>
+    <strong>갱신인지 신규인지 먼저 가른다</strong>
+    <p>갱신하며 전환한다면 상한 5.25%. 이를 넘는 월세는 초과분을 반환청구할 수 있습니다. 신규 계약이면 상한은 강제되지 않으니 시세표를 근거로 협상하세요.</p>
+  </li>
+  <li>
+    <strong>전환율 숫자보다 세후 수익률·대출금리와 비교</strong>
+    <p>2억원의 월세가 875,000원이면 세후 수익률 5.25%, 세전 예금금리로 6.21%가 손익분기입니다. 버팀목 대출 2.5~3.5%보다 전환율이 높습니다.</p>
+  </li>
+  <li>
+    <strong>월세 세액공제 요건 확인</strong>
+    <p>무주택 세대주, 총급여 8,000만원 이하, 국민주택규모 또는 기준시가 4억원 이하, 계약서 주소와 주민등록 주소 일치(전입신고 필수). 2027년 지급분부터 한도 1,400만원.</p>
+  </li>
+  <li>
+    <strong>전월세 신고 30일 안에</strong>
+    <p>보증금 6,000만원 초과 또는 월세 30만원 초과 계약은 계약일부터 30일 안에 임대인·임차인 공동 신고. 계약서를 내면 단독 신고도 되고 확정일자가 자동으로 붙습니다. 미신고 과태료 2~30만원.</p>
+  </li>
+  <li>
+    <strong>전입신고와 확정일자로 대항력·우선변제권 확보</strong>
+    <p>인도와 전입신고를 마치면 다음 날부터 대항력이 생기고, 확정일자를 받으면 후순위보다 우선해 보증금을 돌려받을 권리가 생깁니다.</p>
+  </li>
+  <li>
+    <strong>등기부등본과 반환보증 한도 미리 계산</strong>
+    <p>근저당(선순위채권)과 선순위 보증금을 확인하세요. HUG는 보증금+선순위채권이 주택가격의 90%를 넘으면 가입되지 않습니다.</p>
+  </li>
+  <li>
+    <strong>보증금을 돌려받지 못하면 임차권등기명령</strong>
+    <p>임대차가 끝난 뒤에도 보증금을 반환받지 못하면 임차권등기명령을 신청할 수 있습니다(주택임대차보호법 제3조의3). 전입신고·확정일자와 함께 임대차 신고를 해 두면 기록이 남습니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>전월세 전환 월세 계산하기</strong>
+    <p>전세 보증금과 바꿀 보증금, 전환율을 넣으면 월세로 돌리는 보증금 → 연간 환산액 → 월세까지 한 줄씩 펼쳐 보여줍니다.</p>
+  </div>
+  <a class="btn" href="https://silsoocalc.com/jeonse/">전월세 전환 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="https://silsoocalc.com/jeonse/">전월세 전환 계산기</a>
+  <a href="https://silsoocalc.com/deposit/">예적금 이자 계산기</a>
+  <a href="https://silsoocalc.com/loan/">대출 이자 계산기</a>
+  <a href="https://silsoocalc.com/brokerage-fee/">부동산 중개수수료 계산기</a>
+  <a href="https://silsoocalc.com/rates/">2026년 요율 총정리</a>
+</div>
+
+
+<h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>전월세 전환율이 뭔가요? 어떻게 계산하나요?</summary><div class="a">전세 보증금의 전부 또는 일부를 월세로 바꿀 때 그 전환되는 금액에 곱하는 연이율입니다. 월세 = (기존 보증금 − 바꿀 보증금) × 전환율 ÷ 12로 계산합니다. 전세 3억원을 보증금 1억원과 월세로 바꾸고 전환율이 5.25%라면 (3억 − 1억) × 5.25% ÷ 12 = 875,000원입니다. 2026년 12월 25일 현재 기준금리 3.25%에 2%를 더한 5.25%가 법정 상한입니다.</div></details>
+<details><summary>집주인이 전환율 6%를 요구하는데 합법인가요?</summary><div class="a">갱신 계약이거나 계약 기간 중 보증금을 월세로 바꾸는 것이라면 법정 상한 5.25%를 넘길 수 없습니다(주택임대차보호법 제7조의2). 5.25%를 넘겨 받은 월세는 초과 지급한 차임에 해당해 반환을 청구할 수 있습니다(같은 법 제10조의2). 보증금 1억원 기준으로 6%면 월세 1,000,000원, 5.25%면 875,000원이므로 매달 125,000원, 1년 1,500,000원을 돌려받을 수 있습니다. 처음부터 월세로 새로 계약하는 신규 계약에는 상한이 직접 강제되지 않으므로 상한과 시세를 근거로 협상하세요.</div></details>
+<details><summary>전세와 월세 중 어느 쪽이 유리한가요?</summary><div class="a">돌려받은 보증금으로 얻을 수 있는 세후 수익률을 전환율과 비교합니다. 보증금 2억원을 월세 875,000원(연 10,500,000원)으로 바꾼다면 2억원의 세후 수익률이 5.25%는 되어야 본전입니다. 이자소득세 15.4%를 떼고 나면 세전 예금금리가 5.25% ÷ 0.846 = 6.21%는 되어야 합니다. 현재 3.0~4.0% 예금으로는 세후 2.5~3.4%라 월세 전환이 불리합니다. 반대로 전세자금대출 금리(버팀목 2.5~3.5%)가 전환율보다 낮다면 전세를 유지하는 편이 낫습니다.</div></details>
+<details><summary>전세 보증금을 0원으로 하고 순수 월세로 바꾸면 얼마인가요?</summary><div class="a">전세 3억원 전체를 월세로 돌리면 5.25% 기준 월세 1,312,500원, 연 15,750,000원입니다. 보증금 1억원을 남길 때(875,000원)보다 437,500원 많습니다. 계산기에서 '바꿀 보증금'에 0을 넣으면 계산됩니다.</div></details>
+<details><summary>전환율 상한은 왜 바뀌나요?</summary><div class="a">상한은 한국은행 기준금리에 연 2%를 더한 비율(최대 10%)이라 기준금리 결정에 따라 함께 움직입니다. 기준금리가 2.50%이던 2025년 5월부터 2026년 7월까지는 4.50%였고, 2026년 7월 2.75%, 8월 3.00%로 오르면서 4.75%, 5.00%가 됐고, 2026년 11월 26일 3.25%로 인상되면서 5.25%가 됐습니다. 다음 금융통화위원회 결정에 따라 또 달라질 수 있습니다.</div></details>
+<details><summary>월세 세액공제는 얼마나 받나요?</summary><div class="a">무주택 세대주(요건을 갖춘 세대원 포함)로서 총급여 8,000만원 이하이면 월세액의 15%, 총급여 5,500만원 이하이면 17%를 세액공제받습니다. 공제 대상 월세액 한도는 2026년에 지급한 월세가 연 1,000만원, 2027년 1월 1일 이후 지급분부터 연 1,400만원입니다. 월세 875,000원(연 10,500,000원)이면 2026년 공제액은 17%에서 1,700,000원, 15%에서 1,500,000원입니다. 임대차계약서 주소와 주민등록 주소가 같아야 합니다(전입신고 필수).</div></details>
+<details><summary>전세보증금 반환보증은 어떤 조건에서 가입하나요?</summary><div class="a">HUG 기준으로 전세보증금이 수도권 7억원, 그 외 지역 5억원 이하이고, 보증금과 선순위채권의 합이 주택가격의 90% 이내여야 합니다. 전입신고와 확정일자를 갖추고 계약기간이 1년 이상이어야 하며, 잔금지급일과 전입신고일 중 늦은 날부터 계약기간의 1/2이 지나기 전에 신청해야 합니다. 보증료율은 연 0.097~0.211%이고, 보증대상 보증금이 3억원 이하이면 보증료를 보장성보험료 세액공제(12%)로 받을 수 있습니다.</div></details>
+<details><summary>전월세 신고는 누가 언제 하나요?</summary><div class="a">보증금 6,000만원 초과 또는 월세 30만원 초과인 주택 임대차 계약은 임대인과 임차인이 계약일부터 30일 이내에 주택 소재지 관할 주민센터나 부동산거래관리시스템(rtms.molit.go.kr)에 공동으로 신고합니다. 계약서를 첨부하면 한 사람만 신고해도 되고, 신고하면 확정일자가 자동으로 부여됩니다. 수도권·광역시·도(군 단위 제외)·세종시·제주특별자치도가 대상이고, 2025년 6월 1일 이후 계약부터 미신고 시 2~30만원, 거짓 신고 시 100만원 이하의 과태료가 부과됩니다.</div></details>
+</div>
+
+    <p class="disclaimer">이 글의 법령·금리·요율은 2026년 12월 25일 현재 시행 중인 주택임대차보호법·주택임대차보호법 시행령(대통령령 제36423호, 2026년 7월 1일 시행)·조세특례제한법 제95조의2(법률 제22152호, 2026년 12월 22일 공포)·소득세법 시행령, HUG 전세보증금반환보증 상품안내(2026년 12월 18일 공지), 주택도시기금 버팀목 전세자금대출 고시(2026년 10월 19일 기준)와 한국은행 기준금리(2026년 11월 26일 3.25%)를 기준으로 확인했습니다. 전환율 상한은 기준금리가 바뀌면 함께 바뀌므로 계약 전 한국은행 기준금리와 실제 계약 조건을 다시 확인하세요. 예금·대출 금리는 예시이고, 계산 결과와 글의 숫자는 참고용으로 법률·세무 자문이 아닙니다. 실제 계약·신고·대출은 임대인·중개사·보증기관·국토교통부 주택도시기금포털과 국세청 안내를 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+
+    <h2 class="sec">이 글에서 쓰는 계산기</h2>
+    <div class="related"><a href="https://silsoocalc.com/jeonse/">전월세 전환 계산기</a><a href="https://silsoocalc.com/deposit/">예금·적금 이자 계산기</a><a href="https://silsoocalc.com/loan/">대출 이자 계산기</a><a href="https://silsoocalc.com/brokerage-fee/">부동산 중개수수료(복비) 계산기</a><a href="https://silsoocalc.com/guides/">가이드 전체</a></div>
+
+    <h2 class="sec">함께 읽으면 좋은 가이드</h2>
+    <div class="related"><a href="https://silsoocalc.com/guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세 15.4%</a><a href="https://silsoocalc.com/guides/one-house-capital-gains-exemption-2026/">1세대 1주택 양도세 비과세 조건</a><a href="https://silsoocalc.com/guides/apartment-acquisition-tax-2026/">아파트 취득세 계산과 생애최초 감면</a></div>
+
+    
+<p class="footer-note">원문: <a href="https://silsoocalc.com/guides/jeonse-conversion-rate-2026/" target="_blank" rel="noopener">전월세 전환율 5.25%, 월세 얼마? — 실속계산기</a> · <a href="https://silsoocalc.com/guides/" target="_blank" rel="noopener">가이드 전체 보기</a> · <a href="https://silsoocalc.com/" target="_blank" rel="noopener">계산기 모음</a></p>
+</div>
