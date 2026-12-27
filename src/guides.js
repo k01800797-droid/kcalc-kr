@@ -14,6 +14,7 @@ import { computeSalary } from './calcs/salary.js';
 import { computeBonus } from './calcs/bonus.js';
 import { computeOvertime } from './calcs/overtime.js';
 import { computePensionTax } from './calcs/pension-tax.js';
+import { computeBrokerageFee } from './calcs/brokerage-fee.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
@@ -52,6 +53,7 @@ import {
   CAR_TAX,
   PENSION_ACCOUNT_CREDIT,
   PENSION_CREDIT_META,
+  BROKERAGE_FEE,
 } from './data/rates.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
@@ -8177,6 +8179,420 @@ ${pensionPayoutTable()}
   },
 };
 
+/* ───────────────────────── 23편: 부동산 중개수수료(복비) ─────────────────────────
+ * 표와 예시 숫자는 전부 computeBrokerageFee 로 뽑는다. 계산기(/brokerage-fee/)와
+ * 같은 함수를 쓰므로 요율이 바뀌면 글과 계산기가 함께 움직인다.
+ */
+
+/** 5천만원은 '5천만원'으로 읽고, 나머지는 억·만원 단위(eokwon)로 적는다. */
+function bfWon(n) {
+  if (n === 50_000_000) return '5천만원';
+  return eokwon(n);
+}
+
+/** 상한요율표의 구간 이름 — '5천만원 이상~2억원 미만'. */
+function bfTierLabel(table, i) {
+  const t = table[i];
+  if (i === 0) return `${bfWon(t.upTo)} 미만`;
+  if (t.upTo === Infinity) return `${bfWon(table[i - 1].upTo)} 이상`;
+  return `${bfWon(table[i - 1].upTo)} 이상~${bfWon(t.upTo)} 미만`;
+}
+
+const bf = (opts) => computeBrokerageFee(opts);
+
+/** 주택 중개보수 상한요율표 (시행규칙 별표 1) — 계산기 데이터에서 그대로 만든다. */
+function bfRateTable() {
+  const groups = [
+    ['매매·교환', BROKERAGE_FEE.sale],
+    ['임대차', BROKERAGE_FEE.lease],
+  ];
+  const rows = [];
+  for (const [name, table] of groups) {
+    table.forEach((t, i) => {
+      rows.push(
+        `<tr><td>${i === 0 ? name : ''}</td><td>${bfTierLabel(table, i)}</td><td class="val">${(t.rate * 100).toFixed(1)}%</td><td class="val">${t.cap === null ? '—' : num(t.cap)}</td></tr>`,
+      );
+    });
+  }
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>거래</th><th>거래금액</th><th>상한요율</th><th>한도액</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 한쪽 의뢰인(매도인·매수인, 임대인·임차인 각각)으로부터 받을 수 있는 최대치이며 부가세는 별도입니다. 공인중개사법 시행규칙 제20조 제1항·별표 1(2021.10.19 신설, 2026.12.27 현재 요율 그대로). 거래금액이 경계와 같으면 '이상' 쪽 구간을 적용합니다.</p>`;
+}
+
+/** 매매·교환 — 거래금액별 한쪽 중개보수와 부가세 10% 포함 총액. */
+function bfSaleTable() {
+  const amounts = [
+    50_000_000, 100_000_000, 200_000_000, 300_000_000, 500_000_000, 600_000_000, 700_000_000,
+    800_000_000, 900_000_000, 1_000_000_000, 1_200_000_000, 1_500_000_000, 2_000_000_000,
+  ];
+  const rows = amounts
+    .map((price) => {
+      const r = bf({ dealType: 'sale', price, vatType: 'general' });
+      const hl = price === 600_000_000 ? ' class="hl"' : '';
+      return `<tr${hl}><td class="val">${bfWon(price)}</td><td class="val">${(r.capRate * 100).toFixed(1)}%</td><td class="val"><strong>${num(r.fee)}</strong></td><td class="val">${num(r.vat)}</td><td class="val">${num(r.total)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>매매가</th><th>상한요율</th><th>중개보수<br>(한쪽)</th><th>부가세<br>(10%)</th><th>총 지급액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 한쪽 의뢰인 기준, 중개사가 일반과세자(부가세 10%)일 때입니다. 매도인과 매수인이 각각 내므로 거래 한 건의 합계는 최대 두 배(6억원이면 480만원, 부가세 포함 528만원)입니다.</p>`;
+}
+
+/** 임대차(전세) — 보증금별 한쪽 중개보수와 부가세 포함 총액. */
+function bfLeaseTable() {
+  const amounts = [
+    100_000_000, 200_000_000, 300_000_000, 400_000_000, 500_000_000, 600_000_000, 800_000_000,
+    1_000_000_000, 1_200_000_000, 1_500_000_000,
+  ];
+  const rows = amounts
+    .map((price) => {
+      const r = bf({ dealType: 'jeonse', price, vatType: 'general' });
+      const hl = price === 300_000_000 ? ' class="hl"' : '';
+      return `<tr${hl}><td class="val">${bfWon(price)}</td><td class="val">${(r.capRate * 100).toFixed(1)}%</td><td class="val"><strong>${num(r.fee)}</strong></td><td class="val">${num(r.vat)}</td><td class="val">${num(r.total)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>전세보증금</th><th>상한요율</th><th>중개보수<br>(한쪽)</th><th>부가세<br>(10%)</th><th>총 지급액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 한쪽 의뢰인 기준·일반과세자 부가세 10% 포함. 전세는 임대인과 임차인이 각각 자기 의뢰분을 냅니다.</p>`;
+}
+
+/** 월세 — 보증금 + 월세 환산 거래금액과 중개보수. */
+function bfMonthlyTable() {
+  const cases = [
+    [100_000_000, 500_000],
+    [100_000_000, 1_000_000],
+    [200_000_000, 500_000],
+    [300_000_000, 500_000],
+    [50_000_000, 500_000],
+    [0, 1_000_000],
+    [0, 500_000],
+    [0, 400_000],
+    [10_000_000, 300_000],
+    [3_000_000, 300_000],
+    [0, 250_000],
+  ];
+  const rows = cases
+    .map(([deposit, monthlyRent]) => {
+      const r = bf({ dealType: 'monthly', deposit, monthlyRent, vatType: 'general' });
+      const hl = deposit === 100_000_000 && monthlyRent === 500_000 ? ' class="hl"' : '';
+      const r70 = deposit + monthlyRent * 100 < 50_000_000;
+      return `<tr${hl}><td class="val">${deposit === 0 ? '없음' : eokwon(deposit)}</td><td class="val">${num(monthlyRent)}</td><td class="val">${eokwon(r.amount)}${r70 ? '<br><small>(×70)</small>' : ''}</td><td class="val">${(r.capRate * 100).toFixed(1)}%</td><td class="val"><strong>${num(r.fee)}</strong></td><td class="val">${num(r.total)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>보증금</th><th>월세</th><th>거래금액</th><th>상한요율</th><th>중개보수</th><th>부가세 포함</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 거래금액 = 보증금 + 월세 × 100, 그 합이 5천만원 미만이면 보증금 + 월세 × 70(시행규칙 제20조 제5항). 보증금·월세·중개보수는 원, 마지막 열은 일반과세자 부가세 10% 포함 총액입니다.</p>`;
+}
+
+/** 부가세 과세유형별 총 지급액 — 같은 중개보수라도 과세유형에 따라 달라진다. */
+function bfVatTable() {
+  const cases = [
+    ['매매 6억원', { dealType: 'sale', price: 600_000_000 }],
+    ['전세 3억원', { dealType: 'jeonse', price: 300_000_000 }],
+  ];
+  const rows = cases
+    .map(([label, base]) => {
+      const g = bf({ ...base, vatType: 'general' });
+      const s = bf({ ...base, vatType: 'simplified' });
+      const n = bf({ ...base, vatType: 'none' });
+      return `<tr><td>${label}</td><td class="val">${num(g.fee)}</td><td class="val"><strong>${num(g.total)}</strong></td><td class="val">${num(s.total)}</td><td class="val">${num(n.total)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>거래</th><th>중개보수</th><th>일반과세<br>(+10%)</th><th>간이과세<br>(+4%)</th><th>부가세 없음</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 중개보수에 부가세를 더한 총 지급액입니다. 간이과세 4%는 부동산 관련 서비스업 부가가치율 40%에 부가세율 10%를 곱한 근사치(공급대가 기준)이고, 사무소와의 약정에 따라 달라집니다.</p>`;
+}
+
+/** 9억·12억·15억 경계 — 100만원 차이로 상한이 계단처럼 뛴다. */
+function bfBoundaryTable() {
+  const cases = [
+    ['매매 9억원', 'sale', 899_000_000, 900_000_000],
+    ['매매 12억원', 'sale', 1_199_000_000, 1_200_000_000],
+    ['매매 15억원', 'sale', 1_499_000_000, 1_500_000_000],
+    ['임대차 6억원', 'jeonse', 599_000_000, 600_000_000],
+    ['임대차 12억원', 'jeonse', 1_199_000_000, 1_200_000_000],
+    ['임대차 15억원', 'jeonse', 1_499_000_000, 1_500_000_000],
+  ];
+  const rows = cases
+    .map(([label, dealType, before, at]) => {
+      const b = bf({ dealType, price: before, vatType: 'none' });
+      const a = bf({ dealType, price: at, vatType: 'none' });
+      return `<tr><td>${label}</td><td class="val">${eokwon(before)}<br>${num(b.fee)}</td><td class="val">${eokwon(at)}<br><strong>${num(a.fee)}</strong></td><td class="val">+${num(a.fee - b.fee)}<br>(${((a.fee / b.fee - 1) * 100).toFixed(1)}%)</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>경계</th><th>직전 금액<br>상한 중개보수</th><th>경계 이상<br>상한 중개보수</th><th>차이</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 한쪽 의뢰인 기준·부가세 별도. 거래금액 전체에 새 구간의 요율이 곱해지기 때문에 경계를 넘으면 상한이 한꺼번에 올라갑니다. 실제 지급액은 협의로 정하므로 상한이 올랐다고 자동으로 오르는 것은 아닙니다.</p>`;
+}
+
+/** 협의 요율 — 상한보다 낮게 정하면 얼마나 줄어드는가. */
+function bfNegotiateTable() {
+  const cases = [
+    [600_000_000, 0.4],
+    [600_000_000, 0.35],
+    [600_000_000, 0.3],
+    [600_000_000, 0.2],
+    [900_000_000, 0.4],
+  ];
+  const rows = cases
+    .map(([price, rate]) => {
+      const r = bf({ dealType: 'sale', price, feeRatePct: rate, vatType: 'general' });
+      const hl = price === 600_000_000 && rate === 0.3 ? ' class="hl"' : '';
+      return `<tr${hl}><td class="val">${bfWon(price)}</td><td class="val">${rate.toFixed(2)}%</td><td class="val"><strong>${num(r.fee)}</strong></td><td class="val">${r.savedByNegotiation > 0 ? num(r.savedByNegotiation) : '—'}</td><td class="val">${num(r.total)}</td></tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>매매가</th><th>협의 요율</th><th>중개보수</th><th>상한 대비<br>절감</th><th>부가세 포함<br>총액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 일반과세자 부가세 10% 포함 기준. 상한요율을 넘는 요율을 적어도 상한까지만 계산됩니다. 6억원의 상한은 0.4%(240만원), 9억원의 상한은 0.5%(450만원)입니다.</p>`;
+}
+
+const brokerageGuide = {
+  slug: 'brokerage-fee-2026',
+  category: '부동산',
+  h1: '부동산 중개수수료 계산, 복비 상한요율',
+  title:
+    '부동산 중개수수료 계산 2026 — 매매·전세·월세 복비 상한요율·한도액·부가세·9억 경계 총정리',
+  description:
+    '2026년 12월 현재 주택 중개보수 상한요율(공인중개사법 시행규칙 별표 1)로 매매 6억원은 한쪽 240만원(부가세 포함 264만원), 전세 3억원은 90만원(99만원)입니다. 매매·임대차 상한요율표, 거래금액별·월세 보증금별 계산 표, 월세 거래금액 환산(보증금 + 월세×100, 5천만원 미만은 ×70), 부가세 10%·간이과세 4%, 9억·12억·15억 경계에서 뛰는 금액, 협의로 깎는 법, 오피스텔·상가 요율과 2026년 8월 28일 달라진 확인·설명서까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '매매 6억원 복비는 한쪽 240만원, 전세 3억원은 90만원입니다. 상한요율과 월세 환산, 부가세까지 계산했습니다.',
+  disclaimer:
+    '이 글의 법령·요율은 2026년 12월 27일 현재 시행 중인 공인중개사법(법률 제21409호, 2026년 2월 27일 개정, 8월 28일 시행)·공인중개사법 시행령(대통령령 제36590호, 2026년 8월 18일 개정)·공인중개사법 시행규칙(국토교통부령 제1611호, 2026년 8월 11일 개정)·부가가치세법·소득세법 시행령 별표 3의3과 국가법령정보센터·법제처 법령해석(15-0523), 대법원 2024년 3월 12일 선고 2023다290485 판결, 국토교통부 보도자료를 기준으로 확인했습니다. 주택 중개보수 상한요율은 2021년 10월 19일 신설된 시행규칙 별표 1에서 바뀌지 않았고, 시·도 조례에 따라 세부가 달라질 수 있습니다. 계산 결과와 글의 숫자는 참고용으로 법률·세무 자문이 아니며, 실제 계약·신고는 중개사무소·관할 지자체와 국토교통부 안내를 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '부동산 중개수수료',
+    '복비 계산',
+    '중개보수 상한요율',
+    '전세 복비',
+    '월세 중개수수료',
+    '중개수수료 부가세',
+    '아파트 중개수수료',
+    '중개보수 한도액',
+  ],
+  relatedGuides: [
+    'jeonse-conversion-rate-2026',
+    'apartment-acquisition-tax-2026',
+    'one-house-capital-gains-exemption-2026',
+  ],
+  related: ['brokerage-fee', 'jeonse', 'acquisition-tax', 'transfer-tax'],
+  faq: [
+    {
+      q: '6억원 아파트를 매매하면 복비가 얼마인가요?',
+      a: `거래금액 6억원은 매매 상한요율 0.4% 구간(2억원 이상~9억원 미만)이라 한쪽 의뢰인의 상한은 6억원 × 0.4% = <strong>${num(2_400_000)}원</strong>입니다. 중개사가 일반과세자면 부가세 10% ${num(240_000)}원이 붙어 총 <strong>${num(2_640_000)}원</strong>입니다. 매도인과 매수인이 각각 내므로 거래 한 건의 합계는 부가세 별도 480만원, 부가세 포함 528만원이 상한입니다.`,
+    },
+    {
+      q: '전세 3억원이면 복비가 얼마인가요?',
+      a: `임대차 3억원은 1억원 이상~6억원 미만 구간으로 상한요율이 0.3%입니다. 3억원 × 0.3% = <strong>${num(900_000)}원</strong>이고, 일반과세자 부가세 10% ${num(90_000)}원을 더하면 <strong>${num(990_000)}원</strong>입니다. 임대인과 임차인이 각각 자기 의뢰분을 부담합니다.`,
+    },
+    {
+      q: '월세 보증금 1억원, 월세 50만원이면 중개수수료는 얼마인가요?',
+      a: `법이 정한 거래금액은 보증금 ${num(100_000_000)}원 + 월세 ${num(500_000)}원 × 100 = ${num(150_000_000)}원입니다. 1억원 이상~6억원 미만이라 0.3%를 곱해 <strong>${num(450_000)}원</strong>, 부가세 10% ${num(45_000)}원을 더하면 <strong>${num(495_000)}원</strong>입니다. 두 값을 합친 금액이 5천만원 미만이면 월세에 100 대신 70을 곱합니다.`,
+    },
+    {
+      q: '중개보수는 상한요율 그대로 내야 하나요? 깎을 수 있나요?',
+      a: '상한요율은 받을 수 있는 최대치이고, 실제 보수는 그 안에서 의뢰인과 중개사가 협의해 정합니다(시행규칙 제20조 제1항). 6억원 매매에서 0.3%로 합의하면 180만원으로 60만원 줄어듭니다. 상한을 이유로 협의 없이 일방적으로 요율을 적용하는 것은 규정과 어긋나고, 상한을 넘겨 받으면 처벌 대상입니다.',
+    },
+    {
+      q: '중개수수료에 부가세 10%가 무조건 붙나요?',
+      a: `아닙니다. 중개사가 일반과세자면 중개보수의 10%, 간이과세자면 부가가치율 40%를 적용한 약 4%, 부가세를 받지 않기로 한 경우 0%입니다. 6억원 매매 기준 총액은 일반과세 ${num(2_640_000)}원, 간이과세 ${num(2_496_000)}원, 부가세 없음 ${num(2_400_000)}원입니다. 간이과세자와 "부가세 별도"로만 약정하고 계산 방법을 정하지 않았다면 부가가치세법령에 따라 계산한 금액(약 4%)만 청구할 수 있다는 대법원 판결(2024. 3. 12. 선고 2023다290485)이 있습니다.`,
+    },
+    {
+      q: '매도인과 매수인이 둘 다 중개보수를 내나요?',
+      a: '네. 공인중개사법 시행규칙은 중개의뢰인 쌍방으로부터 각각 받되 일방으로부터 받을 수 있는 한도를 별표 1로 정하고 있습니다. 그래서 같은 거래에서 양쪽에 각각 중개보수가 발생하고, 한쪽 기준 금액의 두 배까지 오갈 수 있습니다. 누가 얼마를 부담할지는 계약 전에 정해 두세요.',
+    },
+    {
+      q: '집값이 9억원을 넘으면 중개수수료가 갑자기 오르나요?',
+      a: `네, 상한이 계단처럼 뜁니다. 8억 9,900만원은 0.4%로 ${num(3_596_000)}원이지만, 9억원이 되는 순간 거래금액 전체에 0.5%가 적용돼 ${num(4_500_000)}원으로 ${num(904_000)}원(25.1%) 오릅니다. 12억원(${num(5_995_000)} → ${num(7_200_000)}원)과 15억원(${num(8_994_000)} → ${num(10_500_000)}원), 임대차 6억원(${num(1_797_000)} → ${num(2_400_000)}원)도 같습니다. 다만 이는 상한일 뿐이고 협의로 낮출 수 있습니다.`,
+    },
+    {
+      q: '오피스텔이나 상가 중개보수도 같은가요?',
+      a: `다릅니다. 전용면적 85㎡ 이하이고 전용입식 부엌·전용수세식 화장실·목욕시설을 갖춘 주거용 오피스텔은 별표 2의 상한요율(매매·교환 0.5%, 임대차 0.4%) 안에서 협의해 정합니다. 2026년 8월 28일부터 시행규칙에 '협의하여 결정한다'는 문구가 명확해졌습니다. 그 밖의 오피스텔·상가·토지는 거래금액의 0.9% 이내에서 협의합니다.`,
+    },
+    {
+      q: '2027년에 중개보수 요율이 바뀌나요?',
+      a: '2026년 12월 27일 현재 요율 변경이나 정률제 도입은 확정된 바 없습니다. 2026년 8월 28일 개정은 공동관리비 확인·설명과 주거용 오피스텔 협의 문구를 손본 것이지 숫자를 바꾸지 않았습니다. 한국공인중개사협회가 2026년 9월 정률제 추진을 언급했지만 법령 개정으로 이어지지 않았고, 국토교통부는 임장비 같은 별도 명목의 보수는 받을 수 없다고 밝혔습니다.',
+    },
+  ],
+  body: () => {
+    const walk = bf({ dealType: 'sale', price: 600_000_000, vatType: 'general' });
+    const jeon = bf({ dealType: 'jeonse', price: 300_000_000, vatType: 'general' });
+    const month = bf({ dealType: 'monthly', deposit: 100_000_000, monthlyRent: 500_000, vatType: 'general' });
+    const small = bf({ dealType: 'monthly', deposit: 10_000_000, monthlyRent: 300_000, vatType: 'general' });
+    const smallHundred = bf({ dealType: 'monthly', deposit: 10_000_000, monthlyRent: 399_000, vatType: 'general' });
+    const smallAt = bf({ dealType: 'monthly', deposit: 10_000_000, monthlyRent: 400_000, vatType: 'general' });
+    const edgeSaleLow = bf({ dealType: 'sale', price: 899_000_000, vatType: 'none' });
+    const edgeSale = bf({ dealType: 'sale', price: 900_000_000, vatType: 'none' });
+    const edgeJeonLow = bf({ dealType: 'jeonse', price: 599_000_000, vatType: 'none' });
+    const edgeJeon = bf({ dealType: 'jeonse', price: 600_000_000, vatType: 'none' });
+    const neg = bf({ dealType: 'sale', price: 600_000_000, feeRatePct: 0.3, vatType: 'general' });
+    const negEdge = bf({ dealType: 'sale', price: 900_000_000, feeRatePct: 0.4, vatType: 'general' });
+    const simplified = bf({ dealType: 'sale', price: 600_000_000, vatType: 'simplified' });
+    return `
+<p class="lead">2026년 12월 27일 현재 주택 중개보수 상한요율은 2021년 10월 19일 신설된 공인중개사법 시행규칙 별표 1 그대로입니다. 2026년 8월 28일 시행된 개정은 중개대상물 확인·설명서와 주거용 오피스텔의 '협의' 문구를 손본 것이지 요율 숫자를 바꾸지 않았습니다. <a href="${UP}brokerage-fee/">부동산 중개수수료 계산기</a>와 같은 코드로 계산하면 매매 6억원의 한쪽 상한은 <strong>${won(walk.fee)}</strong>, 전세 3억원은 <strong>${won(jeon.fee)}</strong>입니다(부가세 별도). 월세는 보증금 + 월세 × 100으로 거래금액을 환산하고, 그 합이 5천만원 미만이면 70을 곱합니다. 상한요율표부터 월세 환산, 부가세 10%·4%, 9억·12억·15억 경계에서 뛰는 금액, 협의로 깎는 법까지 순서대로 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#rate">2026년 주택 중개보수 상한요율표</a></li>
+    <li><a href="#sale">매매 복비 계산 — 6억원 240만원</a></li>
+    <li><a href="#lease">전세·임대차 복비 — 3억원 90만원</a></li>
+    <li><a href="#monthly">월세 중개수수료 — 월세 × 100, 5천만원 미만은 × 70</a></li>
+    <li><a href="#vat">부가세 10%·간이과세 4%·쌍방 부담</a></li>
+    <li><a href="#boundary">9억·12억·15억 경계에서 상한이 뜁니다</a></li>
+    <li><a href="#negotiate">협의로 깎는 법 — 상한은 최고가</a></li>
+    <li><a href="#other">오피스텔·상가 요율과 2026년 8월 28일 달라진 점</a></li>
+    <li><a href="#penalty">상한을 넘겨 받으면 — 제재와 현금영수증</a></li>
+    <li><a href="#checklist">계약 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="rate">1. 2026년 주택 중개보수 상한요율표</h2>
+<p>부동산 중개보수(복비)는 아무리 비싸게 받아도 되는 돈이 아니라, 공인중개사법이 정한 <strong>상한</strong>이 있습니다. 공인중개사법 제32조 제4항은 주택 중개보수의 한도를 국토교통부령 범위 안에서 시·도 조례로 정하도록 하고, 공인중개사법 시행규칙 제20조 제1항과 별표 1이 매매·교환과 임대차의 상한요율과 한도액을 정합니다. 이 표는 2021년 10월 19일(국토교통부령 제902호) 신설된 이후 5년 넘게 그대로이고, 2026년 8월 28일 시행된 개정(국토교통부령 제1611호)도 요율은 건드리지 않았습니다.</p>
+${bfRateTable()}
+<p>표의 요율은 <strong>한쪽 의뢰인으로부터 받을 수 있는 최대치</strong>입니다. 시행규칙은 "중개의뢰인 쌍방으로부터 각각 받되, 그 일방으로부터 받을 수 있는 한도"라고 정합니다. 매매에서는 매도인과 매수인이, 임대차에서는 임대인과 임차인이 각각 자기 의뢰분을 냅니다. 그래서 거래 한 건에 오가는 중개보수 총액은 한쪽 기준의 두 배까지 될 수 있습니다.</p>
+<p>한도액이 붙은 구간은 네 곳입니다. 매매 5천만원 미만(0.6%, 최대 25만원), 5천만원 이상~2억원 미만(0.5%, 최대 80만원), 임대차 5천만원 미만(0.5%, 최대 20만원), 5천만원 이상~1억원 미만(0.4%, 최대 30만원)입니다. 이 구간들은 한도액 덕분에 경계에서 금액이 튀지 않고, 2억원을 넘거나 1억원을 넘으면 한도액 없이 요율만 적용됩니다. 시·도 조례는 대부분 시행규칙과 같은 표를 쓰지만, 중개사무소가 있는 시·도의 조례를 따르므로(시행규칙 제20조 제3항) 지방에서 계약한다면 해당 시·도 요율표를 한 번 확인하세요.</p>
+
+<h2 id="sale">2. 매매 복비 계산 — 6억원 240만원</h2>
+<p>계산기 기본값 그대로 6억원에 아파트를 사고 판다고 해보겠습니다. 6억원은 매매 2억원 이상~9억원 미만 구간이라 상한요율 0.4%를 거래금액 전체에 곱합니다. 6억원 × 0.4% = <strong>${won(walk.fee)}</strong>가 한쪽 의뢰인의 상한이고, 중개사가 일반과세자라면 여기에 부가세 10% ${won(walk.vat)}이 별도로 붙어 <strong>${won(walk.total)}</strong>입니다. 매도인과 매수인이 각각 이 금액을 내면 거래 한 건에 부가세 별도 480만원, 부가세 포함 528만원입니다.</p>
+${bfSaleTable()}
+<p>같은 계산을 거래금액만 바꿔 반복하면 위 표처럼 됩니다. 3억원은 0.4%로 ${won(bf({ dealType: 'sale', price: 300_000_000, vatType: 'none' }).fee)}, 5억원은 ${won(bf({ dealType: 'sale', price: 500_000_000, vatType: 'none' }).fee)}, 8억원은 ${won(bf({ dealType: 'sale', price: 800_000_000, vatType: 'none' }).fee)}입니다. 눈에 띄는 것은 9억원입니다. 8억 9,900만원까지는 0.4%지만 9억원부터는 0.5%가 되어 한쪽 상한이 ${won(edgeSaleLow.fee)}에서 ${won(edgeSale.fee)}으로 ${won(edgeSale.fee - edgeSaleLow.fee)} 뜁니다. 12억원부터 0.6%, 15억원부터 0.7%로 또 오릅니다.</p>
+
+<h2 id="lease">3. 전세·임대차 복비 — 3억원 90만원</h2>
+<p>전세는 임대차 별표를 씁니다. 3억원 전세는 1억원 이상~6억원 미만 구간이라 상한요율 0.3%, 3억원 × 0.3% = <strong>${won(jeon.fee)}</strong>입니다. 부가세 10% ${won(jeon.vat)}을 더하면 <strong>${won(jeon.total)}</strong>입니다. 1억원 전세는 같은 0.3%로 ${won(bf({ dealType: 'jeonse', price: 100_000_000, vatType: 'none' }).fee)}, 5억원은 ${won(bf({ dealType: 'jeonse', price: 500_000_000, vatType: 'none' }).fee)}입니다.</p>
+${bfLeaseTable()}
+<p>전세는 6억원을 넘으면 요율이 0.4%로 올라가 한쪽 상한이 ${won(edgeJeonLow.fee)}에서 ${won(edgeJeon.fee)}으로 ${won(edgeJeon.fee - edgeJeonLow.fee)} 뜁니다. 12억원 이상은 0.5%, 15억원 이상은 0.6%입니다. 임대차도 임대인과 임차인이 각각 부담하는 것이 법의 원칙이지만, 거래 관행상 임차인이 전부 부담하기로 합의하는 경우가 많습니다. 계약 전에 누가 얼마를 낼지 정해 두는 것이 분쟁을 줄입니다.</p>
+
+<h2 id="monthly">4. 월세 중개수수료 — 월세 × 100, 5천만원 미만은 × 70</h2>
+<p>월세는 거래금액이 계약서에 없어서 법이 직접 환산 기준을 정합니다. 시행규칙 제20조 제5항에 따라 <strong>보증금 + 월세 × 100</strong>이 거래금액이고, 이렇게 합친 금액이 <strong>5천만원 미만</strong>이면 다시 <strong>보증금 + 월세 × 70</strong>으로 계산합니다. 그 거래금액을 임대차 상한요율표에 넣으면 됩니다.</p>
+<p>보증금 1억원, 월세 50만원이면 1억원 + 50만원 × 100 = 1억 5,000만원이라 1억원 이상~6억원 미만 구간 0.3%를 적용해 중개보수 <strong>${won(month.fee)}</strong>, 부가세 10% ${won(month.vat)}을 더하면 <strong>${won(month.total)}</strong>입니다. 반대로 보증금 1,000만원, 월세 30만원은 × 100을 적용한 합산액이 4,000만원으로 5천만원 미만이라 × 70으로 다시 계산합니다. 거래금액이 1,000만원 + 30만원 × 70 = 3,100만원이라 5천만원 미만 구간 0.5%로 중개보수 <strong>${won(small.fee)}</strong>(부가세 포함 ${won(small.total)})입니다.</p>
+${bfMonthlyTable()}
+<p>5천만원 경계도 조심해야 합니다. 보증금 1,000만원에 월세 39만 9,000원이면 × 100 합산액이 4,990만원으로 5천만원 미만이라 × 70을 써서 거래금액이 ${eokwon(smallHundred.amount)}(${won(smallHundred.fee)})이지만, 월세가 40만원이 되는 순간 × 100 합산액이 정확히 5,000만원이라 × 70을 쓰지 못하고 거래금액 5,000만원(${won(smallAt.fee)})이 됩니다. 월세 1,000원 차이로 중개보수가 ${won(smallAt.fee - smallHundred.fee)} 달라집니다. 계약서에 월세를 1원이라도 낮춰 적을 수 있는지 확인해 볼 만한 이유입니다.</p>
+
+<h2 id="vat">5. 부가세 10%·간이과세 4%·쌍방 부담</h2>
+<p>중개보수는 공급가액이라 중개사가 일반과세자면 <strong>부가세 10%가 별도</strong>로 붙습니다. 시행규칙의 상한은 부가세를 뺀 중개보수에 대한 한도이고(법제처 법령해석 06-0211 등), 부가세는 과세유형에 따라 달라집니다. 일반과세자는 중개보수의 10%, 간이과세자는 공급대가에 업종별 부가가치율 40%와 부가세율 10%를 곱한 약 4% 수준, 부가세를 받지 않기로 한 사무소는 0%입니다.</p>
+${bfVatTable()}
+<p>간이과세 사무소와 "부가세 별도"로만 약정하고 금액 계산 방법을 정하지 않았다면, 대법원은 부가가치세법령에 따라 계산한 금액, 즉 약 4% 상당액만 청구할 수 있다고 판단했습니다(대법원 2024년 3월 12일 선고 2023다290485). 일반과세자처럼 10%를 그대로 요구할 근거가 없다는 뜻입니다. 법제처는 간이과세자인 중개사도 의뢰인과의 약정이 있으면 부가세 상당액을 따로 받을 수 있고, 한도를 넘었는지는 부가세를 뺀 중개보수로 판단한다고 해석했습니다(법제처 15-0523, 2016년 1월 18일). 결국 계약서에 '부가세 별도'인지 '부가세 포함'인지, 별도라면 얼마인지 적어 두는 것이 가장 안전합니다.</p>
+<p>6억원 매매에서 일반과세 사무소는 ${won(walk.total)}, 간이과세 사무소는 ${won(simplified.total)}, 부가세 없음은 ${won(walk.fee)}입니다. 부가세를 포함한 총액 기준으로 상한을 넘지 않았는지 확인한다는 실무도 있으니, 부가세 포함 여부를 먼저 물어보세요.</p>
+
+<h2 id="boundary">6. 9억·12억·15억 경계에서 상한이 뜁니다</h2>
+<p>상한요율표는 경계를 넘은 부분에만 새 요율을 매기는 누진 방식이 아닙니다. 거래금액 <strong>전체</strong>에 그 구간의 요율을 곱하기 때문에, 8억 9,900만원과 9억원처럼 100만원 차이에서도 상한이 크게 뜁니다. 아래는 부가세 별도, 한쪽 의뢰인 기준입니다.</p>
+${bfBoundaryTable()}
+<p>가장 많이 걸리는 곳이 매매 9억원입니다. 8억 9,900만원은 ${won(edgeSaleLow.fee)}, 9억원은 ${won(edgeSale.fee)}으로 ${won(edgeSale.fee - edgeSaleLow.fee)} 차이입니다. 집값이 100만원 올랐을 뿐인데 한쪽 상한은 25.1% 뛰는 셈입니다. 이 계단은 2021년 개편 전(8억 9,000만원 445만원 → 9억원 810만원으로 82% 상승)보다는 낮아졌지만 없어지지는 않았습니다. 다만 상한이 뛰는 것이지 실제로 내는 돈이 자동으로 오르는 것은 아니므로, 경계에 걸친 거래라면 협의로 요율을 낮춰 보세요.</p>
+
+<h2 id="negotiate">7. 협의로 깎는 법 — 상한은 최고가</h2>
+<p>시행규칙 제20조 제1항은 중개보수를 "중개의뢰인과 개업공인중개사가 서로 협의하여 결정한다"고 정합니다. 상한요율은 말 그대로 최대치이고, 그보다 낮게 정하는 것은 전혀 문제가 되지 않습니다. 오히려 상한을 근거로 협의 없이 일방적으로 요율을 적용하는 것이 규정과 어긋납니다. 6억원 매매에서 0.3%로 합의하면 중개보수가 ${won(neg.fee)}으로 줄어 상한(${won(walk.fee)})보다 ${won(neg.savedByNegotiation)} 절감됩니다.</p>
+${bfNegotiateTable()}
+<p>9억 경계 사례도 같습니다. 9억원의 상한은 0.5%로 ${won(edgeSale.fee)}이지만, 0.4%로 협의하면 ${won(negEdge.fee)}이 되어 ${won(negEdge.savedByNegotiation)}이 줄어듭니다. 8억 9,900만원일 때의 상한(${won(edgeSaleLow.fee)})과 같은 수준입니다. 협의한 보수와 부가세, 지급 시기는 중개계약서나 문자로 남겨 두면 나중에 다툼이 줄어듭니다.</p>
+<p>지급 시기는 개업공인중개사와 의뢰인의 약정에 따르되, 약정이 없으면 거래대금 지급이 완료된 날(잔금일)입니다(공인중개사법 시행령 제27조의2). 계약금 때 절반, 잔금 때 절반처럼 나눠 내기로 정할 수도 있습니다. 권리관계 확인이나 계약금 반환채무이행 보장에 드는 <strong>실비</strong>는 중개보수와 별도로 영수증을 첨부해 매도인·임대인에게 청구할 수 있습니다(시행규칙 제20조 제2항). 등기비·세금·이사비는 중개보수가 아닙니다.</p>
+
+<h2 id="other">8. 오피스텔·상가 요율과 2026년 8월 28일 달라진 점</h2>
+<p>주택이 아닌 중개대상물은 상한 구조가 다릅니다. 전용면적 85㎡ 이하이면서 상·하수도 시설을 갖춘 전용입식 부엌, 전용수세식 화장실과 목욕시설을 갖춘 <strong>주거용 오피스텔</strong>은 시행규칙 별표 2의 상한요율(매매·교환 0.5%, 임대차 0.4%) 안에서 협의해 정합니다. 2026년 8월 28일 시행된 개정으로 시행규칙 제20조 제4항 제1호에 "중개의뢰인과 개업공인중개사가 서로 협의하여 결정한다"는 문구가 들어가, 그 전에는 명시되지 않았던 협의 원칙이 분명해졌습니다. 그 밖의 오피스텔·상가·토지는 거래금액의 <strong>0.9% 이내</strong>에서 협의합니다(같은 조 제2호). 건축물 가운데 주택 면적이 절반 이상이면 주택 요율, 절반 미만이면 주택 외 요율을 적용합니다(제6항).</p>
+<p>같은 날 중개대상물 확인·설명서도 바뀌었습니다. 중개사가 기존의 관리비 총액에 더해 <strong>공동관리비 금액</strong>을 확인하고 설명해야 하고(시행령 개정, 대통령령 제36590호), 서식에 신탁등기 여부와 공동담보 여부 확인란, 공동관리비 기재칸이 추가됐습니다. 원룸·오피스텔 임차인이라면 계약 전에 새 확인·설명서에 공동관리비가 적혀 있는지 확인하세요. 요율표 자체는 바뀌지 않았습니다.</p>
+<p>참고로 한국공인중개사협회가 2026년 9월 중개보수 정률제 도입 필요성을 언급했지만 법령 개정으로 이어지지 않았고, 국토교통부는 임장비 같은 별도 명목의 보수는 공인중개사법 제33조 제1항 제3호에 따라 받을 수 없다고 밝혔습니다.</p>
+
+<h2 id="penalty">9. 상한을 넘겨 받으면 — 제재와 현금영수증</h2>
+<p>상한을 넘는 중개보수를 받는 것은 공인중개사법 제33조 제1항 제3호가 금지하는 행위입니다. 이를 어기면 같은 법 제49조 제1항 제10호에 따라 <strong>1년 이하의 징역 또는 1천만원 이하의 벌금</strong>에 처하고, 제39조에 따른 업무정지 6개월 처분도 받습니다. 상한을 넘는 요구를 받았다면 시행규칙 별표 1과 계산기 결과를 근거로 이의를 제기하고, 초과분 반환을 요구할 수 있습니다.</p>
+<p>중개보수를 현금으로 냈다면 현금영수증을 챙기세요. 부동산 중개 및 대리업은 현금영수증 의무발행업종이라 건당 10만원 이상 현금 거래에서는 요청하지 않아도 중개사가 발행해야 합니다(소득세법 시행령 별표 3의3). 미발급하면 미발급 금액의 20% 가산세가 붙습니다. 일반과세자는 세금계산서도 발급하므로 사업자라면 받아 두면 매입세액 공제에 쓸 수 있습니다.</p>
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>이 사이트의 부동산 중개수수료 계산기는 주택(시행규칙 별표 1) 기준입니다. 시·도 조례 차이, 오피스텔·상가·토지 요율(별표 2, 주택 외 0.9%), 실비(권리관계 확인·반환채무 보장)는 반영하지 않습니다. 중개보수와 부가세는 원 미만을 버리고, 부가세는 고른 과세유형(일반 10%·간이 4%·없음 0%)을 중개보수에 곱합니다. 간이과세 4%는 부가가치율 40%를 가정한 근사치이고 실제 세액과는 차이가 있을 수 있습니다. 또 계산기 도움말(FAQ)에는 상한 초과 수수 시 '6개월 이하 징역 또는 500만원 이하 벌금'으로 적혀 있지만, 2026년 12월 현재 공인중개사법 제49조 제1항 제10호는 1년 이하의 징역 또는 1천만원 이하의 벌금입니다. 이 글의 법조문을 기준으로 보세요.</p>
+</div>
+
+<h2 id="checklist">10. 계약 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>거래금액과 상한요율부터 확인</strong>
+    <p>매매는 계약서상 매매가, 전세는 보증금, 월세는 보증금 + 월세 × 100(합이 5천만원 미만이면 × 70)이 거래금액입니다. 그 금액이 어느 구간인지 보고 상한요율을 곱합니다.</p>
+  </li>
+  <li>
+    <strong>부가세가 별도인지 포함인지, 과세유형이 무엇인지 묻기</strong>
+    <p>일반과세 10%, 간이과세 약 4%, 없음 0%입니다. 6억원 매매 기준 ${won(walk.total)}·${won(simplified.total)}·${won(walk.fee)}으로 갈립니다. '부가세 별도'만 적혀 있으면 계산 방법도 함께 정하세요.</p>
+  </li>
+  <li>
+    <strong>9억·12억·15억(임대차 6억·12억·15억) 경계인지 보기</strong>
+    <p>8억 9,900만원 ${won(edgeSaleLow.fee)} → 9억원 ${won(edgeSale.fee)}처럼 상한이 뜁니다. 경계에 걸쳐 있다면 협의로 요율을 낮춰 보세요.</p>
+  </li>
+  <li>
+    <strong>상한은 최고가 — 협의로 정하기</strong>
+    <p>6억원 매매를 0.3%로 합의하면 ${won(neg.fee)}으로 ${won(neg.savedByNegotiation)}이 줄어듭니다. 합의한 보수·부가세·지급 시기를 중개계약서에 적으세요.</p>
+  </li>
+  <li>
+    <strong>매도인·매수인(임대인·임차인) 각각 얼마인지 확인</strong>
+    <p>법의 원칙은 쌍방 각각 부담입니다. 한쪽이 전부 내기로 했다면 그 내용을 계약 전에 분명히 하세요.</p>
+  </li>
+  <li>
+    <strong>실비는 영수증과 함께, 등기비·세금은 별도</strong>
+    <p>권리관계 확인·반환채무 보장 실비는 영수증을 첨부해 청구합니다. 지급 시기는 약정이 없으면 잔금일입니다(시행령 제27조의2).</p>
+  </li>
+  <li>
+    <strong>현금영수증·세금계산서 챙기기</strong>
+    <p>부동산 중개업은 현금영수증 의무발행업종입니다. 10만원 이상 현금 거래라면 발급을 요청하세요. 사업자라면 세금계산서를 받아 두세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>부동산 중개수수료(복비) 계산하기</strong>
+    <p>거래 종류(매매·전세·월세)와 금액, 중개사 과세유형을 넣으면 상한요율·중개보수·부가세·총 지급액과 월세 거래금액 환산 과정을 한 줄씩 보여줍니다.</p>
+  </div>
+  <a class="btn" href="${UP}brokerage-fee/">부동산 중개수수료 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}brokerage-fee/">부동산 중개수수료 계산기</a>
+  <a href="${UP}jeonse/">전월세 전환율 계산기</a>
+  <a href="${UP}acquisition-tax/">아파트 취득세 계산기</a>
+  <a href="${UP}transfer-tax/">양도소득세 계산기</a>
+  <a href="${UP}guides/jeonse-conversion-rate-2026/">전월세 전환율 5.25%, 월세 얼마?</a>
+  <a href="${UP}guides/apartment-acquisition-tax-2026/">아파트 취득세 계산과 생애최초 감면</a>
+  <a href="${UP}guides/one-house-capital-gains-exemption-2026/">1세대 1주택 양도세 비과세 조건</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -8203,6 +8619,7 @@ export const GUIDES = [
   depositGuide,
   jeonseGuide,
   pensionGuide,
+  brokerageGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
