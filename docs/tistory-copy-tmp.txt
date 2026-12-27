@@ -1,0 +1,15 @@
+<div style="font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all">
+<p>이 글은 <a href="https://silsoocalc.com/guides/brokerage-fee-2026/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>의 핵심만 요약한 것입니다.</p>
+<p><img src="https://silsoocalc.com/og/brokerage-fee-2026.png" alt="부동산 중개수수료 계산, 복비 상한요율" style="max-width:100%;height:auto;border-radius:10px"></p>
+<p><strong>부동산 중개수수료(복비)는 공인중개사법 시행규칙 별표 1의 상한요율 안에서 중개사와 협의해 정합니다.</strong> 2026년 12월 27일 현재 요율표는 2021년 10월 19일 이후 그대로이고, 2026년 8월 28일 개정은 확인·설명서와 주거용 오피스텔 협의 문구만 바꿨습니다.</p>
+<ul>
+<li>매매 6억원: 상한요율 0.4% → 한쪽 240만원, 부가세 10% 포함 264만원 (매도인·매수인 각각)</li>
+<li>전세 3억원: 상한요율 0.3% → 한쪽 90만원, 부가세 포함 99만원</li>
+<li>월세: 거래금액 = 보증금 + 월세 × 100, 합이 5천만원 미만이면 × 70. 보증금 1억·월세 50만원 → 450,000원</li>
+<li>9억원 경계: 8억 9,900만원 3,596,000원 → 9억원 4,500,000원 (한쪽 상한, 부가세 별도)</li>
+<li>부가세: 일반과세 10%, 간이과세 약 4%, 없음 0% — 계약 전에 별도·포함 확인</li>
+</ul>
+<p>상한요율표, 거래금액별 표, 9억·12억·15억 경계, 협의 사례와 계약 전 체크리스트는 원문 가이드에 정리했습니다.</p>
+<p>내 집·내 전세의 복비는 <a href="https://silsoocalc.com/brokerage-fee/" target="_blank" rel="noopener">부동산 중개수수료 계산기</a>, 월세 전환은 <a href="https://silsoocalc.com/jeonse/" target="_blank" rel="noopener">전월세 전환율 계산기</a>에서 바로 계산할 수 있습니다.</p>
+<p>→ 원문 전체 보기: <a href="https://silsoocalc.com/guides/brokerage-fee-2026/" target="_blank" rel="noopener">부동산 중개수수료 계산, 복비 상한요율 — 실속계산기</a></p>
+</div>
