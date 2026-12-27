@@ -136,6 +136,51 @@ describe('연봉 실수령액 계산기 (연말정산 기준)', () => {
   });
 });
 
+describe('2027년 요율 선택 (국민연금 10%·장기요양 13.90%)', () => {
+  test('4대보험 2027년 — 보수월액 300만원이면 299,841원 (2026년 291,521원)', () => {
+    const r26 = fourIns.compute({ monthlyIncome: 3_000_000, rateYear: '2026' });
+    const r27 = fourIns.compute({ monthlyIncome: 3_000_000, rateYear: '2027' });
+    assert.equal(r26.total, 291_521);
+    assert.equal(r27.total, 299_841);
+    assert.equal(stepValue(r27, '국민연금'), 150_000); // 300만 × 5%
+    assert.equal(stepValue(r27, '건강보험'), 107_850); // 7.19% 동결
+    assert.equal(stepValue(r27, '장기요양보험'), 14_991); // 107,850 × 13.90%
+    assert.equal(stepValue(r27, '고용보험'), 27_000); // 0.9% 유지
+    assert.equal(r27.total - r26.total, 8_320);
+  });
+
+  test('2027년 국민연금 상한(659만원)에서 근로자 부담은 월 329,500원', () => {
+    const r = fourIns.compute({ monthlyIncome: 20_000_000, rateYear: '2027' });
+    assert.equal(stepValue(r, '국민연금'), 329_500); // 659만 × 5%
+  });
+
+  test('연봉 실수령액 2027년 — 5,000만원·식대 20만원·본인 1명이면 월 3,556,457원', () => {
+    const r26 = salary.compute({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1, rateYear: '2026' });
+    const r27 = salary.compute({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1, rateYear: '2027' });
+    assert.equal(r26.monthlyNet, 3_565_643);
+    assert.equal(r27.monthlyNet, 3_556_457);
+    assert.equal(r27.rateYear, 2027);
+    assert.equal(r27.insurance.pension, 198_333); // 보수월액 3,966,666 × 5%
+    assert.equal(r27.insurance.health, 142_601);
+    assert.equal(r27.insurance.longTermCare, 19_821); // 142,601 × 13.90%
+    assert.equal(r27.insurance.employment, 35_699);
+  });
+
+  test('2027년 요율에서도 연봉이 오르면 실수령액이 오른다 (단조성)', () => {
+    let prev = -1;
+    for (let annual = 20_000_000; annual <= 150_000_000; annual += 1_000_000) {
+      const net = salary.compute({ annualSalary: annual, nonTaxableMonthly: 200_000, dependents: 1, rateYear: '2027' }).monthlyNet;
+      assert.ok(net > prev, `2027년 연봉 ${annual}에서 역전: ${prev} -> ${net}`);
+      prev = net;
+    }
+  });
+
+  test('연도를 지정하지 않으면 2026년 요율로 계산한다 (기존 호출부 호환)', () => {
+    assert.equal(salary.compute({ annualSalary: 50_000_000 }).rateYear, 2026);
+    assert.equal(fourIns.compute({ monthlyIncome: 3_000_000 }).total, 291_521);
+  });
+});
+
 describe('퇴직금 계산기 (근로자퇴직급여 보장법 제8조)', () => {
   test('3개월 임금 900만원 / 92일, 재직 1095일(3년) -> 880만원대', () => {
     const r = severance.compute({

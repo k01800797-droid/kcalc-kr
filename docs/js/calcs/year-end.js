@@ -12,11 +12,11 @@ import {
   MONTHLY_RENT_CREDIT,
   PENSION_ACCOUNT_CREDIT,
   CHILD_TAX_CREDIT,
-} from '../data/rates.js?v=6c1a10e16f';
-import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=6c1a10e16f';
-import { childTaxCreditAmount } from './salary.js?v=6c1a10e16f';
-import { employeePremiums } from './four-insurance.js?v=6c1a10e16f';
-import { won, comma } from '../lib/money.js?v=6c1a10e16f';
+} from '../data/rates.js?v=fe918741d8';
+import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=fe918741d8';
+import { childTaxCreditAmount } from './salary.js?v=fe918741d8';
+import { employeePremiums } from './four-insurance.js?v=fe918741d8';
+import { won, comma } from '../lib/money.js?v=fe918741d8';
 
 /**
  * 신용카드등 사용금액 소득공제 (조특법 제126조의2).
@@ -138,8 +138,22 @@ export function computeYearEnd(v) {
       )
     : 0;
 
+  // 연금계좌 세액공제 — 연금저축 600만원 한도와 IRP·퇴직연금 합산 900만원 한도를 구분한다.
+  //   pensionSaving / irp 로 나눠 받으면 연금저축 납입액은 600만원에서 먼저 자르고,
+  //   그 금액과 IRP 납입액을 합쳐 900만원에서 다시 자른다.
+  //   예전 입력(pensionAccount, 합산액 하나)만 들어오면 호환을 위해 900만원 한도만 적용한다.
+  const hasSplit = v.pensionSaving !== undefined || v.irp !== undefined;
+  const pensionSavingPaid = Math.max(0, v.pensionSaving || 0);
+  const irpPaid = Math.max(0, v.irp || 0);
+  const pensionPaid = hasSplit ? pensionSavingPaid + irpPaid : Math.max(0, v.pensionAccount || 0);
+  const pensionEligible = hasSplit
+    ? Math.min(
+        Math.min(pensionSavingPaid, PENSION_ACCOUNT_CREDIT.pensionOnlyCap) + irpPaid,
+        PENSION_ACCOUNT_CREDIT.totalCap,
+      )
+    : Math.min(pensionPaid, PENSION_ACCOUNT_CREDIT.totalCap);
   const pensionCredit = won(
-    Math.min(v.pensionAccount || 0, PENSION_ACCOUNT_CREDIT.totalCap) *
+    pensionEligible *
       (grossSalary <= PENSION_ACCOUNT_CREDIT.highRateLimit
         ? PENSION_ACCOUNT_CREDIT.highRate
         : PENSION_ACCOUNT_CREDIT.lowRate),
@@ -175,6 +189,11 @@ export function computeYearEnd(v) {
     donationCredit,
     rentCredit,
     rentEligible,
+    pensionSavingPaid,
+    irpPaid,
+    pensionPaid,
+    pensionEligible,
+    pensionSplit: hasSplit,
     pensionCredit,
     standardCredit,
     totalCredits,
@@ -212,7 +231,8 @@ export default {
     { name: 'insurance', label: '보장성보험료', type: 'number', unit: '원', default: 0, min: 0, step: 100_000, hint: '한도 100만원, 공제율 12%' },
     { name: 'donation', label: '기부금', type: 'number', unit: '원', default: 0, min: 0, step: 100_000 },
     { name: 'monthlyRent', label: '연간 월세 지급액', type: 'number', unit: '원', default: 0, min: 0, step: 500_000, hint: '총급여 8,000만원 이하 무주택 세대주만.' },
-    { name: 'pensionAccount', label: '연금저축·IRP 납입액', type: 'number', unit: '원', default: 0, min: 0, step: 500_000, hint: '합산 한도 900만원.' },
+    { name: 'pensionSaving', label: '연금저축 납입액', type: 'number', unit: '원', default: 0, min: 0, step: 500_000, hint: '연금저축계좌에 넣은 금액. 연 600만원까지만 공제됩니다.' },
+    { name: 'irp', label: 'IRP·퇴직연금 납입액', type: 'number', unit: '원', default: 0, min: 0, step: 500_000, hint: '내가 직접 넣은 IRP·퇴직연금 납입액. 연금저축과 합쳐 연 900만원까지 공제됩니다.' },
   ],
 
   compute(v) {
@@ -274,8 +294,13 @@ export default {
           section: '② 세액 구하기',
           label: '− 연금계좌 세액공제',
           value: -r.pensionCredit,
-          formula: `min(납입액, 900만원) × ${v.grossSalary <= 55_000_000 ? '15%' : '12%'}`,
-          note: '흔히 보이는 16.5%·13.2%는 지방소득세까지 합친 체감치입니다. 소득세 계산에는 15%·12%를 씁니다.',
+          formula: r.pensionSplit
+            ? `연금저축 ${comma(r.pensionSavingPaid)}원(600만원 한도) + IRP ${comma(r.irpPaid)}원 → 공제 대상 ${comma(r.pensionEligible)}원 × ${v.grossSalary <= 55_000_000 ? '15%' : '12%'}`
+            : `min(납입액, 900만원) × ${v.grossSalary <= 55_000_000 ? '15%' : '12%'}`,
+          note:
+            r.pensionSplit && r.pensionEligible < r.pensionPaid
+              ? `연금저축 단독 한도(600만원)나 합산 한도(900만원)를 넘은 ${comma(r.pensionPaid - r.pensionEligible)}원은 공제되지 않습니다. 연금저축에 600만원을 넘겨 넣은 돈은 IRP로 옮겨도 그해 공제로 되살아나지 않습니다.`
+              : '흔히 보이는 16.5%·13.2%는 지방소득세까지 합친 체감치입니다. 소득세 계산에는 15%·12%를 씁니다.',
         },
         {
           section: '② 세액 구하기',
@@ -301,6 +326,7 @@ export default {
         '반영하지 않은 것: 주택자금공제(주택청약·전세자금대출·장기주택저당차입금 이자), 소기업·소상공인 공제부금, 투자조합출자, 우리사주, 신용카드 소비증가분 추가공제.',
         '<strong>소득공제 종합한도 2,500만원</strong>(신용카드·주택자금·청약저축 등 합산)은 반영하지 않았습니다. 공제액이 매우 큰 경우 실제 환급은 이보다 적을 수 있습니다.',
         '특별세액공제(의료비·교육비·보험료·기부금·월세)를 하나라도 쓰면 표준세액공제 13만원은 받지 못합니다. 이 계산기는 자동으로 처리합니다.',
+        '연금계좌 세액공제는 <strong>연금저축 600만원</strong>과 <strong>IRP·퇴직연금을 합한 900만원</strong> 두 한도를 따로 적용합니다. 연금저축에만 900만원을 넣었다면 600만원까지만 공제됩니다. ISA 만기 자금을 연금계좌로 옮긴 추가 한도(전환금액의 10%·최대 300만원)는 <a href="../pension-tax/">연금저축·IRP 세액공제 계산기</a>에서 확인하세요.',
       ],
     };
   },

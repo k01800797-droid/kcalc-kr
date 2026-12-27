@@ -451,6 +451,9 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
 .calc-article p { margin: 0 0 14px; line-height: 1.8; color: var(--fg-muted); font-size: 15px; }
 .calc-article .notes { margin-top: 0; }
 .calc-article a { text-decoration: underline; text-underline-offset: 2px; }
+.calc-article .table-note { font-size: 12.5px; color: var(--fg-faint); margin: -6px 0 20px; line-height: 1.65; }
+.calc-article .steps th { font-size: 13px; font-weight: 600; color: var(--fg-muted); }
+.calc-article .steps td.note { display: table-cell; text-align: left; margin: 0; font-size: 12.5px; color: var(--fg-faint); line-height: 1.55; }
 
 .article { padding: 26px 0 60px; }
 .article .lead { font-size: 17px; color: var(--fg-muted); line-height: 1.8; }

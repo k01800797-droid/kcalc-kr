@@ -110,6 +110,93 @@ describe('연금저축·IRP 세액공제 (소득세법 제59조의3)', () => {
     for (const h of r.headline) assert.ok(Number.isFinite(h.value), `${h.label} 이 숫자가 아니다`);
     for (const s of r.steps) assert.ok(s.value !== undefined && s.value !== null, `${s.label} 값이 비었다`);
   });
+
+  test('ISA 만기 전환금액의 10%(최대 300만원)가 900만원 한도 위에 더해진다', () => {
+    // 3,000만원 전환 → 300만원 추가 → 공제 대상 900만 + 300만 = 1,200만원
+    const r = computePensionTax({
+      annualIncome: 50_000_000,
+      pensionSaving: 6_000_000,
+      irp: 3_000_000,
+      isaConvert: 30_000_000,
+    });
+    assert.equal(r.isaExtra, 3_000_000);
+    assert.equal(r.eligible, 12_000_000);
+    assert.equal(r.incomeTaxCredit, 1_800_000);
+    assert.equal(r.localTaxCredit, 180_000);
+    assert.equal(r.totalCredit, 1_980_000);
+  });
+
+  test('ISA 전환금액이 3,000만원을 넘어도 추가 한도는 300만원에서 멈춘다', () => {
+    const at = computePensionTax({ annualIncome: 50_000_000, isaConvert: 30_000_000 });
+    const over = computePensionTax({ annualIncome: 50_000_000, isaConvert: 50_000_000 });
+    assert.equal(at.isaExtra, 3_000_000);
+    assert.equal(over.isaExtra, 3_000_000);
+    assert.equal(over.eligible, 12_000_000);
+  });
+
+  test('ISA 전환금액이 3,000만원 미만이면 전환금액의 10%만큼만 한도가 늘어난다', () => {
+    const r = computePensionTax({ annualIncome: 50_000_000, isaConvert: 20_000_000 });
+    assert.equal(r.isaExtra, 2_000_000);
+    assert.equal(r.eligible, 11_000_000);
+    assert.equal(r.totalCredit, 1_815_000);
+  });
+
+  test('직전에 ISA 전환 공제를 받은 금액만큼 300만원 한도에서 차감된다', () => {
+    const r = computePensionTax({
+      annualIncome: 50_000_000,
+      pensionSaving: 6_000_000,
+      irp: 3_000_000,
+      isaConvert: 30_000_000,
+      isaPriorUsed: 1_000_000,
+    });
+    assert.equal(r.isaExtraCap, 2_000_000);
+    assert.equal(r.isaExtra, 2_000_000);
+    assert.equal(r.eligible, 11_000_000);
+
+    const usedUp = computePensionTax({ annualIncome: 50_000_000, isaConvert: 30_000_000, isaPriorUsed: 3_000_000 });
+    assert.equal(usedUp.isaExtra, 0);
+    assert.equal(usedUp.eligible, 9_000_000);
+  });
+
+  test('적용 가능한 세액공제는 산출세액 한도를 넘을 수 없다', () => {
+    const r = computePensionTax({
+      annualIncome: 50_000_000,
+      pensionSaving: 6_000_000,
+      irp: 3_000_000,
+      computedTax: 500_000,
+    });
+    assert.equal(r.incomeTaxCredit, 500_000);
+    assert.equal(r.localTaxCredit, 50_000);
+    assert.equal(r.totalCredit, 550_000);
+    assert.equal(r.taxLimited, true);
+    assert.equal(r.unusedCredit, 850_000);
+    // 산출세액이 충분하면 한 달라지지 않는다
+    const enough = computePensionTax({ annualIncome: 50_000_000, pensionSaving: 6_000_000, irp: 3_000_000, computedTax: 2_000_000 });
+    assert.equal(enough.totalCredit, 1_485_000);
+    assert.equal(enough.taxLimited, false);
+  });
+
+  test('찾을 때 세금 — 연금소득세 5.5%·4.4%·3.3%, 중도해지 기타소득세 16.5%', () => {
+    const r = computePensionTax({ annualIncome: 50_000_000, pensionSaving: 6_000_000, irp: 3_000_000 });
+    assert.equal(r.payout.under70, 495_000); // 900만 × 5.5%
+    assert.equal(r.payout.age70to79, 396_000); // 900만 × 4.4%
+    assert.equal(r.payout.age80plus, 297_000); // 900만 × 3.3%
+    assert.equal(r.payout.earlyWithdrawal, 1_485_000); // 900만 × 16.5%
+  });
+
+  test('ISA 전환금액을 넣으면 계산 단계에 추가 한도가 표시된다', () => {
+    const r = pensionTax.compute({
+      annualIncome: 50_000_000,
+      incomeType: 'earned',
+      pensionSaving: 6_000_000,
+      irp: 3_000_000,
+      isaConvert: 30_000_000,
+      isaPriorUsed: 0,
+      computedTax: 0,
+    });
+    assert.ok(r.steps.some((s) => s.label === 'ISA 만기 전환 추가 한도' && s.value === 3_000_000));
+    assert.ok(r.headline.some((h) => h.label === 'ISA 전환 추가 한도'));
+  });
 });
 
 describe('부동산 중개수수료 (공인중개사법 시행규칙 제20조)', () => {

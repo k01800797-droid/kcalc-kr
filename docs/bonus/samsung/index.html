@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>삼성전자 성과급 실수령액 계산기 — 세금 떼고 얼마?</title>
-<meta name="description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준을 반영했습니다.">
+<meta name="description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준과 최근 공개된 지급률·구조·주의점을 정리했습니다.">
 <link rel="canonical" href="https://silsoocalc.com/bonus/samsung/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="실속계산기">
 <meta property="og:title" content="삼성전자 성과급 실수령액 계산기 — 세금 떼고 얼마?">
-<meta property="og:description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준을 반영했습니다.">
+<meta property="og:description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준과 최근 공개된 지급률·구조·주의점을 정리했습니다.">
 <meta property="og:url" content="https://silsoocalc.com/bonus/samsung/">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://silsoocalc.com/og/bonus.png">
@@ -19,12 +19,12 @@
 <meta property="og:image:alt" content="삼성전자 성과급 실수령액 계산기 — 세금 떼고 얼마?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="삼성전자 성과급 실수령액 계산기 — 세금 떼고 얼마?">
-<meta name="twitter:description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준을 반영했습니다.">
+<meta name="twitter:description" content="삼성전자 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. OPI (초과이익성과급), TAI (목표달성장려금) 산정 기준과 최근 공개된 지급률·구조·주의점을 정리했습니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/bonus.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25231f4fd8%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../../style.css?v=6c1a10e16f">
+<link rel="stylesheet" href="../../style.css?v=fe918741d8">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
-<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"삼성전자 성과급 실수령액 계산기","url":"https://silsoocalc.com/bonus/samsung/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"성과급 계산기","item":"https://silsoocalc.com/bonus/"},{"@type":"ListItem","position":3,"name":"삼성전자","item":"https://silsoocalc.com/bonus/samsung/"}]}]</script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"삼성전자 성과급 실수령액 계산기","url":"https://silsoocalc.com/bonus/samsung/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"성과급 계산기","item":"https://silsoocalc.com/bonus/"},{"@type":"ListItem","position":3,"name":"삼성전자","item":"https://silsoocalc.com/bonus/samsung/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"삼성전자 OPI와 TAI는 무엇이 다른가요?","acceptedAnswer":{"@type":"Answer","text":"OPI(초과이익성과급)는 영업이익의 10%를 재원으로 연 1회(통상 연초) 개인 연봉 대비 최대 50%를 지급하는 제도이고, TAI(목표달성장려금)는 반기 목표 달성도에 따라 연 2회(7월 초·12월 말) 월 기본급 대비 최대 100%를 지급하는 제도입니다. 기준이 연봉과 월 기본급으로 달라 같은 비율이라도 금액 차이가 큽니다."}},{"@type":"Question","name":"2025년 실적 OPI는 얼마였나요?","acceptedAnswer":{"@type":"Answer","text":"2026년 1월 30일 지급분 보도 기준으로 MX(스마트폰) 연봉의 50%, DS부문 공통 47%, VD·생활가전 등 12%였습니다. 사업부마다 달랐으며, 2026년 실적분은 2027년 초에 발표될 예정이라 이 사이트는 추정하지 않습니다."}},{"@type":"Question","name":"2026년 하반기 TAI 지급률은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"2026년 12월 22일 사내 공지(12월 24일 지급) 보도 기준으로 메모리·SAIT·DS공통 등 100%, 시스템LSI·파운드리 75%, MX·VD 25%, 생활가전 12.5% 등이었습니다. 내 사업부 지급률은 사내 공지를 확인하세요."}},{"@type":"Question","name":"연봉 6,000만원, 월 기본급 300만원이면 OPI 50%는 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"세전 3,000만원(6,000만 × 50%)입니다. TAI 100%는 월 기본급 300만원이라 같은 100%라도 금액이 10배 다릅니다. 계산기에 “연봉 대비 50%”를 넣으면 실제로 손에 들어오는 금액을 확인할 수 있습니다."}},{"@type":"Question","name":"삼성전자 성과급도 퇴직금에 들어가나요?","acceptedAnswer":{"@type":"Answer","text":"퇴직 전 1년 안에 받은 상여금·성과급은 평균임금에 3/12만큼 산입됩니다. 퇴직을 앞두고 있다면 퇴직금 계산기로 함께 확인하세요."}},{"@type":"Question","name":"삼성전자 성과급은 얼마나 나오나요?","acceptedAnswer":{"@type":"Answer","text":"지급률은 매년 달라지고 회사가 공식 발표합니다. 이 사이트는 확인되지 않은 지급률을 추정하지 않습니다. 위 “최근 공개된 지급률”은 보도 기준 참고값이고, 발표된 지급률을 계산기에 넣으면 세금을 뗀 실수령액을 정확히 계산해 드립니다."}},{"@type":"Question","name":"왜 성과급에서 이렇게 많이 떼나요?","acceptedAnswer":{"@type":"Answer","text":"성과급은 따로 과세되는 게 아니라 그해 근로소득에 합산됩니다. 이미 쌓인 연봉 위에 얹히므로 평소 실효세율이 아니라 가장 높은 세율 구간(한계세율)부터 맞습니다. 그래서 체감보다 훨씬 많이 빠집니다."}},{"@type":"Question","name":"회사가 준 금액과 계산 결과가 다릅니다","acceptedAnswer":{"@type":"Answer","text":"지급 시점에는 국세청 간이세액표(상여금 특례)로 임시 원천징수하고, 최종 세액은 연말정산에서 정해집니다. 이 계산기는 연말정산까지 끝난 최종 기준이라 지급 명세서와 다를 수 있고, 그 차이는 연말정산 때 정산됩니다."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-CSTXCW6DB1"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-CSTXCW6DB1');</script>
@@ -42,35 +42,55 @@
   <div class="calc-head">
     <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">성과급 계산기</a> › 삼성전자</nav>
     <h1>삼성전자 성과급 실수령액 계산기</h1>
-    <p class="summary">삼성전자 성과급에서 세금과 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. 지급률은 매년 발표되므로 직접 넣으시면 됩니다.</p>
+    <p class="summary">삼성전자 성과급에서 세금과 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. 삼성전자의 산정 기준(OPI·TAI)에 맞춰 입력 방식이 미리 설정돼 있고, 지급률은 직접 넣으시면 됩니다.</p>
   </div>
 
   <div class="notice">
     <strong>지급률은 넣어드리지 않습니다.</strong> 실제 지급률은 매년 실적·사업부·협상에 따라 달라지고 회사가 공식 발표합니다.
     확정되지 않은 수치를 넣으면 계산 전체가 틀어지므로, 이 페이지는 <strong>산정 기준만</strong> 맞춰두고 지급률은 직접 받습니다.
-    아래 제도 설명은 언론·채용 자료에 알려진 구조를 정리한 것이며 삼성전자 공식 자료가 아닙니다.
+    아래 제도 설명과 “최근 공개된 지급률”은 언론 보도·사내 공지 보도를 정리한 것이며 삼성전자 공식 자료가 아닙니다(기준일 2026-12-27).
   </div>
 
   <h2 class="sec">삼성전자의 성과급 제도</h2>
-  <p class="sec-note">삼성전자는 연초에 지급하는 OPI 와 상·하반기로 나눠 지급하는 TAI, 두 가지 성과급 제도를 운영하는 것으로 알려져 있습니다. 두 제도는 산정 기준이 달라 같은 지급률이라도 금액 차이가 큽니다.</p>
+  <p class="sec-note">삼성전자는 연초에 지급하는 OPI와 상·하반기로 나눠 지급하는 TAI, 두 가지 성과급 제도를 운영하는 것으로 알려져 있습니다. OPI는 연봉 대비, TAI는 월 기본급 대비라 같은 지급률 숫자라도 금액 차이가 큽니다.</p>
   <div class="schemes"><div class="scheme">
   <h3>OPI (초과이익성과급) <span class="former">구 PS(Profit Sharing)</span></h3>
   <dl>
     <div><dt>산정 기준</dt><dd>연봉 대비 %</dd></div>
-    <div><dt>알려진 상한</dt><dd>50%</dd></div>
-    <div><dt>지급 주기</dt><dd>연 1회 (연초)</dd></div>
+    <div><dt>한도·상한</dt><dd>연봉의 최대 50% (영업이익의 10%를 재원으로 연 1회)</dd></div>
+    <div><dt>지급 주기</dt><dd>연 1회 (통상 1월 말~2월 초)</dd></div>
   </dl>
-  <p>사업부별 초과이익을 나누는 성과급입니다. <strong>연봉(개인 연봉) 대비 최대 50%</strong>가 상한으로 알려져 있으며, 실제 지급률은 사업부 실적에 따라 매년 달라집니다.</p>
+  <p>사업부별 초과이익을 나누는 성과급입니다. 영업이익의 10%를 재원으로 하며 <strong>개인 연봉 대비 최대 50%</strong>까지 알려져 있습니다. 실제 지급률은 사업부 실적에 따라 매년 달라집니다(2025년 실적분 보도 11~50%).</p>
 </div>
 <div class="scheme">
   <h3>TAI (목표달성장려금) <span class="former">구 PI(Productive Incentive)</span></h3>
   <dl>
     <div><dt>산정 기준</dt><dd>월 기본급 대비 %</dd></div>
-    <div><dt>알려진 상한</dt><dd>100%</dd></div>
-    <div><dt>지급 주기</dt><dd>연 2회 (상·하반기)</dd></div>
+    <div><dt>한도·상한</dt><dd>월 기본급의 최대 100% (상·하반기)</dd></div>
+    <div><dt>지급 주기</dt><dd>연 2회 (통상 7월 초·12월 말)</dd></div>
   </dl>
-  <p>반기 목표 달성도에 따라 지급합니다. <strong>월 기본급 대비 최대 100%</strong>가 상한으로 알려져 있습니다. 연봉이 아니라 기본급 기준이라 OPI 보다 금액이 훨씬 작습니다.</p>
+  <p>반기 목표 달성도에 따라 지급합니다. <strong>월 기본급 대비 최대 100%</strong>가 상한으로 알려져 있으며, 2024년 하반기 메모리처럼 상한을 넘겨 지급된 사례도 있습니다. 연봉이 아니라 기본급 기준이라 OPI보다 금액이 훨씬 작습니다.</p>
 </div></div>
+
+  <div class="steps-wrap"><table class="steps"><thead><tr><th>항목</th><th>삼성전자 성과급 구조</th></tr></thead><tbody><tr><td><strong>대표 성과급</strong></td><td class="note">OPI(연봉 대비) · TAI(월 기본급 대비)</td></tr>
+<tr><td><strong>재원</strong></td><td class="note">OPI — 영업이익의 10% / TAI — 반기 목표 달성 평가</td></tr>
+<tr><td><strong>산정 기준</strong></td><td class="note">OPI — 개인 연봉 × 지급률 / TAI — 월 기본급 × 지급률</td></tr>
+<tr><td><strong>지급 시기</strong></td><td class="note">OPI — 연 1회 연초 / TAI — 연 2회(7월 초, 12월 말)</td></tr>
+<tr><td><strong>지급 수단</strong></td><td class="note">현금(OPI 일부는 약정에 따라 자사주 선택 가능)</td></tr>
+<tr><td><strong>특별 성과급</strong></td><td class="note">DS 부문은 2026년 임금협상에서 특별경영성과급(자사주)을 별도로 합의한 것으로 보도</td></tr></tbody></table></div>
+
+  <h2 class="sec">최근 공개된 지급률 (보도 기준)</h2>
+<p class="sec-note">사내 공지와 언론 보도(연합뉴스 2026-12-22, 2026-01-30 지급분 보도 등)를 정리한 값입니다. 실제 지급률은 사업부·개인 평가에 따라 달라지며, 다음 실적분은 아직 확정되지 않았습니다.</p>
+<div class="steps-wrap"><table class="steps"><thead><tr><th>구분</th><th>지급률</th><th>지급 시점</th></tr></thead><tbody><tr><td>2025년 실적 OPI — MX(스마트폰)</td><td class="val">연봉의 50%</td><td class="note">2026년 1월 30일</td></tr>
+<tr><td>2025년 실적 OPI — DS부문 공통</td><td class="val">연봉의 47%</td><td class="note">2026년 1월 30일</td></tr>
+<tr><td>2025년 실적 OPI — VD·생활가전·네트워크·의료기기</td><td class="val">연봉의 12%</td><td class="note">2026년 1월 30일</td></tr>
+<tr><td>2026년 상반기 TAI — 메모리</td><td class="val">월 기본급의 100%</td><td class="note">2026년 7월 8일</td></tr>
+<tr><td>2026년 하반기 TAI — 메모리</td><td class="val">월 기본급의 100%</td><td class="note">2026년 12월 24일</td></tr>
+<tr><td>2026년 하반기 TAI — 시스템LSI·파운드리</td><td class="val">월 기본급의 75%</td><td class="note">2026년 12월 24일</td></tr>
+<tr><td>2026년 하반기 TAI — MX(스마트폰)</td><td class="val">월 기본급의 25%</td><td class="note">2026년 12월 24일</td></tr>
+<tr><td>2026년 하반기 TAI — VD(영상디스플레이)</td><td class="val">월 기본급의 25%</td><td class="note">2026년 12월 24일</td></tr>
+<tr><td>2026년 하반기 TAI — 생활가전(DA)</td><td class="val">월 기본급의 12.5%</td><td class="note">2026년 12월 24일</td></tr></tbody></table></div>
+<p class="table-note" style="font-size:12.5px;color:var(--fg-faint)">기준일 2026-12-27. 보도·공지 정리이며 회사 공식 자료가 아닙니다.</p>
 
   <h2 class="sec">실수령액 계산</h2>
   <div class="layout">
@@ -83,7 +103,7 @@
 </div>
 <div class="field">
   <label for="f-mode">성과급 입력 방식</label>
-  <select id="f-mode" name="mode"><option value="amount">금액으로 입력</option><option value="rate" selected>연봉 대비 % (삼성 OPI · 하이닉스 PS 방식)</option><option value="monthlyBase">월 기본급 대비 % (삼성 TAI · 하이닉스 PI 방식)</option></select>
+  <select id="f-mode" name="mode"><option value="amount">금액으로 입력</option><option value="rate" selected>연봉 대비 % (삼성전자 OPI 방식)</option><option value="monthlyBase">월 기본급 대비 % (삼성 TAI·SK하이닉스 PS·PI·현대차·LG전자 방식)</option></select>
   
 </div>
 <div class="field" data-show-when="mode" data-show-values="monthlyBase">
@@ -99,10 +119,10 @@
   
 </div>
 <div class="field" data-show-when="mode" data-show-values="rate,monthlyBase">
-  <label for="f-bonusRate">연봉 대비 지급률</label>
-  <div class="input-row"><input type="number" id="f-bonusRate" name="bonusRate" value="30" min="0" max="200" step="5" inputmode="decimal"><span class="unit">%</span></div>
+  <label for="f-bonusRate">지급률 (%)</label>
+  <div class="input-row"><input type="number" id="f-bonusRate" name="bonusRate" value="30" min="0" max="5000" step="5" inputmode="decimal"><span class="unit">%</span></div>
   
-  <div class="hint">삼성전자 OPI는 연봉의 최대 50%로 알려져 있습니다. 발표된 지급률을 넣으세요.</div>
+  <div class="hint">선택한 입력 방식의 기준에 대한 비율입니다. 삼성전자 OPI는 연봉의 최대 50%, SK하이닉스 PS·LG전자 경영성과급·현대차 성과급은 월 기본급 대비 %로 발표됩니다. 발표된 지급률을 넣으세요.</div>
 </div>
 <div class="field">
   <label for="f-nonTaxableMonthly">월 비과세액</label>
@@ -252,11 +272,40 @@
 
       
 
+      <h2 class="sec">이 회사 성과급을 계산기에 넣는 순서</h2>
+<ul class="notes">
+<li><strong>OPI인지 TAI인지 먼저 구분</strong> — OPI는 “연봉 대비 %”, TAI는 “월 기본급 대비 %”를 고르세요. 같은 100%라도 금액이 10배 이상 차이 납니다.</li>
+<li><strong>사업부 지급률 확인</strong> — 같은 해에도 MX(50%)와 DS 공통(47%), VD·생활가전(12%)처럼 사업부별 지급률이 다릅니다. 사내 공지의 내 사업부 지급률을 넣으세요.</li>
+<li><strong>금액으로 입력으로 합산</strong> — OPI와 TAI를 한 해에 모두 받는다면 각각 계산한 뒤 “금액으로 입력”에 세전 합계를 넣거나 금액만큼 더해 계산하세요.</li>
+<li><strong>지급 시점과 귀속연도 확인</strong> — 1월에 받는 OPI는 전년도 실적분인 경우가 많습니다. 원천징수영수증의 귀속연도로 확인하세요.</li>
+<li><strong>퇴직금 영향</strong> — 퇴직 전 1년 안에 받은 TAI·OPI는 상여금으로 보고 퇴직금 평균임금에 3/12만큼 들어갑니다.</li>
+</ul>
+
+      <h2 class="sec">다른 회사와 비교하면</h2>
+<ul class="notes">
+<li>SK하이닉스 PS는 월 기본급(보도상 연봉의 1/20) 기준입니다. 삼성전자 OPI가 “연봉의 50%”라면 연봉 6,000만원에 3,000만원이지만, SK하이닉스 PS “50%”는 월 기본급 300만원의 50%인 150만원에 그칩니다. % 숫자만 비교하면 안 됩니다.</li>
+<li>현대자동차는 임단협으로 정률(기본급 대비)과 정액을 함께 받고, LG전자는 사업본부별 기본급 대비 지급률을 발표합니다. 삼성전자만 OPI를 연봉 대비로 책정합니다.</li>
+<li>SK하이닉스 PS는 2025년 9월 합의로 상한이 폐지됐지만, 삼성전자 OPI는 여전히 “연봉의 최대 50%”가 상한으로 알려져 있습니다.</li>
+</ul>
+
+      <h2 class="sec">흔한 실수</h2>
+<ul class="notes">
+<li><strong>OPI 50%와 TAI 100%를 그냥 더한다</strong> — 분모가 연봉과 월 기본급으로 다릅니다. 금액으로 환산한 뒤 더해야 합니다.</li>
+<li><strong>상한을 실제 지급률로 착각</strong> — 50%·100%는 상한일 뿐이고, 실적이 나쁜 해에는 훨씬 낮습니다(2025년 실적 OPI 12%인 사업부도 있었습니다).</li>
+<li><strong>TAI를 연봉 대비로 계산</strong> — TAI 100%는 연봉이 아니라 월 기본급 한 달 치입니다(연봉 6,000만원·월 기본급 300만원이면 300만원).</li>
+<li><strong>특별경영성과급 누락</strong> — DS 부문 특별경영성과급은 자사주로 지급될 예정으로 보도됐습니다. 주식 보상은 현금 성과급과 세금 계산이 다릅니다.</li>
+<li><strong>지급액 그대로가 연말정산 결과라고 착각</strong> — 지급 시점에는 간이세액(상여금 특례)으로 원천징수되고, 최종 세액은 연말정산에서 정해집니다.</li>
+</ul>
+
       <h2 class="sec">자주 묻는 질문</h2>
       <div class="faq">
-        <details><summary>삼성전자 성과급은 얼마나 나오나요?</summary><div class="a">지급률은 매년 달라지고 회사가 공식 발표합니다. 이 사이트는 확인되지 않은 지급률을 추정하지 않습니다. 발표된 지급률을 위 계산기에 넣으면 <b>세금을 뗀 실수령액</b>을 정확히 계산해 드립니다.</div></details>
+        <details><summary>삼성전자 OPI와 TAI는 무엇이 다른가요?</summary><div class="a">OPI(초과이익성과급)는 영업이익의 10%를 재원으로 연 1회(통상 연초) 개인 연봉 대비 최대 50%를 지급하는 제도이고, TAI(목표달성장려금)는 반기 목표 달성도에 따라 연 2회(7월 초·12월 말) 월 기본급 대비 최대 100%를 지급하는 제도입니다. 기준이 연봉과 월 기본급으로 달라 같은 비율이라도 금액 차이가 큽니다.</div></details>
+        <details><summary>2025년 실적 OPI는 얼마였나요?</summary><div class="a">2026년 1월 30일 지급분 보도 기준으로 MX(스마트폰) 연봉의 50%, DS부문 공통 47%, VD·생활가전 등 12%였습니다. 사업부마다 달랐으며, 2026년 실적분은 2027년 초에 발표될 예정이라 이 사이트는 추정하지 않습니다.</div></details>
+        <details><summary>2026년 하반기 TAI 지급률은 얼마인가요?</summary><div class="a">2026년 12월 22일 사내 공지(12월 24일 지급) 보도 기준으로 메모리·SAIT·DS공통 등 100%, 시스템LSI·파운드리 75%, MX·VD 25%, 생활가전 12.5% 등이었습니다. 내 사업부 지급률은 사내 공지를 확인하세요.</div></details>
+        <details><summary>연봉 6,000만원, 월 기본급 300만원이면 OPI 50%는 얼마인가요?</summary><div class="a">세전 3,000만원(6,000만 × 50%)입니다. TAI 100%는 월 기본급 300만원이라 같은 100%라도 금액이 10배 다릅니다. 계산기에 “연봉 대비 50%”를 넣으면 실제로 손에 들어오는 금액을 확인할 수 있습니다.</div></details>
+        <details><summary>삼성전자 성과급도 퇴직금에 들어가나요?</summary><div class="a">퇴직 전 1년 안에 받은 상여금·성과급은 평균임금에 3/12만큼 산입됩니다. 퇴직을 앞두고 있다면 퇴직금 계산기로 함께 확인하세요.</div></details>
+        <details><summary>삼성전자 성과급은 얼마나 나오나요?</summary><div class="a">지급률은 매년 달라지고 회사가 공식 발표합니다. 이 사이트는 확인되지 않은 지급률을 추정하지 않습니다. 위 “최근 공개된 지급률”은 보도 기준 참고값이고, 발표된 지급률을 계산기에 넣으면 <b>세금을 뗀 실수령액</b>을 정확히 계산해 드립니다.</div></details>
         <details><summary>왜 성과급에서 이렇게 많이 떼나요?</summary><div class="a">성과급은 따로 과세되는 게 아니라 그해 근로소득에 합산됩니다. 이미 쌓인 연봉 <b>위에</b> 얹히므로 평소 실효세율이 아니라 가장 높은 세율 구간(한계세율)부터 맞습니다. 그래서 체감보다 훨씬 많이 빠집니다.</div></details>
-        <details><summary>연봉 대비 %와 기본급 대비 %는 뭐가 다른가요?</summary><div class="a">금액이 크게 차이 납니다. 연봉 6,000만원에 월 기본급 350만원인 사람이라면 "연봉의 50%"는 3,000만원이지만 "기본급의 100%"는 350만원입니다. 발표된 기준을 반드시 확인하고 그에 맞는 입력 방식을 고르세요.</div></details>
         <details><summary>회사가 준 금액과 계산 결과가 다릅니다</summary><div class="a">지급 시점에는 국세청 간이세액표(상여금 특례)로 임시 원천징수하고, 최종 세액은 연말정산에서 정해집니다. 이 계산기는 <b>연말정산까지 끝난 최종 기준</b>이라 지급 명세서와 다를 수 있고, 그 차이는 연말정산 때 정산됩니다.</div></details>
       </div>
 
@@ -264,9 +313,9 @@
       <div class="related"><a href="../sk-hynix/">SK하이닉스 성과급</a><a href="../hyundai/">현대자동차 성과급</a><a href="../lg/">LG전자 성과급</a><a href="../">일반 성과급 계산기</a></div>
 
       <h2 class="sec">더 읽으면 좋은 실속 가이드</h2>
-<div class="related"><a href="../../guides/salary-take-home-pay-2026/">연봉 5,000만 실수령액 357만 원?</a><a href="../../guides/severance-retirement-tax-irp-2026/">퇴직금 계산과 퇴직소득세 — IRP 30~50% 절세</a></div>
+<div class="related"><a href="/guides/bonus-take-home-pay-tax-2026/">성과급·상여금 세금과 실수령액 2026</a><a href="/guides/severance-retirement-tax-irp-2026/">퇴직금 계산과 퇴직소득세 — IRP 30~50% 절세</a></div>
 
-      <p class="disclaimer">이 페이지는 삼성전자와 아무 관련이 없는 독립 계산기입니다. 제도 설명은 공개된 정보를 정리한 것이므로 정확한 내용은 회사 공식 발표를 확인하세요. 세금 계산 로직은 <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">공개돼 있습니다</a>.</p>
+      <p class="disclaimer">이 페이지는 삼성전자와 아무 관련이 없는 독립 계산기입니다. 제도·지급률 설명은 공개된 보도와 공지를 정리한 것이므로 정확한 내용은 회사 공식 발표를 확인하세요. 세금 계산 로직은 <a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">공개돼 있습니다</a>.</p>
     </div>
   </div>
 </div>
@@ -288,6 +337,6 @@
     <div class="row"><span>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../../license/">라이선스와 출처</a></span></div>
   </div>
 </footer>
-<script type="module" src="../../js/app.js?v=6c1a10e16f"></script>
+<script type="module" src="../../js/app.js?v=fe918741d8"></script>
 </body>
 </html>

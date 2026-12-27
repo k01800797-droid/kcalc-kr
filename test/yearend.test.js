@@ -129,6 +129,26 @@ describe('연말정산 환급금 계산기', () => {
     assert.equal(r.pensionCredit, Math.floor(9_000_000 * 0.15));
   });
 
+  test('연금저축은 600만원 한도, IRP는 합산 900만원 한도로 구분한다', () => {
+    // 연금저축에만 900만원 → 600만원까지만 공제
+    const savingOnly = yearEnd.compute({ ...base, pensionSaving: 9_000_000 });
+    assert.equal(savingOnly.pensionEligible, 6_000_000);
+    assert.equal(savingOnly.pensionCredit, 900_000);
+
+    // 연금저축 600만 + IRP 300만 → 900만원 모두 공제
+    const split = yearEnd.compute({ ...base, pensionSaving: 6_000_000, irp: 3_000_000 });
+    assert.equal(split.pensionEligible, 9_000_000);
+    assert.equal(split.pensionCredit, 1_350_000);
+
+    // IRP 단독 900만원도 채워진다
+    const irpOnly = yearEnd.compute({ ...base, irp: 9_000_000 });
+    assert.equal(irpOnly.pensionCredit, 1_350_000);
+
+    // 합산 900만원 초과분은 잘린다
+    const over = yearEnd.compute({ ...base, pensionSaving: 6_000_000, irp: 5_000_000 });
+    assert.equal(over.pensionEligible, 9_000_000);
+  });
+
   test('월세 세액공제는 총급여 5,500만원 기준으로 17%/15%가 갈린다', () => {
     const low = yearEnd.compute({ ...base, grossSalary: 50_000_000, monthlyRent: 6_000_000 });
     const high = yearEnd.compute({ ...base, grossSalary: 60_000_000, monthlyRent: 6_000_000 });

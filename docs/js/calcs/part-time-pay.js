@@ -1,8 +1,8 @@
-import { MINIMUM_WAGE } from '../data/rates.js?v=6c1a10e16f';
-import { weeklyHolidayHours } from './minimum-wage.js?v=6c1a10e16f';
-import { employeePremiums } from './four-insurance.js?v=6c1a10e16f';
-import { withholdFreelance } from './freelancer-tax.js?v=6c1a10e16f';
-import { comma } from '../lib/money.js?v=6c1a10e16f';
+import { MINIMUM_WAGE } from '../data/rates.js?v=fe918741d8';
+import { weeklyHolidayHours } from './minimum-wage.js?v=fe918741d8';
+import { employeePremiums } from './four-insurance.js?v=fe918741d8';
+import { withholdFreelance } from './freelancer-tax.js?v=fe918741d8';
+import { comma } from '../lib/money.js?v=fe918741d8';
 
 /**
  * 주휴수당 포함 알바 급여 (근로기준법 제55조·근로기준법 시행령 제30조)

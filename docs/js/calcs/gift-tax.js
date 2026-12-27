@@ -4,9 +4,9 @@ import {
   GIFT_DEDUCTIONS,
   MARRIAGE_BIRTH_GIFT_DEDUCTION,
   GIFT_FILING_CREDIT_RATE,
-} from '../data/rates.js?v=6c1a10e16f';
-import { progressiveTax } from '../lib/tax.js?v=6c1a10e16f';
-import { won, comma } from '../lib/money.js?v=6c1a10e16f';
+} from '../data/rates.js?v=fe918741d8';
+import { progressiveTax } from '../lib/tax.js?v=fe918741d8';
+import { won, comma } from '../lib/money.js?v=fe918741d8';
 
 /**
  * 증여재산공제액을 구한다 (상증세법 제53조).

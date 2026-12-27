@@ -1,6 +1,6 @@
-import { RETIREMENT_TAX, INCOME_TAX_BRACKETS, INCOME_TAX_META, LOCAL_INCOME_TAX_RATE } from '../data/rates.js?v=6c1a10e16f';
-import { progressiveTax } from '../lib/tax.js?v=6c1a10e16f';
-import { won, comma } from '../lib/money.js?v=6c1a10e16f';
+import { RETIREMENT_TAX, INCOME_TAX_BRACKETS, INCOME_TAX_META, LOCAL_INCOME_TAX_RATE } from '../data/rates.js?v=fe918741d8';
+import { progressiveTax } from '../lib/tax.js?v=fe918741d8';
+import { won, comma } from '../lib/money.js?v=fe918741d8';
 
 /** 근속연수공제 (소득세법 제48조) */
 export function serviceYearDeduction(years) {

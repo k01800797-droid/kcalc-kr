@@ -17,6 +17,19 @@ import { BONUS_COMPANIES } from '../src/data/companies.js';
 
 const DOCS = join(process.cwd(), 'docs');
 const read = (p) => readFile(join(DOCS, p), 'utf8');
+
+/** <main> 안의 보이는 글자만 센다 — 태그·스크립트를 빼고 공백을 하나로 줄인다. */
+const mainTextLength = (html) => {
+  const m = html.match(/<main[^>]*>([\s\S]*?)<\/main>/);
+  const body = m ? m[1] : html;
+  return body
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z#0-9]+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+};
 const built = existsSync(join(DOCS, 'index.html'));
 
 describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node build.mjs 를 먼저 실행하라' }, () => {
@@ -315,6 +328,51 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     for (const f of ['js/app.js', 'js/lib/render.js', 'js/lib/money.js', 'js/lib/tax.js', 'js/data/rates.js', 'style.css']) {
       assert.ok(existsSync(join(DOCS, f)), `${f} 가 없다`);
     }
+  });
+
+  // 2026-12-27 애드센스 「가치가 별로 없는 콘텐츠」 대응: 계산기 페이지 본문을 4,000자 안팎으로 보강했다.
+  // 다시 얇아지지 않게 최소 분량을 고정한다.
+  test('모든 계산기 페이지 본문이 충분히 길다', async () => {
+    const thin = ['discount', 'pyeong', 'jeonse', 'stock-average', 'deposit', 'vat', 'acquisition-tax', 'severance', 'unemployment', 'minimum-wage', 'reverse-salary', 'four-insurance'];
+    for (const c of CALCULATORS) {
+      const html = await read(`${c.slug}/index.html`);
+      const len = mainTextLength(html);
+      assert.ok(len >= 3_500, `${c.slug} 본문이 ${len}자다 — 3,500자 이상이어야 한다`);
+      if (thin.includes(c.slug)) {
+        assert.ok(len >= 3_900, `${c.slug} 본문이 ${len}자다 — 2026-12-27 보강 대상은 3,900자 이상이어야 한다`);
+      }
+    }
+  });
+
+  test('성과급 회사별 페이지가 회사마다 다른 내용과 최근 지급률 표를 담고 있다', async () => {
+    const markers = {
+      samsung: ['OPI', 'TAI', '2026년 하반기 TAI'],
+      'sk-hynix': ['PS', 'PI', '2,964%'],
+      hyundai: ['임금·단체협약', '1,270만원'],
+      lg: ['경영성과급', '539%'],
+    };
+    for (const c of BONUS_COMPANIES) {
+      const html = await read(`bonus/${c.slug}/index.html`);
+      const len = mainTextLength(html);
+      assert.ok(len >= 4_000, `bonus/${c.slug} 본문이 ${len}자다 — 회사별 해설은 4,000자 이상이어야 한다`);
+      assert.ok(html.includes('<table'), `bonus/${c.slug} 에 최근 지급률 표가 없다`);
+      for (const mk of markers[c.slug]) {
+        assert.ok(html.includes(mk), `bonus/${c.slug} 에 “${mk}” 고유 내용이 없다`);
+      }
+      assert.ok(html.includes('계산기에 넣는 순서'), `bonus/${c.slug} 에 입력 순서 안내가 없다`);
+      assert.ok(html.includes('흔한 실수'), `bonus/${c.slug} 에 흔한 실수 안내가 없다`);
+    }
+  });
+
+  test('운영·편집 원칙과 업데이트 내역이 충분히 길다', async () => {
+    const editorial = await read('editorial/index.html');
+    const updates = await read('updates/index.html');
+    assert.ok(mainTextLength(editorial) >= 2_800, 'editorial 본문이 너무 짧다');
+    assert.ok(mainTextLength(updates) >= 2_800, 'updates 본문이 너무 짧다');
+    assert.ok(editorial.includes('요율·법령을 확인하는 절차'), 'editorial 에 확인 절차 항목이 없다');
+    assert.ok(editorial.includes('계산 엔진을 검증하는 방법'), 'editorial 에 검증 방식 항목이 없다');
+    assert.ok(updates.includes('2026-12-27'), 'updates 에 2026-12-27 변경 이력이 없다');
+    assert.ok(updates.includes('2026-12-07'), 'updates 에 개설일(2026-12-07) 이력이 없다');
   });
 
   // 헤더 메뉴를 가로 스크롤로 밀면 마지막 글자가 잘리거나 흐려 보인다(2026-12-05 보고).

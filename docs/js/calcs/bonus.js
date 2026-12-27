@@ -1,6 +1,6 @@
-import { computeSalary } from './salary.js?v=6c1a10e16f';
-import { NATIONAL_PENSION } from '../data/rates.js?v=6c1a10e16f';
-import { comma } from '../lib/money.js?v=6c1a10e16f';
+import { computeSalary } from './salary.js?v=fe918741d8';
+import { NATIONAL_PENSION } from '../data/rates.js?v=fe918741d8';
+import { comma } from '../lib/money.js?v=fe918741d8';
 
 /**
  * 성과급·상여금 실수령액.
@@ -93,8 +93,8 @@ export default {
       default: 'amount',
       options: [
         { value: 'amount', label: '금액으로 입력' },
-        { value: 'rate', label: '연봉 대비 % (삼성 OPI · 하이닉스 PS 방식)' },
-        { value: 'monthlyBase', label: '월 기본급 대비 % (삼성 TAI · 하이닉스 PI 방식)' },
+        { value: 'rate', label: '연봉 대비 % (삼성전자 OPI 방식)' },
+        { value: 'monthlyBase', label: '월 기본급 대비 % (삼성 TAI·SK하이닉스 PS·PI·현대차·LG전자 방식)' },
       ],
     },
     {
@@ -120,14 +120,14 @@ export default {
     },
     {
       name: 'bonusRate',
-      label: '연봉 대비 지급률',
+      label: '지급률 (%)',
       type: 'number',
       unit: '%',
       default: 50,
       min: 0,
-      max: 200,
+      max: 5000,
       step: 5,
-      hint: '삼성전자 OPI는 연봉의 최대 50%로 알려져 있습니다. 발표된 지급률을 넣으세요.',
+      hint: '선택한 입력 방식의 기준에 대한 비율입니다. 삼성전자 OPI는 연봉의 최대 50%, SK하이닉스 PS·LG전자 경영성과급·현대차 성과급은 월 기본급 대비 %로 발표됩니다. 발표된 지급률을 넣으세요.',
       showWhen: { field: 'mode', values: ['rate', 'monthlyBase'] },
     },
     {
