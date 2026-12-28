@@ -15,6 +15,7 @@ import { computeBonus } from './calcs/bonus.js';
 import { computeOvertime } from './calcs/overtime.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { computeBrokerageFee } from './calcs/brokerage-fee.js';
+import { computePartTimePay } from './calcs/part-time-pay.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
 import { computeOverseasStockTax } from './calcs/overseas-stock-tax.js';
@@ -8593,6 +8594,420 @@ ${bfNegotiateTable()}
   },
 };
 
+
+/* ────────────────────────── 2027 최저임금·알바 주휴수당 ────────────────────────── */
+
+/** 연도별 최저임금 — 시간급 고시값과 공식 인상률. */
+const MW_HISTORY = [
+  { year: 2023, hourly: 9_620, rate: '5.0%' },
+  { year: 2024, hourly: 9_860, rate: '2.5%' },
+  { year: 2025, hourly: 10_030, rate: '1.7%' },
+  { year: 2026, hourly: 10_320, rate: '2.9%' },
+  { year: 2027, hourly: 10_700, rate: '3.7%' },
+];
+
+/** 주 소정근로시간 표에 넣는 시간대 — 15시간 경계와 흔한 알바 시간 위주. */
+const MW_HOURS = [12, 14, 15, 16, 20, 24, 30, 32, 40];
+
+/** 주휴시간을 3 / 3.2 / 6.4처럼 소수점 끝의 0을 떼고 적는다. */
+const mwHours = (h) => (Number.isInteger(h) ? String(h) : String(Math.round(h * 100) / 100));
+
+/** 연도별 최저임금 표 (2023~2027). */
+function mwHistoryTable() {
+  const rows = MW_HISTORY.map(
+    (r) =>
+      `<tr${r.year === 2027 ? ' class="hl"' : ''}><td>${r.year}년</td><td class="val">${num(r.hourly)}</td><td class="val">${r.rate}</td><td class="val">${num(r.hourly * 8)}</td><td class="val"><strong>${num(r.hourly * 209)}</strong></td></tr>`,
+  ).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>적용 연도</th><th>시간급</th><th>인상률</th><th>일급 (8시간)</th><th>월 환산액 (209시간)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 일급 = 시간급 × 8시간, 월 환산액 = 시간급 × 209시간(주 소정근로 40시간 + 유급 주휴 8시간). 2023~2026년은 각 연도 고용노동부 고시, 2027년은 고용노동부고시 제2026-60호(2026. 8. 5.)입니다.</p>`;
+}
+
+/** 2026년과 2027년 비교표. */
+function mwCompareTable() {
+  const a = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 40 });
+  const b = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 40 });
+  const rate = ((MIN_WAGE_2027 - MINIMUM_WAGE.hourly) / MINIMUM_WAGE.hourly) * 100;
+  const rows = [
+    ['시간급', MINIMUM_WAGE.hourly, MIN_WAGE_2027, `+${num(MIN_WAGE_2027 - MINIMUM_WAGE.hourly)} (+${rate.toFixed(1)}%)`],
+    ['일급 (8시간)', a.dailyPay, b.dailyPay, `+${num(b.dailyPay - a.dailyPay)}`],
+    ['주급 (주 40시간, 주휴 포함)', a.weeklyPay, b.weeklyPay, `+${num(b.weeklyPay - a.weeklyPay)}`],
+    ['월 환산 (209시간)', a.monthlyPay, b.monthlyPay, `+${num(b.monthlyPay - a.monthlyPay)}`],
+    ['연 환산 (월급 × 12)', a.annualPay, b.annualPay, `+${num(b.annualPay - a.annualPay)}`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>2026년</th><th>2027년</th><th>차이</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, v26, v27, diff]) =>
+      `<tr><td>${label}</td><td class="val">${num(v26)}</td><td class="val"><strong>${num(v27)}</strong></td><td class="val">${diff}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 주급(주 40시간)은 주 소정근로 40시간 + 유급 주휴 8시간 = 48시간 기준입니다. 2027년 인상률은 380원 ÷ 10,320원 = 3.68%를 고용노동부가 3.7%로 표기한 것입니다.</p>`;
+}
+
+/** 주 소정근로시간별 주휴수당·주급·월급 표 (2027년 시급). */
+function mwHoursTable() {
+  const rows = MW_HOURS.map((h) => {
+    const r = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: h });
+    const p = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: h });
+    return `<tr${h === 20 ? ' class="hl"' : ''}>
+    <td class="val">${h}시간</td>
+    <td class="val">${mwHours(r.weeklyHolidayHours)}시간</td>
+    <td class="val">${num(r.weeklyHolidayPay)}</td>
+    <td class="val">${num(r.weeklyPay)}</td>
+    <td class="val">${r.monthlyHours}시간</td>
+    <td class="val"><strong>${num(r.monthlyPay)}</strong></td>
+    <td class="val">+${num(r.monthlyPay - p.monthlyPay)}</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주 소정근로</th><th>주휴시간</th><th>주휴수당 (주)</th><th>주급</th><th>월 기준시간</th><th>월급 (2027년)</th><th>2026년 대비</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2027년 시급 ${num(MIN_WAGE_2027)}원, 통상근로자가 주 40시간(주 5일·1일 8시간)인 사업장 기준입니다. 주휴시간 = min(주 소정근로, 40) ÷ 40 × 8, 월 기준시간 = (주 소정근로 + 주휴)×365÷12÷7을 반올림한 값입니다. <a href="${UP}part-time-pay/">알바 급여 계산기</a>·<a href="${UP}minimum-wage/">최저임금 계산기</a>와 같은 코드로 계산했습니다.</p>`;
+}
+
+/** 주 20시간(하루 4시간 × 주 5일) 계산 단계 표. */
+function mwWalkTable() {
+  const r = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 });
+  const p = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 });
+  const base = r.weeklyPay - r.weeklyHolidayPay;
+  const rows = [
+    ['① 주 근무시간분', `${num(base)}원`, `20시간 × ${num(MIN_WAGE_2027)}원`],
+    ['② 주휴수당', `${num(r.weeklyHolidayPay)}원`, `주휴 4시간 × ${num(MIN_WAGE_2027)}원`],
+    ['③ 주급', `${num(r.weeklyPay)}원`, '① + ②'],
+    ['④ 월 기준시간', `${r.monthlyHours}시간`, '(20 + 4) × 365 ÷ 12 ÷ 7 = 104.29 → 104시간'],
+    ['⑤ 월급 (2027년)', `${num(r.monthlyPay)}원`, `104시간 × ${num(MIN_WAGE_2027)}원`],
+    ['⑥ 2026년 월급', `${num(p.monthlyPay)}원`, `104시간 × ${num(MINIMUM_WAGE.hourly)}원`],
+    ['⑦ 2026년 대비 인상', `+${num(r.monthlyPay - p.monthlyPay)}원`, `⑤ − ⑥ (+${(((r.monthlyPay - p.monthlyPay) / p.monthlyPay) * 100).toFixed(1)}%)`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, formula], i) =>
+      `<tr${i === 4 ? ' class="hl"' : ''}><td>${label}</td><td class="val"><strong>${value}</strong></td><td class="note">${formula}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2027년 시급 ${num(MIN_WAGE_2027)}원, 하루 4시간·주 5일(주 20시간), 통상근로자 주 40시간 사업장 기준입니다.</p>`;
+}
+
+/** 수습 90% 감액 비교표. */
+function mwProbationTable() {
+  const w26 = Math.round(MINIMUM_WAGE.hourly * 0.9);
+  const w27 = Math.round(MIN_WAGE_2027 * 0.9);
+  const a = computeMinimumWage({ hourlyWage: w26, weeklyHours: 40 });
+  const b = computeMinimumWage({ hourlyWage: w27, weeklyHours: 40 });
+  const rows = [
+    ['시간급', w26, w27],
+    ['일급 (8시간)', a.dailyPay, b.dailyPay],
+    ['주휴수당 (주 40시간)', a.weeklyHolidayPay, b.weeklyHolidayPay],
+    ['월급 (209시간)', a.monthlyPay, b.monthlyPay],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>2026년 (10% 감액)</th><th>2027년 (10% 감액)</th><th>차이</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, v26, v27]) =>
+      `<tr><td>${label}</td><td class="val">${num(v26)}</td><td class="val"><strong>${num(v27)}</strong></td><td class="val">+${num(v27 - v26)}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 수습 시작일부터 3개월 이내이고 1년 이상의 근로계약을 맺은 경우에만 최저임금의 10%를 뺄 수 있습니다(최저임금법 제5조 제2항, 시행령 제3조). 단순노무업무 종사자는 감액할 수 없습니다.</p>`;
+}
+
+/** 최저임금 산입·미산입 범위 표 (2027년 기준). */
+function mwScopeTable() {
+  const m27 = MIN_WAGE_2027 * 209;
+  const m26 = MINIMUM_WAGE.hourly * 209;
+  const rows = [
+    ['기본급·직무수당 등 매월 정기 지급 임금', '산입', '매월 1회 이상 정기적으로 지급하는 임금'],
+    ['상여금 (월 지급액 중)', `월 환산액의 25%까지 미산입 — ${won(Math.round(m27 * 0.25))}`, `2026년 ${won(Math.round(m26 * 0.25))}`],
+    ['복리후생비 (식비·숙박비·교통비 등 통화)', `월 환산액의 7%까지 미산입 — ${won(Math.round(m27 * 0.07))}`, `2026년 ${won(Math.round(m26 * 0.07))}`],
+    ['연장·야간·휴일근로 임금과 가산수당', '전액 미산입', '소정근로시간 밖의 근로에 대한 임금'],
+    ['연차 미사용수당·법정 주휴일 외 유급휴일 수당', '전액 미산입', '소정의 근로일에 대한 임금이 아님'],
+    ['현물 (통화 이외의 것)', '전액 미산입', '물품 등으로 지급하는 임금'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>임금 항목</th><th>2027년 최저임금 산입 여부</th><th>비고</th></tr></thead>
+  <tbody>
+${rows.map(([item, inc, note]) => `<tr><td>${item}</td><td><strong>${inc}</strong></td><td class="note">${note}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">최저임금법 제6조 제4항. 상여금·복리후생비의 미산입 한도는 그해 시간급 최저임금액을 기준으로 산정한 월 환산액(${num(m27)}원)에 비율을 곱한 금액입니다.</p>`;
+}
+
+/** 주 20시간 알바 월급 1,112,800원의 공제 방식별 실수령액 표. */
+function mwDeductionTable() {
+  const monthly = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).monthlyPay;
+  const fr = withholdFreelance(monthly);
+  const ins = employeePremiums(monthly, 2027);
+  const rows = [
+    ['공제 없음 (세전)', 0, monthly, '세전 월급 그대로'],
+    ['3.3% 사업소득 원천징수', fr.total, fr.net, `소득세 ${num(fr.incomeTax)}원 + 지방소득세 ${num(fr.localTax)}원`],
+    ['4대보험 약식 (근로자 부담)', ins.total, monthly - ins.total, `국민연금 ${num(ins.pension)}·건강 ${num(ins.health)}·장기요양 ${num(ins.longTermCare)}·고용 ${num(ins.employment)}`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공제 방식</th><th>공제액 (월)</th><th>월 실수령액</th><th>내역</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, ded, net, note], i) =>
+      `<tr${i === 2 ? ' class="hl"' : ''}><td>${label}</td><td class="val">${num(ded)}</td><td class="val"><strong>${num(net)}</strong></td><td class="note">${note}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2027년 시급 ${num(MIN_WAGE_2027)}원·주 20시간·월 ${num(monthly)}원 기준. 4대보험 약식은 2027년 요율(국민연금 10%·건강보험 7.19%·장기요양 13.90%·고용보험 0.9%)로 근로자 부담분만 계산했고 산재보험과 소득세는 뺐습니다. 3.3%는 근로계약이 아닌 사업소득(프리랜서) 계약에 붙는 원천징수입니다.</p>`;
+}
+
+const minimumWageGuide = {
+  slug: 'minimum-wage-2027-weekly-holiday-pay',
+  category: '급여·노동',
+  h1: '2027 최저임금 10,700원과 주휴수당',
+  title: '2027 최저임금 10,700원 — 알바 주휴수당·주급·월급 계산 총정리',
+  description:
+    '2027년 최저임금은 시간급 10,700원, 월 환산액 2,236,300원, 일급 85,600원입니다(고용노동부고시 제2026-60호). 2026년 10,320원보다 380원(3.7%) 올랐습니다. 주 15시간 이상 알바의 주휴수당 조건과 주 소정근로시간별 주휴수당·주급·월급 표, 209시간의 뜻, 5인 미만·수습 90%(9,630원)·최저임금 산입 범위, 미달 시 신고와 구제를 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '2027년 최저임금은 시급 10,700원, 월 2,236,300원입니다. 알바 주휴수당 조건과 주휴수당·주급·월급을 계산했습니다.',
+  disclaimer:
+    '이 글의 최저임금·주휴 규정은 2026년 12월 27일 확인 기준이며, 2027년 최저임금은 고용노동부고시 제2026-60호(2026년 8월 5일, 시행 2027년 1월 1일), 최저임금법(법률 제21534호, 2026년 12월 8일 시행)·최저임금법 시행령(대통령령 제36905호, 2026년 12월 7일 타법개정), 근로기준법(법률 제21784호, 2026년 12월 10일 시행)·근로기준법 시행령 제30조·별표 1·별표 2, 고용노동부 2027년 최저임금 안내, 최저임금위원회 보도자료(2026년 7월 14일), 고용노동부 주휴수당 행정해석(임금근로시간과-1736, 2021년 8월 4일)을 기준으로 확인했습니다. 계산 결과와 글의 숫자는 참고용이며 법률·노무 자문이 아닙니다. 실제 근로계약과 근무 형태에 따라 결론이 달라질 수 있으니 개별 사안은 고용노동부 상담센터(1350)나 공인노무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '2027 최저임금',
+    '최저임금 10700원',
+    '알바 주휴수당',
+    '주휴수당 계산',
+    '2027 최저임금 월급',
+    '주휴수당 조건',
+    '수습 최저임금 90%',
+    '최저임금 산입 범위',
+  ],
+  relatedGuides: [
+    'annual-leave-allowance-weekly-holiday-pay-2026',
+    'overtime-night-holiday-pay-2026',
+    'four-insurance-rates-2026-2027',
+  ],
+  related: ['part-time-pay', 'minimum-wage', 'salary', 'annual-leave'],
+  faq: [
+    {
+      q: '2027년 최저임금은 얼마인가요?',
+      a: `시간급 <strong>${num(MIN_WAGE_2027)}원</strong>입니다. 2026년 ${num(MINIMUM_WAGE.hourly)}원보다 380원(3.7%) 올랐고, 2027년 1월 1일부터 12월 31일까지 모든 사업장에 같은 금액이 적용됩니다(고용노동부고시 제2026-60호). 주 소정근로 40시간 기준 월 환산액은 ${won(MIN_WAGE_2027 * 209)}이고, 8시간 일급은 ${won(MIN_WAGE_2027 * 8)}입니다. 월 환산액에는 주휴 8시간이 포함돼 있습니다.`,
+    },
+    {
+      q: '주 20시간 알바면 주휴수당이 얼마인가요?',
+      a: `주 20시간(하루 4시간 × 5일)은 4주 평균 15시간 이상이라 주휴수당이 붙습니다. 주휴시간은 20 ÷ 40 × 8 = 4시간이고, 2027년 시급 ${num(MIN_WAGE_2027)}원으로 4시간 × 10,700원 = <strong>${won(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).weeklyHolidayPay)}</strong>입니다. 주급은 근무시간분 214,000원에 주휴수당을 더해 ${won(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).weeklyPay)}, 월급은 월 기준시간 104시간 × 10,700원으로 <strong>${won(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).monthlyPay)}</strong>입니다.`,
+    },
+    {
+      q: '주 15시간 미만이면 주휴수당을 못 받나요?',
+      a: `4주 동안을 평균해 1주 소정근로시간이 15시간 미만이면 근로기준법 제18조 제3항에 따라 주휴일 규정(제55조)이 적용되지 않아 법정 주휴수당은 없습니다. 정확히 15시간이면 대상이고, 2027년에는 주휴 3시간 × 10,700원 = ${won(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 15 }).weeklyHolidayPay)}이 붙습니다. 주휴수당이 없어도 최저임금 ${num(MIN_WAGE_2027)}원은 그대로 적용되고, 회사가 유급휴일을 따로 약정했다면 그 약정을 따릅니다.`,
+    },
+    {
+      q: '월급에 주휴수당이 들어 있는지 어떻게 확인하나요?',
+      a: `월급을 월 기준시간으로 나눠 시급이 ${num(MIN_WAGE_2027)}원 이상인지 보면 됩니다. 주 40시간이면 209시간이라 월급 ${won(MIN_WAGE_2027 * 209)} 이상이어야 하고, 이 금액에는 주휴 8시간분 85,600원이 이미 들어 있습니다. 주 20시간이면 104시간이라 월급 ${won(computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 }).monthlyPay)}이 기준입니다. 월급제는 주휴수당을 따로 더 주지 않아도 월 기준시간을 채우면 최저임금을 충족합니다.`,
+    },
+    {
+      q: '수습 기간에는 최저임금의 90%만 줘도 되나요?',
+      a: `1년 이상의 기간을 정해 근로계약을 맺고 수습 중이며 수습을 시작한 날부터 3개월 이내일 때만 최저임금의 10%를 줄일 수 있습니다(최저임금법 제5조 제2항, 시행령 제3조). 2027년에는 시급 ${num(Math.round(MIN_WAGE_2027 * 0.9))}원이고 월 환산 ${won(computeMinimumWage({ hourlyWage: Math.round(MIN_WAGE_2027 * 0.9), weeklyHours: 40 }).monthlyPay)}입니다. 1년 미만 계약이거나 단순노무업무(한국표준직업분류 대분류 9)라면 감액할 수 없고, 3개월이 지나면 ${num(MIN_WAGE_2027)}원을 줘야 합니다.`,
+    },
+    {
+      q: '5인 미만 사업장도 최저임금·주휴수당이 적용되나요?',
+      a: '둘 다 적용됩니다. 최저임금법은 근로자 1명 이상을 쓰는 모든 사업장에 적용되고(제3조 제1항), 주휴일 규정(근로기준법 제55조 제1항)은 시행령 별표 1에 들어 있어 5인 미만 사업장에도 적용됩니다. 다만 연차(제60조)와 연장·야간·휴일 가산수당(제56조)은 5인 미만에 적용되지 않습니다.',
+    },
+    {
+      q: '최저임금보다 적게 받으면 어떻게 하나요?',
+      a: '최저임금에 못 미치는 금액으로 정한 근로계약 부분은 무효이고, 최저임금과 같은 금액을 주기로 한 것으로 봅니다(최저임금법 제6조 제3항). 차액을 청구할 수 있고 임금채권 소멸시효는 3년입니다(근로기준법 제49조). 사업장 소재지 관할 지방고용노동관서에 진정을 내거나 고용노동부 상담센터(1350)에 문의하세요. 사용자는 3년 이하의 징역 또는 2천만원 이하의 벌금에 처해질 수 있습니다(제28조 제1항).',
+    },
+    {
+      q: '2026년 12월에 일한 급여를 2027년 1월에 받으면 어느 최저임금이 적용되나요?',
+      a: '근로를 제공한 기간이 기준입니다. 2026년 12월 근로분은 2027년 1월에 지급해도 2026년 최저임금 10,320원으로 판단하고, 2027년 1월 1일 이후 근로분부터 10,700원이 적용됩니다(최저임금법 제10조 제2항, 고시 적용 기간 2027.1.1~12.31). 급여 기간이 12월 21일~1월 20일처럼 해를 걸치면 기간별 근로시간에 각 연도 시급을 곱해 나눠 계산합니다.',
+    },
+    {
+      q: '3.3%를 떼고 받는 알바도 최저임금이 적용되나요?',
+      a: '최저임금은 근로기준법상 근로자에게 적용됩니다. 계약서에 프리랜서(사업소득 3.3% 원천징수)로 적혀 있어도 출퇴근 시간, 업무 지시, 보수 지급 방식 등 실질이 근로자에 해당하면 최저임금과 주휴수당이 적용될 수 있습니다. 반대로 독립해서 일을 맡기는 위탁 계약이라면 최저임금 대상이 아닙니다. 판단이 갈리면 고용노동부 상담(1350)이나 공인노무사에게 확인하세요.',
+    },
+  ],
+  body: () => {
+    const r14 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 14 });
+    const r15 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 15 });
+    const r16 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 16 });
+    const r20 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 20 });
+    const r20p = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 20 });
+    const r24 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 24 });
+    const r30 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 30 });
+    const r32 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 32 });
+    const r40 = computeMinimumWage({ hourlyWage: MIN_WAGE_2027, weeklyHours: 40 });
+    const r40p = computeMinimumWage({ hourlyWage: MINIMUM_WAGE.hourly, weeklyHours: 40 });
+    const ins27 = employeePremiums(r20.monthlyPay, 2027);
+    const pt20 = computePartTimePay({ hourlyWage: MIN_WAGE_2027, dailyHours: 4, weeklyDays: 5, deductionType: 'none' });
+    const m27 = MIN_WAGE_2027 * 209;
+    const bonusCap = Math.round(m27 * 0.25);
+    const welfareCap = Math.round(m27 * 0.07);
+    return `
+<p class="lead">2027년 1월 1일부터 전국 모든 사업장의 최저임금이 시간급 <strong>${num(MIN_WAGE_2027)}원</strong>이 됩니다(고용노동부고시 제2026-60호, 2026년 8월 5일). 2026년 ${num(MINIMUM_WAGE.hourly)}원보다 380원(3.7%) 오른 금액이고, 주 소정근로 40시간 기준 월 환산액은 <strong>${won(r40.monthlyPay)}</strong>, 8시간 일급은 ${won(r40.dailyPay)}입니다. 이 ${num(m27)}원은 유급 주휴 8시간을 넣은 209시간을 기준으로 한 금액이라 주휴수당이 이미 들어 있습니다. 시급제 알바는 시급 10,700원에 주휴수당이 따로 붙으므로, 주 15시간 이상 일할 때 주휴수당·주급·월급이 어떻게 달라지는지 <a href="${UP}part-time-pay/">알바 급여 계산기</a>와 같은 코드로 계산해 정리했습니다. 2026년 12월에 일한 몫은 2027년 1월에 지급해도 10,320원이 기준입니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#overview">2027년 최저임금 10,700원 — 한눈에</a></li>
+    <li><a href="#compare">2026년과 비교 — 시급 380원, 월급 79,420원</a></li>
+    <li><a href="#hours209">209시간은 어떻게 나오나 — 월 환산액에 주휴수당이 들어 있다</a></li>
+    <li><a href="#condition">알바 주휴수당 조건 — 4주 평균 15시간 이상, 개근</a></li>
+    <li><a href="#hours">주 소정근로시간별 주휴수당·주급·월급</a></li>
+    <li><a href="#parttime">하루 4시간 × 주 5일(주 20시간) 알바 계산</a></li>
+    <li><a href="#exception">5인 미만·수습 90%·최저임금 산입 범위</a></li>
+    <li><a href="#check">시급·주급·월급, 최저임금 미달 확인법</a></li>
+    <li><a href="#claim">2027년 최저임금 위반 — 신고와 구제</a></li>
+    <li><a href="#checklist">알바생·사장님 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="overview">1. 2027년 최저임금 10,700원 — 한눈에</h2>
+<p>2027년 적용 최저임금은 2026년 7월 14일 최저임금위원회 전원회의에서 시간급 10,700원으로 의결됐고, 고용노동부가 8월 5일 고시 제2026-60호로 확정했습니다. 적용 기간은 2027년 1월 1일부터 12월 31일까지 1년입니다. 고시는 사업의 종류별 구분을 두지 않아 모든 업종·모든 사업장에 같은 금액이 적용되고, 도급제 근로자도 별도 금액 없이 같은 10,700원을 받습니다.</p>
+${mwHistoryTable()}
+<p>최저임금은 근로기준법상 근로자라면 고용 형태를 가리지 않고 적용됩니다. 정규직·기간제·단시간·아르바이트·청소년·외국인 근로자 모두 대상이고, 근로자가 1명뿐인 사업장도 포함됩니다(최저임금법 제3조 제1항). 제외되는 경우는 동거하는 친족만을 사용하는 사업, 가사사용인, 선원법을 적용받는 선원, 고용노동부장관의 적용제외 인가를 받은 사람뿐입니다.</p>
+<p>적용 시기는 임금을 <strong>지급한 날</strong>이 아니라 <strong>근로를 제공한 기간</strong>이 기준입니다. 2026년 12월에 일한 급여를 2027년 1월에 지급하더라도 2026년 최저임금 ${num(MINIMUM_WAGE.hourly)}원으로 판단하고, 2027년 1월 1일부터 일한 몫에는 지급 시기와 관계없이 ${num(MIN_WAGE_2027)}원이 적용됩니다(최저임금법 제10조 제2항). 급여 기간이 해를 걸치면 12월과 1월 근로시간을 나눠 각각의 시급을 곱해야 합니다. 연말에 계약서와 급여표를 2027년 단가로 정비해 두지 않으면 1월부터 곧바로 미달이 됩니다.</p>
+<p>최저임금에 연동된 제도도 함께 오릅니다. 2027년 실업급여 하한액은 ${num(MIN_WAGE_2027)}원 × 8시간 × 80% = ${won(MIN_WAGE_2027 * 8 * 0.8)}으로 2026년 상한액(68,100원)보다 높습니다(<a href="${UP}guides/unemployment-benefit-conditions-2026/">실업급여 수급 조건과 계산</a>).</p>
+
+<h2 id="compare">2. 2026년과 비교 — 시급 380원, 월급 79,420원</h2>
+<p>2026년 최저임금 ${num(MINIMUM_WAGE.hourly)}원과 비교하면 시간급은 380원(3.68%, 공식 표기는 3.7%) 올랐습니다. 주 40시간 근무자의 월 환산액은 ${num(r40p.monthlyPay)}원에서 ${num(r40.monthlyPay)}원으로 <strong>${num(r40.monthlyPay - r40p.monthlyPay)}원</strong>, 연 환산으로는 ${num(r40.annualPay - r40p.annualPay)}원 늘어납니다. 최근 5년 인상률 가운데 2023년(5.0%) 다음으로 높은 인상률입니다.</p>
+${mwCompareTable()}
+<p>고용노동부는 2027년 최저임금 인상으로 영향을 받는 근로자를 66만 명(영향률 3.8%, 고용형태별 근로실태조사 기준)으로 추정했습니다. 알바생이 많은 음식·숙박업, 도소매업처럼 인건비 비중이 큰 곳은 1월 전에 시급표를 다시 짜야 합니다. 시급만 10,700원으로 올리고 주휴수당을 빼면 최저임금 미달로 이어지기 쉽습니다.</p>
+
+<h2 id="hours209">3. 209시간은 어떻게 나오나 — 월 환산액에 주휴수당이 들어 있다</h2>
+<p>월 환산액 ${won(r40.monthlyPay)}의 기준이 되는 209시간은 이렇게 나옵니다. 주 40시간을 일하면 유급 주휴 8시간이 붙어 한 주가 48시간이 되고, 48시간 × 365일 ÷ 7일 ÷ 12개월 = 208.57시간을 반올림한 값이 209시간입니다. 여기에 시급 ${num(MIN_WAGE_2027)}원을 곱하면 ${num(MIN_WAGE_2027)} × 209 = ${won(r40.monthlyPay)}이 됩니다. 이 안에 주휴 8시간분 <strong>${won(r40.weeklyHolidayPay)}</strong>이 이미 들어 있으므로, 월급제로 ${won(r40.monthlyPay)}을 받는 근로자에게 주휴수당을 또 더하지 않아도 최저임금을 충족합니다.</p>
+<p>주 40시간보다 적게 일하는 알바는 자기 주 소정근로시간에 주휴시간을 더해 같은 방식으로 월 기준시간을 구합니다. 예를 들어 주 20시간이면 (20 + 4) × 365 ÷ 12 ÷ 7 = 104.29시간을 반올림한 <strong>104시간</strong>이 월 기준시간이고, 104 × 10,700원 = ${won(r20.monthlyPay)}이 월급이 됩니다. 주 15시간이면 78시간(${won(r15.monthlyPay)}), 주 30시간이면 156시간(${won(r30.monthlyPay)})입니다. 주휴수당이 나오지 않는 주 14시간은 주휴 0시간으로 14 × 365 ÷ 12 ÷ 7 = 60.83 → 61시간, ${won(r14.monthlyPay)}입니다.</p>
+<p>반대로 시급제 알바는 시급 10,700원에 주휴수당을 따로 받습니다. 주 15시간 이상인데 주휴수당을 주지 않으면 최저임금 미달과 주휴수당 미지급이 함께 문제가 됩니다. <a href="${UP}minimum-wage/">최저임금·주휴수당 계산기</a>에서 같은 식으로 확인할 수 있습니다.</p>
+
+<h2 id="condition">4. 알바 주휴수당 조건 — 4주 평균 15시간 이상, 개근</h2>
+<p>주휴수당은 사용자가 근로자에게 1주에 평균 1회 이상의 유급휴일을 보장해야 한다는 근로기준법 제55조 제1항에서 나옵니다. 그 유급휴일은 1주 동안의 소정근로일을 개근한 근로자에게 주며(근로기준법 시행령 제30조 제1항), 4주 동안(4주 미만 근로하면 그 기간)을 평균해 1주 소정근로시간이 15시간 미만인 근로자에게는 적용되지 않습니다(근로기준법 제18조 제3항). 정확히 15시간이면 대상입니다.</p>
+<p>조건은 두 가지입니다. ① 4주 평균 주 소정근로시간이 15시간 이상, ② 그 주의 소정근로일을 개근. 소정근로시간은 근로계약서에 정한 근로시간이라 실제로 더 일했거나 덜 일한 시간이 아니라 계약서 기준으로 봅니다. <strong>개근</strong>은 결근이 없는 상태이고, 지각·조퇴는 결근으로 보지 않아 주휴수당이 나옵니다(고용노동부 상담). 휴게시간은 소정근로시간에 들어가지 않으므로, 하루 4시간을 계약했으면 그 4시간이 근로시간입니다.</p>
+<p>주휴수당은 <strong>1일 소정근로시간 × 시급</strong>입니다. 통상근로자가 주 5일·하루 8시간(주 40시간)인 사업장에서 단시간 근로자의 주휴시간은 1주 소정근로시간 ÷ 40 × 8이고, 4주 소정근로시간을 통상근로자의 총 소정근로일수(20일)로 나눈 값과 같습니다(근로기준법 시행령 별표 2). 주 20시간이면 4시간, 주 30시간이면 6시간이고, 주 40시간 이상이면 8시간이 상한입니다.</p>
+<p>주 15시간 이상이면 5인 미만 사업장에서도 주휴수당을 받습니다. 근로기준법 시행령 별표 1은 상시 4명 이하 사업장에도 제55조 제1항(주휴일)을 적용하도록 하고 있습니다. 반면 연차(제60조)와 연장·야간·휴일 가산수당(제56조)은 5인 미만에 적용되지 않습니다. 최저임금은 사업장 규모와 관계없이 적용됩니다.</p>
+<p>그만두는 주에도 주휴수당이 붙는지가 자주 다툼이 됩니다. 고용노동부는 2021년 8월 4일 행정해석을 바꿔, <strong>1주간 근로관계가 유지되고 소정근로일에 개근했다면 다음 주에 근무가 예정돼 있지 않아도 주휴수당이 발생</strong>한다고 봅니다. 예를 들어 소정근로일이 월~금, 주휴일이 일요일이면 월~금 개근하고 토요일에 퇴직하면 받지 못하지만, 월~일요일까지 근로관계가 유지되고 다음 월요일에 퇴직하면 주휴수당이 발생합니다. 주 중간에 퇴사하면 그 주 소정근로일을 다 채우지 못해 주휴수당이 없습니다.</p>
+
+<h2 id="hours">5. 주 소정근로시간별 주휴수당·주급·월급</h2>
+<p>2027년 시급 ${num(MIN_WAGE_2027)}원 기준으로 주 소정근로시간을 바꿔 가며 계산하면 아래 표처럼 됩니다. 모두 통상근로자가 주 40시간인 사업장을 가정했고, <a href="${UP}part-time-pay/">알바 급여 계산기</a>·<a href="${UP}minimum-wage/">최저임금 계산기</a>와 같은 코드로 계산했습니다.</p>
+${mwHoursTable()}
+<p>가장 눈에 띄는 곳은 <strong>주 14시간과 15시간의 경계</strong>입니다. 주 14시간이면 주휴수당이 0원이고 주급은 ${won(r14.weeklyPay)}, 월급은 ${won(r14.monthlyPay)}입니다. 주 15시간이 되면 주휴 3시간 × 10,700원 = ${won(r15.weeklyHolidayPay)}이 붙어 주급 ${won(r15.weeklyPay)}, 월급 ${won(r15.monthlyPay)}이 됩니다. 한 시간을 더 일했을 뿐인데 월급은 ${num(r15.monthlyPay - r14.monthlyPay)}원(${(((r15.monthlyPay - r14.monthlyPay) / r14.monthlyPay) * 100).toFixed(1)}%)이 늘어납니다. 주 14시간으로 맞춰 놓은 알바라면 계약서를 한 번 확인해 보세요.</p>
+<p>같은 논리로 주 16시간이면 3.2시간 ${won(r16.weeklyHolidayPay)}, 주 24시간이면 4.8시간 ${won(r24.weeklyHolidayPay)}, 주 32시간(주 4일 8시간)이면 6.4시간 ${won(r32.weeklyHolidayPay)}이 주휴수당입니다. 주 40시간은 8시간 ${won(r40.weeklyHolidayPay)}이 상한이고, 주급은 ${won(r40.weeklyPay)}, 월급은 ${won(r40.monthlyPay)}입니다.</p>
+
+<h2 id="parttime">6. 하루 4시간 × 주 5일(주 20시간) 알바 계산</h2>
+<p>가장 흔한 알바 형태인 하루 4시간·주 5일을 끝까지 계산해 보겠습니다. 주 20시간은 4주 평균 15시간 이상이라 주휴수당이 붙습니다. 2027년 시급 ${num(MIN_WAGE_2027)}원이면 주 근무시간분 20시간 × 10,700원 = ${won(r20.weeklyPay - r20.weeklyHolidayPay)}, 주휴수당 4시간 × 10,700원 = ${won(r20.weeklyHolidayPay)}을 합쳐 <strong>주급 ${won(r20.weeklyPay)}</strong>입니다. 월 기준시간은 104시간이라 <strong>월급은 ${won(r20.monthlyPay)}</strong>(세전)이 됩니다. <a href="${UP}part-time-pay/">알바 급여 계산기</a>에 시급 10,700원·하루 4시간·주 5일을 넣으면 같은 ${won(pt20.monthlyPay)}이 나옵니다.</p>
+${mwWalkTable()}
+<p>2026년 시급 10,320원 기준 월급은 ${won(r20p.monthlyPay)}이었습니다. 같은 104시간으로 2027년에는 ${won(r20.monthlyPay)}이 되어 월 ${num(r20.monthlyPay - r20p.monthlyPay)}원(+${(((r20.monthlyPay - r20p.monthlyPay) / r20p.monthlyPay) * 100).toFixed(1)}%) 오릅니다. 연 환산 ${won(r20.annualPay)}입니다. 주급도 ${won(r20p.weeklyPay)}에서 ${won(r20.weeklyPay)}으로 9,120원 오릅니다.</p>
+<p>세전 월급 ${won(r20.monthlyPay)}에서 공제가 붙으면 실수령액이 달라집니다. 1개월 이상 계속 근무하고 월 60시간(주 15시간) 이상이면 4대보험 가입 대상이고, 사업소득으로 계약한 프리랜서는 3.3%를 원천징수합니다.</p>
+${mwDeductionTable()}
+<p>3.3%는 사업소득(프리랜서) 계약에 붙는 원천징수(소득세 3% + 지방소득세 0.3%)이고, 2027년 5월에 종합소득세 신고를 해야 합니다. 4대보험 약식은 근로자 부담분만 계산한 값으로 국민연금 5%(${num(ins27.pension)}원), 건강보험 3.595%(${num(ins27.health)}원), 장기요양 ${num(ins27.longTermCare)}원, 고용보험 0.9%(${num(ins27.employment)}원)이고 산재보험은 사업주 부담이라 빠져 있습니다. 단시간 4대보험 적용에도 예외가 있으니 사업장에 확인하세요. 2027년 요율 전체는 <a href="${UP}guides/four-insurance-rates-2026-2027/">4대보험 요율 총정리 2026~2027</a>에 정리했습니다.</p>
+
+<h2 id="exception">7. 5인 미만·수습 90%·최저임금 산입 범위</h2>
+<p>최저임금에는 예외와 계산에서 빼는 임금이 있어 월급명세서를 그대로 비교하면 판정을 틀리기 쉽습니다. 먼저 <strong>수습 감액</strong>부터 봅니다. 1년 이상의 기간을 정해 근로계약을 맺고 수습 중에 있으며 수습을 시작한 날부터 3개월 이내인 사람은 최저임금의 10%를 줄일 수 있습니다(최저임금법 제5조 제2항, 시행령 제3조). 2027년에는 시급 ${num(Math.round(MIN_WAGE_2027 * 0.9))}원, 월 환산 ${won(computeMinimumWage({ hourlyWage: Math.round(MIN_WAGE_2027 * 0.9), weeklyHours: 40 }).monthlyPay)}입니다. 1년 미만 계약이거나 단순노무업무(한국표준직업분류 대분류 9)에 종사하면 감액할 수 없고, 3개월이 지나면 ${num(MIN_WAGE_2027)}원을 줘야 합니다.</p>
+${mwProbationTable()}
+<p>다음은 <strong>최저임금 산입 범위</strong>입니다. 최저임금은 매월 1회 이상 정기적으로 지급하는 임금을 시간급으로 환산해 비교하며(최저임금법 제6조 제4항), 일부 임금은 아예 빼거나 월 환산액의 일정 비율까지만 빼 줍니다. 2027년 월 환산액 ${won(m27)} 기준으로 계산하면 아래와 같습니다.</p>
+${mwScopeTable()}
+<p>예를 들어 월급제 근로자가 월 60만원의 상여금을 받으면, 그중 ${won(bonusCap)}은 최저임금 계산에서 빠지고 ${won(600000 - bonusCap)}만 최저임금 비교대상에 들어갑니다. 식대를 월 20만원 받으면 ${won(welfareCap)}까지 빠지고 나머지 ${won(200000 - welfareCap)}은 산입됩니다.</p>
+<p><strong>5인 미만 사업장</strong>이라면 최저임금과 주휴수당은 그대로 적용되고 연장·야간·휴일 가산수당과 연차만 빠집니다. 최저임금도 주휴수당도 받지 못하는 경우는 4주 평균 15시간 미만이거나 최저임금 적용 제외 사유에 해당할 때뿐입니다.</p>
+
+<h2 id="check">8. 시급·주급·월급, 최저임금 미달 확인법</h2>
+<p>최저임금 미달 여부는 ① 최저임금에 산입하지 않는 임금을 뺀 뒤 ② 임금을 해당 기간의 적용기준 시간으로 나눠 시간급으로 환산하고 ③ 10,700원과 비교하는 순서로 판정합니다(최저임금법 제6조 제4항, 시행령 제5조). 시급제는 시급이 10,700원 이상이면 되고, 주 15시간 이상이면 주휴수당이 별도로 붙습니다.</p>
+<p><strong>일급제</strong>는 일급을 1일 소정근로시간으로 나눕니다. 8시간 일하고 일급 85,600원이면 10,700원으로 정확히 기준을 맞춘 것입니다. 7시간 일하고 일급 74,900원을 받으면 74,900 ÷ 7 = 10,700원이고, 7시간인데 일급 74,000원이면 10,571원으로 미달입니다.</p>
+<p><strong>주급제</strong>는 주급을 1주의 최저임금 적용기준 시간(주 소정근로 + 주휴시간)으로 나눕니다. 주 20시간·주급 ${won(r20.weeklyPay)}이면 20 + 4 = 24시간으로 나눠 10,700원으로 기준을 맞춘 것입니다. 주급이 ${won(r20.weeklyPay)}보다 적으면 미달입니다.</p>
+<p><strong>월급제</strong>는 월급을 월 기준시간으로 나눕니다. 주 40시간이면 209시간이라 월급 ${won(r40.monthlyPay)} 이상이어야 하고, 주 20시간이면 104시간이라 ${won(r20.monthlyPay)} 이상이어야 합니다. 월급제 월 환산액에는 주휴수당이 들어 있으므로 "월급에 주휴수당이 포함돼 있다"는 말이 맞는지 먼저 기준시간으로 확인하세요. 월급이 ${won(r40.monthlyPay)} 이상이면 주휴수당을 따로 주지 않아도 위법은 아니지만, 월급이 기준보다 적고 주휴수당도 없다면 미달입니다.</p>
+<p>근로계약서에 시급이나 월급을 최저임금보다 낮게 적으셨다면, 그 부분은 무효이고 최저임금과 같은 금액을 지급하기로 한 것으로 봅니다(최저임금법 제6조 제3항). 최저임금이 올랐다는 이유로 기존 임금을 깎는 것도 금지됩니다(같은 조 제2항). 계약서에 프리랜서(3.3%)로 적혀 있더라도 실질이 근로자에 해당하면 최저임금과 주휴수당이 적용될 수 있습니다(고용노동부 상담 1350).</p>
+
+<h2 id="claim">9. 2027년 최저임금 위반 — 신고와 구제</h2>
+<p>사용자가 최저임금보다 적은 임금을 지급하거나 최저임금을 이유로 종전 임금을 낮추면 <strong>3년 이하의 징역 또는 2천만원 이하의 벌금</strong>에 처해집니다(최저임금법 제28조 제1항, 징역과 벌금 병과 가능). 도급인이 인건비 단가를 최저임금 미만으로 정해 수급인이 임금을 덜 주면 도급인이 연대 책임을 지고(같은 법 제6조 제7항), 시정지시를 이행하지 않으면 2년 이하의 징역 또는 1천만원 이하의 벌금입니다(제28조 제2항). 사용자는 최저임금액과 산입하지 않는 임금, 효력발생 연월일 등을 게시하거나 알려야 하고, 이를 어기면 100만원 이하의 과태료가 붙습니다(제11조, 제31조 제1항).</p>
+<p>최저임금을 못 받았다면 사업장 소재지 관할 지방고용노동관서에 진정을 내거나 고용노동부 상담센터(1350)·노동포털에서 절차를 안내받을 수 있습니다. 퇴사 후에도 임금채권 소멸시효 3년(근로기준법 제49조) 안이면 차액을 청구할 수 있고, 최저임금법 위반의 공소시효는 5년입니다(고용노동부 상담). 근로계약서, 급여명세서, 출퇴근 기록, 통장 입금 내역을 모아 두면 판정이 빨라집니다.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>이 사이트의 최저임금 계산기·알바 급여 계산기 엔진은 아직 2026년 최저임금(${num(MINIMUM_WAGE.hourly)}원)을 기준으로 미달 여부를 판정하므로, 2027년 기준을 확인할 때는 시급 칸에 ${num(MIN_WAGE_2027)}원을 넣고 결과가 ${num(MIN_WAGE_2027)}원 이상인지 직접 비교하세요. 주휴시간은 통상근로자가 주 40시간(주 5일·1일 8시간)인 사업장을 가정해 min(주 소정근로, 40) ÷ 40 × 8로 계산합니다. 계산기는 수습 감액, 최저임금 산입 범위(상여금·복리후생비), 연장·야간·휴일 가산, 5인 미만 차이를 반영하지 않습니다. 6번 표의 4대보험 약식은 2027년 요율(국민연금 10%·건강보험 7.19%·장기요양 13.90%·고용보험 0.9%)로 다시 계산해 산재보험과 소득세를 뺀 값이고, 계산기의 4대보험 선택지는 2026년 요율을 씁니다.</p>
+</div>
+
+<h2 id="checklist">10. 알바생·사장님 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>2027년 1월 1일 근로분부터 10,700원</strong>
+    <p>2026년 12월 근로분은 1월에 지급해도 10,320원입니다. 급여 기간이 해를 걸치면 나눠 계산하세요.</p>
+  </li>
+  <li>
+    <strong>주 15시간 이상이면 주휴수당</strong>
+    <p>4주 평균 15시간 이상이고 그 주 소정근로일을 개근하면 발생합니다. 정확히 15시간도 대상이고, 주 20시간이면 주휴 4시간 ${won(r20.weeklyHolidayPay)}입니다.</p>
+  </li>
+  <li>
+    <strong>주급·월급은 기준시간으로 나눠 시급 환산</strong>
+    <p>주 40시간이면 209시간 ${won(r40.monthlyPay)}, 주 20시간이면 104시간 ${won(r20.monthlyPay)}, 주 15시간이면 78시간 ${won(r15.monthlyPay)}이 월 기준입니다.</p>
+  </li>
+  <li>
+    <strong>월 환산액에는 주휴수당이 포함</strong>
+    <p>${won(r40.monthlyPay)}에는 주휴 8시간분 ${won(r40.weeklyHolidayPay)}이 들어 있습니다. 월급제는 주휴수당을 또 더하지 않습니다.</p>
+  </li>
+  <li>
+    <strong>수습 90%는 요건을 다 갖출 때만</strong>
+    <p>1년 이상 계약, 수습 시작 후 3개월 이내, 단순노무업무가 아닐 때만 ${num(Math.round(MIN_WAGE_2027 * 0.9))}원이 가능합니다. 3개월이 지나면 ${num(MIN_WAGE_2027)}원입니다.</p>
+  </li>
+  <li>
+    <strong>상여금·식대는 25%·7%까지 빼고 본다</strong>
+    <p>2027년 월 환산액 기준 상여금 ${won(bonusCap)}, 복리후생비 ${won(welfareCap)}까지 최저임금 산입에서 뺄 수 있습니다. 연장·야간·휴일 가산수당은 전액 제외입니다.</p>
+  </li>
+  <li>
+    <strong>사장님: 1월 1일 전에 단가표·계약서·게시물 정비</strong>
+    <p>최저임금 알림 의무 위반은 100만원 이하 과태료입니다. 시급만 올리고 주휴수당을 빼면 미달이 나기 쉬워 주급 단위로 다시 계산하세요.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>알바 급여(주휴수당) 계산하기</strong>
+    <p>시급·하루 근무시간·주 근무일수를 넣으면 주 소정근로시간과 주휴수당을 구해 주급·월급·연봉과 공제별 실수령액을 한 줄씩 보여줍니다. 2027년 기준은 시급 ${num(MIN_WAGE_2027)}원을 넣으세요.</p>
+  </div>
+  <a class="btn" href="${UP}part-time-pay/">알바 급여 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}part-time-pay/">알바 급여 계산기 (주휴수당)</a>
+  <a href="${UP}minimum-wage/">최저임금·주휴수당 계산기</a>
+  <a href="${UP}salary/">연봉 실수령액 계산기</a>
+  <a href="${UP}annual-leave/">연차수당 계산기</a>
+  <a href="${UP}four-insurance/">4대보험 계산기</a>
+  <a href="${UP}guides/annual-leave-allowance-weekly-holiday-pay-2026/">연차수당 계산과 주휴수당 조건 2026</a>
+  <a href="${UP}guides/overtime-night-holiday-pay-2026/">연장·야간·휴일수당 계산 2026</a>
+  <a href="${UP}guides/unemployment-benefit-conditions-2026/">실업급여 수급 조건과 계산 2026</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -8620,6 +9035,7 @@ export const GUIDES = [
   jeonseGuide,
   pensionGuide,
   brokerageGuide,
+  minimumWageGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
