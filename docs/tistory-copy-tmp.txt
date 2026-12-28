@@ -1,0 +1,15 @@
+<div style="font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all">
+<p>이 글은 <a href="https://silsoocalc.com/guides/minimum-wage-2027-weekly-holiday-pay/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>의 핵심만 요약한 것입니다.</p>
+<p><img src="https://silsoocalc.com/og/minimum-wage-2027-weekly-holiday-pay.png" alt="2027 최저임금 10,700원과 주휴수당" style="max-width:100%;height:auto;border-radius:10px"></p>
+<p><strong>2027년 최저임금은 시간급 10,700원, 주 소정근로 40시간 기준 월 환산액 2,236,300원입니다.</strong> 2026년 10,320원보다 380원(3.7%) 올랐고, 고용노동부고시 제2026-60호로 2027년 1월 1일부터 12월 31일까지 업종 구분 없이 모든 사업장에 적용됩니다. 적용 기준은 지급일이 아니라 근로를 제공한 기간이라, 2026년 12월 근로분은 1월에 지급해도 10,320원입니다.</p>
+<ul>
+<li>주 40시간 월급: 2,236,300원(209시간, 주휴 8시간 포함) · 일급 85,600원 · 주급 513,600원</li>
+<li>주 20시간 알바(하루 4시간 × 5일): 주휴 4시간 42,800원, 주급 256,800원, 월급 1,112,800원</li>
+<li>주휴수당 조건: 4주 평균 1주 소정근로시간 15시간 이상 + 소정근로일 개근 (정확히 15시간도 대상)</li>
+<li>주 14시간 → 15시간 경계: 주휴수당 0원 → 32,100원, 월급 652,700원 → 834,600원</li>
+<li>수습 감액: 1년 이상 근로계약·수습 시작 후 3개월 이내·단순노무업무 제외 → 10% 감액 시급 9,630원</li>
+</ul>
+<p>주 소정근로시간별 표, 209시간의 원리, 최저임금 산입 범위(상여금 25%·복리후생비 7%), 미달 확인법과 신고 절차는 원문 가이드에 정리했습니다.</p>
+<p>내 시급으로 주휴수당과 월급은 <a href="https://silsoocalc.com/part-time-pay/" target="_blank" rel="noopener">알바 급여 계산기</a>, 최저임금 충족 여부는 <a href="https://silsoocalc.com/minimum-wage/" target="_blank" rel="noopener">최저임금·주휴수당 계산기</a>에서 바로 계산할 수 있습니다.</p>
+<p>→ 원문 전체 보기: <a href="https://silsoocalc.com/guides/minimum-wage-2027-weekly-holiday-pay/" target="_blank" rel="noopener">2027 최저임금 10,700원과 주휴수당 — 실속계산기</a></p>
+</div>
