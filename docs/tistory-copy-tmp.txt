@@ -1,0 +1,15 @@
+<div style="font-size:15px;line-height:1.8;color:#333b47;word-break:keep-all">
+<p>이 글은 <a href="https://silsoocalc.com/guides/loan-interest-repayment-2026/" target="_blank" rel="noopener">실속계산기 원문 가이드</a>의 핵심만 요약한 것입니다.</p>
+<p><img src="https://silsoocalc.com/og/loan-interest-repayment-2026.png" alt="대출 이자 계산, 3가지 상환 방식 비교" style="max-width:100%;height:auto;border-radius:10px"></p>
+<p><strong>3억원을 연 4.5%로 30년 빌리면 원리금균등은 매달 1,520,056원, 총 이자 247,220,123원입니다.</strong> 같은 조건에서 원금균등은 총 이자 203,062,500원으로 4,416만원 적고, 만기일시는 405,000,000원으로 1억 5,778만원 많습니다. 2026년 12월 기준금리는 연 3.25%, 주택담보대출 평균금리는 연 4.98%(10월)입니다.</p>
+<ul>
+<li>원리금균등: 월 1,520,056원 · 총 이자 247,220,123원 · 첫 달 이자 비중 74.0%</li>
+<li>원금균등: 첫 달 1,958,333원 → 마지막 달 836,578원 · 총 이자 203,062,500원</li>
+<li>만기일시: 매달 이자 1,125,000원 · 만기에 301,125,000원 · 총 이자 405,000,000원</li>
+<li>금리 1%p 인상(4.5→5.5%): 월 +183,311원 · 총 이자 +65,992,000원</li>
+<li>중도상환수수료: 3년 이내만 부과, 3억원·0.65%·1년 경과면 1,300,000원, 3년 지나면 0원</li>
+</ul>
+<p>금리별·기간별 표, 회차별 이자 비중, 대환 손익분기, 장기주택저당차입금 이자 소득공제는 원문 가이드에 정리했습니다.</p>
+<p>내 대출의 월 납입액과 총 이자는 <a href="https://silsoocalc.com/loan/" target="_blank" rel="noopener">대출 이자 계산기</a>, 빌릴 수 있는 한도는 <a href="https://silsoocalc.com/dsr/" target="_blank" rel="noopener">DSR 대출한도 계산기</a>에서 바로 계산할 수 있습니다.</p>
+<p>→ 원문 전체 보기: <a href="https://silsoocalc.com/guides/loan-interest-repayment-2026/" target="_blank" rel="noopener">대출 이자 계산, 3가지 상환 방식 비교 — 실속계산기</a></p>
+</div>
