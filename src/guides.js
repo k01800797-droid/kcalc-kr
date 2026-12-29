@@ -15,6 +15,7 @@ import { computeBonus } from './calcs/bonus.js';
 import { computeOvertime } from './calcs/overtime.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { computeBrokerageFee } from './calcs/brokerage-fee.js';
+import { computeLoan } from './calcs/loan.js';
 import { computePartTimePay } from './calcs/part-time-pay.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
@@ -9008,6 +9009,489 @@ ${mwScopeTable()}
   },
 };
 
+// ── 25편: 대출 이자 계산 — 원리금균등·원금균등·만기일시 ──────────────────────
+/** 기준 사례: 3억원·연 4.5%·30년. 이 글의 표와 예시는 모두 이 입력 하나에서 나온다. */
+const LOAN_DEMO = { principal: 300_000_000, annualRate: 0.045, months: 360 };
+const loanDemo = (method, over = {}) => computeLoan({ ...LOAN_DEMO, method, ...over });
+
+/** 2026년 1월 재산정 공시된 5대 시중은행·카카오뱅크 가계 주택담보대출 중도상환수수료율(%). */
+const LOAN_FEES_2026 = [
+  { bank: 'KB국민은행', fixed: 0.75, variable: 0.55 },
+  { bank: '신한은행', fixed: 0.59, variable: 0.69 },
+  { bank: '하나은행', fixed: 0.65, variable: 0.78 },
+  { bank: 'NH농협은행', fixed: 0.63, variable: 0.93 },
+  { bank: '우리은행', fixed: 0.71, variable: 0.95 },
+  { bank: '카카오뱅크', fixed: 0, variable: 0 },
+];
+
+/** 3억원·연 4.5%·30년 원리금균등 계산 단계 표. */
+function loanWalkTable() {
+  const r = loanDemo('equal-payment');
+  const first = r.schedule[0];
+  const last = r.schedule.at(-1);
+  const rows = [
+    ['① 대출 원금', `${num(LOAN_DEMO.principal)}원`, '3억원'],
+    ['② 월 이자율', '0.375%', '연 4.5% ÷ 12'],
+    ['③ 첫 달 이자', `${num(first.interest)}원`, `${num(LOAN_DEMO.principal)} × 0.375%`],
+    ['④ 첫 달 원금', `${num(first.principal)}원`, `월 납입액 ${num(r.monthlyPayment)}원 − 이자`],
+    ['⑤ 월 납입액', `${num(r.monthlyPayment)}원`, '원금 × r(1+r)^n ÷ ((1+r)^n − 1), r = 0.375%, n = 360'],
+    ['⑥ 총 이자', `${num(r.totalInterest)}원`, '360회 이자의 합'],
+    ['⑦ 총 상환액', `${num(r.totalPayment)}원`, '원금 + 총 이자'],
+    ['⑧ 마지막 달 납입액', `${num(last.payment)}원`, `반올림 차이를 마지막 회차가 흡수(월 납입액과 ${num(r.monthlyPayment - last.payment)}원 차이)`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, formula], i) =>
+      `<tr${i === 4 ? ' class="hl"' : ''}><td>${label}</td><td class="val"><strong>${value}</strong></td><td class="note">${formula}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 3억원·연 4.5%·30년(360개월) 원리금균등상환, 고정금리 가정입니다. <a href="${UP}loan/">대출 이자 계산기</a>에 같은 값을 넣으면 같은 금액이 나옵니다.</p>`;
+}
+
+/** 세 가지 상환 방식 비교표 (3억원·연 4.5%·30년). */
+function loanCompareTable() {
+  const ep = loanDemo('equal-payment');
+  const pr = loanDemo('equal-principal');
+  const bl = loanDemo('bullet');
+  const share = (x) => `${((x.totalInterest / x.totalPayment) * 100).toFixed(1)}%`;
+  const rows = [
+    ['첫 달 납입액', num(ep.firstPayment), num(pr.firstPayment), num(bl.firstPayment)],
+    ['마지막 달 납입액', num(ep.lastPayment), num(pr.lastPayment), num(bl.lastPayment)],
+    ['총 이자', `<strong>${num(ep.totalInterest)}</strong>`, num(pr.totalInterest), num(bl.totalInterest)],
+    ['총 상환액', num(ep.totalPayment), num(pr.totalPayment), num(bl.totalPayment)],
+    ['총 상환액 중 이자 비중', share(ep), share(pr), share(bl)],
+    ['원리금균등 대비 총 이자', '—', `−${num(ep.totalInterest - pr.totalInterest)}`, `+${num(bl.totalInterest - ep.totalInterest)}`],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>원리금균등</th><th>원금균등</th><th>만기일시</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, a, b, c], i) =>
+      `<tr${i === 2 ? ' class="hl"' : ''}><td>${label}</td><td class="val">${a}</td><td class="val">${b}</td><td class="val">${c}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 3억원·연 4.5%·30년(360개월), 고정금리 가정입니다. 원리금균등은 매달 ${num(ep.monthlyPayment)}원(마지막 달 ${num(ep.lastPayment)}원 — 원 단위 반올림 차이), 원금균등은 매달 원금 ${num(pr.schedule[0].principal)}원에 남은 잔액의 이자가 붙습니다. 만기일시는 매달 이자 ${num(bl.monthlyPayment)}원을 내다 360회차에 원금과 이자를 합쳐 ${num(bl.lastPayment)}원을 갚습니다.</p>`;
+}
+
+/** 금리별 월 납입액·총 이자 표 (3억원·30년 원리금균등). */
+function loanRateTable() {
+  const rates = [3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0];
+  const base = loanDemo('equal-payment');
+  const rows = rates
+    .map((rate) => {
+      const r = loanDemo('equal-payment', { annualRate: rate / 100 });
+      const diff = r.monthlyPayment - base.monthlyPayment;
+      const diffText = diff === 0 ? '—' : `${diff > 0 ? '+' : '−'}${num(Math.abs(diff))}`;
+      return `<tr${rate === 4.5 ? ' class="hl"' : ''}>
+    <td class="val">${rate.toFixed(1)}%</td>
+    <td class="val"><strong>${num(r.monthlyPayment)}</strong></td>
+    <td class="val">${num(r.totalInterest)}</td>
+    <td class="val">${diffText}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>연 이자율</th><th>월 납입액</th><th>총 이자</th><th>4.5% 대비 월 납입액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 3억원·30년(360개월) 원리금균등상환, 고정금리 가정, <a href="${UP}loan/">대출 이자 계산기</a>와 같은 코드로 계산했습니다. 실제 금리는 2026년 12월 17일 기준 5대 은행 변동형 4.45~6.75%, 고정형 4.20~6.18% 범위에 있습니다.</p>`;
+}
+
+/** 기간별 월 납입액·총 이자 표 (3억원·연 4.5% 원리금균등). */
+function loanTermTable() {
+  const years = [10, 15, 20, 25, 30, 40];
+  const base = loanDemo('equal-payment');
+  const rows = years
+    .map((year) => {
+      const r = loanDemo('equal-payment', { months: year * 12 });
+      const diff = r.totalInterest - base.totalInterest;
+      const diffText = diff === 0 ? '—' : `${diff > 0 ? '+' : '−'}${num(Math.abs(diff))}`;
+      return `<tr${year === 30 ? ' class="hl"' : ''}>
+    <td class="val">${year}년 (${year * 12}개월)</td>
+    <td class="val"><strong>${num(r.monthlyPayment)}</strong></td>
+    <td class="val">${num(r.totalInterest)}</td>
+    <td class="val">${diffText}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>상환 기간</th><th>월 납입액</th><th>총 이자</th><th>30년 대비 총 이자</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 3억원·연 4.5% 원리금균등상환, 고정금리 가정입니다. 계산기의 상환 기간 입력 범위는 1~600개월입니다.</p>`;
+}
+
+/** 회차별 원금·이자·잔액 표 (3억원·연 4.5%·30년 원리금균등). */
+function loanScheduleTable() {
+  const r = loanDemo('equal-payment');
+  const marks = [1, 12, 60, 120, 180, 240, 300, 360];
+  const rows = marks
+    .map((m) => {
+      const s = r.schedule[m - 1];
+      const share = `${((s.interest / s.payment) * 100).toFixed(1)}%`;
+      return `<tr${m === 60 ? ' class="hl"' : ''}>
+    <td class="val">${m}회</td>
+    <td class="val">${num(s.payment)}</td>
+    <td class="val">${num(s.principal)}</td>
+    <td class="val">${num(s.interest)}</td>
+    <td class="val">${share}</td>
+    <td class="val">${num(s.balance)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>회차</th><th>납입액</th><th>원금</th><th>이자</th><th>이자 비중</th><th>남은 잔액</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 3억원·연 4.5%·30년 원리금균등상환. 이자 비중은 그 회차 납입액 가운데 이자가 차지하는 비율입니다. 회차별 전체 스케줄은 <a href="${UP}loan/">대출 이자 계산기</a>에서 볼 수 있습니다.</p>`;
+}
+
+/** 2026년 5대 은행 중도상환수수료율 표. */
+function loanFeeTable() {
+  const rows = LOAN_FEES_2026.map(({ bank, fixed, variable }) => {
+    const fee = Math.round(LOAN_DEMO.principal * (variable / 100) * (2 / 3));
+    const fmt = (rate) => (rate === 0 ? '면제' : `${rate.toFixed(2)}%`);
+    return `<tr${bank === '우리은행' ? ' class="hl"' : ''}>
+    <td>${bank}</td>
+    <td class="val">${fmt(fixed)}</td>
+    <td class="val"><strong>${fmt(variable)}</strong></td>
+    <td class="val">${fee === 0 ? '0원' : num(fee)}</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>은행</th><th>고정금리형</th><th>변동금리형</th><th>3억원 1년 뒤 전액 상환 (변동)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 2026년 1월 재산정돼 2026년 중 체결한 계약에 적용되는 가계 주택담보대출(부동산담보) 요율입니다(은행연합회 소비자포털 공시·각 은행 공시). 고정금리형은 금리변동주기·고정금리기간이 3년 이상이며, 카카오뱅크는 2027년 6월 30일 신청분까지 면제합니다. 2027년 요율은 2027년 1월에 공시될 예정입니다. 3억원 1년 뒤 전액 상환은 3년 기준 잔존 2년(2/3)을 곱한 값입니다.</p>`;
+}
+
+/** 대출약정서 인지세 표. */
+function loanStampTable() {
+  const rows = [
+    ['5,000만원 이하', '0원 (비과세)', '0원'],
+    ['5,000만원 초과 ~ 1억원 이하', '7만원', '3만 5,000원'],
+    ['1억원 초과 ~ 10억원 이하', '15만원', '7만 5,000원'],
+    ['10억원 초과', '35만원', '17만 5,000원'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>약정서 기재금액</th><th>인지세</th><th>차주 부담 (50%)</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([range, tax, half], i) =>
+      `<tr${i === 2 ? ' class="hl"' : ''}><td>${range}</td><td class="val"><strong>${tax}</strong></td><td class="val">${half}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">인지세법 제3조 제1항 제2호·제6조 제8호. 이자를 뺀 대출금액이 기준이고, 전자문서로 작성해도 과세대상입니다(같은 조 제3항). 은행 대출거래약정서 표준약관은 은행과 차주가 50%씩 부담하도록 하고 있습니다.</p>`;
+}
+
+/** 장기주택저당차입금 이자상환액 소득공제 한도 표. */
+function loanDeductionTable() {
+  const rows = [
+    ['15년 이상 + 고정금리 + 비거치식 분할상환', '2,000만원'],
+    ['15년 이상 + 고정금리 또는 비거치식 분할상환', '1,800만원'],
+    ['15년 이상, 그 밖의 방식', '800만원'],
+    ['10년 이상 15년 미만 + 고정금리 또는 비거치식 분할상환', '600만원'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>상환기간·방식</th><th>연간 공제 한도</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([cond, limit], i) =>
+      `<tr${i === 1 ? ' class="hl"' : ''}><td>${cond}</td><td class="val"><strong>${limit}</strong></td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 제52조 제5항·제6항. 주택임차차입금(전세대출) 이자 공제·주택청약종합저축 공제와 합산한 한도입니다. 대상은 과세기간 종료일 현재 무주택 또는 1주택 세대의 세대주이면서 취득 당시 기준시가 6억원 이하 주택을 취득하려고 저당권을 설정한 대출의 이자를 낸 근로소득자입니다(세대 구성원을 포함해 2주택 이상이면 제외).</p>`;
+}
+
+const loanInterestGuide = {
+  slug: 'loan-interest-repayment-2026',
+  category: '금융',
+  h1: '대출 이자 계산, 3가지 상환 방식 비교',
+  title: '대출 이자 계산 — 원리금균등·원금균등·만기일시 비교 (2026년 12월 금리)',
+  description:
+    '3억원을 연 4.5%로 30년 빌리면 원리금균등은 월 1,520,056원, 총 이자 247,220,123원입니다. 원금균등보다 4,416만원, 만기일시보다 1억 5,778만원 더 냅니다. 2026년 12월 기준금리 3.25%·코픽스 3.74%·주택담보대출 평균 4.98% 상황과 금리별·기간별 표, 회차별 이자 비중, 중도상환수수료 3년 룰·인지세·대환 손익분기, 장기주택저당차입금 이자 소득공제까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '3억원·연 4.5%·30년 대출을 원리금균등·원금균등·만기일시로 비교했습니다. 월 납입액과 총 이자, 중도상환 계산까지 정리했습니다.',
+  disclaimer:
+    '이 글의 금리·수수료·제도는 2026년 12월 28일 확인 기준이며, 한국은행 통화정책방향(2026년 11월 26일)·기준금리 3.25%, 은행연합회 2026년 11월 코픽스(신규취급액 3.74%)와 2026년 중도상환수수료율 공시, 한국은행 2026년 10월 금융기관 가중평균금리(주택담보대출 4.98%), 금융위원회 가계부채 점검회의 보도자료(2026년 12월 10일)·스트레스 DSR 행정지도 변경 예고(공고 제2026-848호), 금융소비자 보호에 관한 법률 제20조·같은 법 감독규정 제14조 제6항 제9호, 인지세법 제3조·제6조, 소득세법 제52조 제5항·제6항, 이자제한법 제2조와 각 시행령을 기준으로 확인했습니다. 금리는 매일 움직이고 은행별 우대금리·수수료가 다르므로 실제 조건은 거래 은행의 약정서와 대출 실행 화면에서 확인하세요. 계산 결과와 글의 숫자는 참고용이며 금융·법률 자문이 아닙니다. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '대출 이자 계산',
+    '원리금균등상환 계산',
+    '원금균등상환',
+    '만기일시상환',
+    '대출 이자 계산기',
+    '중도상환수수료',
+    '주택담보대출 이자',
+    '대출 상환 방식',
+  ],
+  relatedGuides: ['dsr-loan-limit-2026', 'jeonse-conversion-rate-2026', 'deposit-interest-tax-2026'],
+  related: ['loan', 'dsr', 'deposit'],
+  faq: [
+    {
+      q: '3억원을 연 4.5%로 30년 빌리면 한 달에 얼마를 내나요?',
+      a: `원리금균등상환으로 <strong>${won(loanDemo('equal-payment').monthlyPayment)}</strong>입니다. 첫 달 납입액 가운데 이자가 ${won(loanDemo('equal-payment').schedule[0].interest)}, 원금이 ${won(loanDemo('equal-payment').schedule[0].principal)}이고, 360회를 다 갚으면 총 이자 ${won(loanDemo('equal-payment').totalInterest)}을 더해 모두 ${won(loanDemo('equal-payment').totalPayment)}을 냅니다. 같은 조건에서 원금균등은 첫 달 ${won(loanDemo('equal-principal').firstPayment)}에서 시작해 마지막 달 ${won(loanDemo('equal-principal').lastPayment)}으로 줄어들고 총 이자는 ${won(loanDemo('equal-principal').totalInterest)}입니다.`,
+    },
+    {
+      q: '원리금균등과 원금균등 중 뭐가 유리한가요?',
+      a: `총 이자만 보면 원금균등이 항상 적습니다. 3억원·연 4.5%·30년이면 원금균등 ${won(loanDemo('equal-principal').totalInterest)}으로 원리금균등 ${won(loanDemo('equal-payment').totalInterest)}보다 ${won(loanDemo('equal-payment').totalInterest - loanDemo('equal-principal').totalInterest)}(${(((loanDemo('equal-payment').totalInterest - loanDemo('equal-principal').totalInterest) / loanDemo('equal-payment').totalInterest) * 100).toFixed(1)}%) 적습니다. 대신 첫 달 납입액이 ${won(loanDemo('equal-principal').firstPayment)}으로 원리금균등(${won(loanDemo('equal-payment').firstPayment)})보다 ${won(loanDemo('equal-principal').firstPayment - loanDemo('equal-payment').firstPayment)} 많아 초기 부담을 감당할 수 있어야 합니다. 두 방식의 누적 납입액은 282회차에 처음으로 원금균등 쪽이 적어집니다.`,
+    },
+    {
+      q: '만기일시상환은 총 이자가 얼마나 많나요?',
+      a: `3억원·연 4.5%·30년 만기일시상환이면 매달 이자 ${won(loanDemo('bullet').monthlyPayment)}만 내다가 360회차에 원금 3억원과 그 달 이자를 합친 ${won(loanDemo('bullet').lastPayment)}을 한 번에 갚습니다. 총 이자 ${won(loanDemo('bullet').totalInterest)}으로 원리금균등보다 ${won(loanDemo('bullet').totalInterest - loanDemo('equal-payment').totalInterest)} 많습니다. 마이너스통장, 전세자금대출, 만기 일시상환 신용대출에 흔한 방식입니다. 만기에 목돈을 준비할 계획이 없다면 이자를 가장 많이 내는 방식입니다.`,
+    },
+    {
+      q: '금리가 1%포인트 오르면 부담이 얼마나 늘어나나요?',
+      a: `3억원·30년 원리금균등에서 연 4.5%가 5.5%로 오르면 월 납입액은 ${won(loanDemo('equal-payment').monthlyPayment)}에서 ${won(loanDemo('equal-payment', { annualRate: 0.055 }).monthlyPayment)}으로 ${won(loanDemo('equal-payment', { annualRate: 0.055 }).monthlyPayment - loanDemo('equal-payment').monthlyPayment)} 늘고, 총 이자는 ${won(loanDemo('equal-payment', { annualRate: 0.055 }).totalInterest - loanDemo('equal-payment').totalInterest)} 늘어납니다. 원금 1억원당으로 보면 30년 기준 월 약 6만 1,000원입니다(1억원·4.5% ${won(loanDemo('equal-payment', { principal: 100_000_000 }).monthlyPayment)} → 5.5% ${won(loanDemo('equal-payment', { principal: 100_000_000, annualRate: 0.055 }).monthlyPayment)}).`,
+    },
+    {
+      q: '상환 기간을 30년에서 20년으로 줄이면 얼마나 아끼나요?',
+      a: `3억원·연 4.5% 원리금균등에서 20년으로 줄이면 월 납입액이 ${won(loanDemo('equal-payment').monthlyPayment)}에서 ${won(loanDemo('equal-payment', { months: 240 }).monthlyPayment)}으로 ${won(loanDemo('equal-payment', { months: 240 }).monthlyPayment - loanDemo('equal-payment').monthlyPayment)} 늘어나는 대신 총 이자는 ${won(loanDemo('equal-payment').totalInterest)}에서 ${won(loanDemo('equal-payment', { months: 240 }).totalInterest)}으로 ${won(loanDemo('equal-payment').totalInterest - loanDemo('equal-payment', { months: 240 }).totalInterest)} 줄어듭니다. 15년이면 월 ${won(loanDemo('equal-payment', { months: 180 }).monthlyPayment)}, 총 이자 ${won(loanDemo('equal-payment', { months: 180 }).totalInterest)}입니다. 반대로 40년으로 늘리면 월 부담은 ${won(loanDemo('equal-payment').monthlyPayment - loanDemo('equal-payment', { months: 480 }).monthlyPayment)} 줄지만 총 이자는 ${won(loanDemo('equal-payment', { months: 480 }).totalInterest - loanDemo('equal-payment').totalInterest)} 늘어납니다.`,
+    },
+    {
+      q: '중도상환수수료는 얼마이고 언제부터 0원인가요?',
+      a: `금융소비자보호법 제20조 제1항 제4호에 따라 대출계약 성립일부터 3년 이내에 갚을 때만 부과할 수 있고, 3년이 지나면 0원입니다. 계산식은 중도상환원금 × 수수료율 × (잔존일수 ÷ 대출기간)인데, 만기가 3년을 넘으면 대출일부터 3년째 되는 날을 만기로 봅니다. 3억원을 0.65% 요율로 받고 1년 뒤 전액 갚으면 3억원 × 0.65% × 2/3 = ${won(loanFeeExample(300_000_000, 0.65, 2))}입니다. 2026년 공시된 5대 은행 변동금리형 주담대 요율은 0.55~0.95%이고, 2027년 요율은 2027년 1월에 새로 공시될 예정입니다.`,
+    },
+    {
+      q: '금리가 낮은 곳으로 갈아타면 언제부터 이득인가요?',
+      a: `3억원·연 4.5%·30년 원리금균등을 18개월 갚은 뒤(잔액 ${won(loanDemo('equal-payment').schedule[17].balance)}) 4.0%로 342개월 대환하면 월 납입액이 ${won(loanDemo('equal-payment').monthlyPayment - loanDemo('equal-payment', { months: 342, principal: loanDemo('equal-payment').schedule[17].balance, annualRate: 0.04 }).monthlyPayment)} 줄고 남은 이자는 ${won(loanDemo('equal-payment').schedule.slice(18).reduce((s, x) => s + x.interest, 0) - loanDemo('equal-payment', { months: 342, principal: loanDemo('equal-payment').schedule[17].balance, annualRate: 0.04 }).totalInterest)} 줄어듭니다. 중도상환수수료(0.65%)가 ${won(Math.round(loanDemo('equal-payment').schedule[17].balance * 0.0065 * 0.5))}이니 약 ${(Math.round(loanDemo('equal-payment').schedule[17].balance * 0.0065 * 0.5) / (loanDemo('equal-payment').monthlyPayment - loanDemo('equal-payment', { months: 342, principal: loanDemo('equal-payment').schedule[17].balance, annualRate: 0.04 }).monthlyPayment)).toFixed(1)}개월이면 수수료를 회수합니다. 인지세 7만 5,000원과 근저당 말소 비용도 더해 계산하세요.`,
+    },
+    {
+      q: '주택담보대출 이자도 연말정산 소득공제가 되나요?',
+      a: `요건을 갖추면 됩니다(소득세법 제52조 제5항·제6항). 과세기간 종료일 현재 무주택 또는 1주택 세대의 세대주(근로소득자)이고, 취득 당시 기준시가 6억원 이하 주택을 취득하려고 저당권을 설정한 대출의 이자를 냈다면 이자상환액을 근로소득금액에서 공제합니다. 한도는 상환기간 15년 이상이면서 고정금리·비거치식 분할상환이면 연 2,000만원, 둘 중 하나만 해당하면 1,800만원, 그 밖에는 800만원, 10년 이상 15년 미만이면 600만원입니다. 세대 구성원을 포함해 2주택 이상이면 공제되지 않습니다.`,
+    },
+    {
+      q: '개인에게 돈을 빌리면 이자는 최대 얼마까지 받을 수 있나요?',
+      a: `은행·대부업자처럼 인가·등록을 마친 곳이 아닌 개인 간 금전소비대차는 이자제한법 제2조와 시행령에 따라 연 20%가 상한입니다(2021년 7월 7일부터). 20%를 넘는 부분의 이자 약정은 무효이고, 이미 냈으면 초과분은 원금에 충당했다가 남으면 반환을 청구할 수 있습니다. 선이자를 미리 뗀 경우에는 실제로 받은 금액을 원본으로 봅니다. 은행 대출은 이자제한법 대신 은행법·금융소비자보호법과 금융당국 규제를 받습니다.`,
+    },
+  ],
+  body: () => {
+    const ep = loanDemo('equal-payment');
+    const pr = loanDemo('equal-principal');
+    const bl = loanDemo('bullet');
+    const ep55 = loanDemo('equal-payment', { annualRate: 0.055 });
+    const ep60 = loanDemo('equal-payment', { annualRate: 0.06 });
+    const ep20 = loanDemo('equal-payment', { months: 240 });
+    const ep15 = loanDemo('equal-payment', { months: 180 });
+    const ep10 = loanDemo('equal-payment', { months: 120 });
+    const ep40 = loanDemo('equal-payment', { months: 480 });
+    const m1e = loanDemo('equal-payment', { principal: 100_000_000 });
+    const m1e55 = loanDemo('equal-payment', { principal: 100_000_000, annualRate: 0.055 });
+    const p5lo = loanDemo('equal-payment', { principal: 500_000_000, annualRate: 0.04 });
+    const p5hi = loanDemo('equal-payment', { principal: 500_000_000, annualRate: 0.05 });
+    const first12Interest = ep.schedule.slice(0, 12).reduce((s, x) => s + x.interest, 0);
+    const first12Principal = ep.schedule.slice(0, 12).reduce((s, x) => s + x.principal, 0);
+    const first60Interest = ep.schedule.slice(0, 60).reduce((s, x) => s + x.interest, 0);
+    const first60Principal = ep.schedule.slice(0, 60).reduce((s, x) => s + x.principal, 0);
+    const first120Interest = ep.schedule.slice(0, 120).reduce((s, x) => s + x.interest, 0);
+    const first180Interest = ep.schedule.slice(0, 180).reduce((s, x) => s + x.interest, 0);
+    const first36Ep = ep.schedule.slice(0, 36).reduce((s, x) => s + x.payment, 0);
+    const first36Pr = pr.schedule.slice(0, 36).reduce((s, x) => s + x.payment, 0);
+    const bal18 = ep.schedule[17].balance;
+    const remInterest18 = ep.schedule.slice(18).reduce((s, x) => s + x.interest, 0);
+    const partial18 = computeLoan({ principal: bal18 - 100_000_000, annualRate: 0.045, months: 342, method: 'equal-payment' });
+    const partial18Fee = Math.round(100_000_000 * 0.0065 * 0.5);
+    const refi18 = computeLoan({ principal: bal18, annualRate: 0.04, months: 342, method: 'equal-payment' });
+    const refi18Fee = Math.round(bal18 * 0.0065 * 0.5);
+    const refi18Monthly = ep.monthlyPayment - refi18.monthlyPayment;
+    const refi18Save = remInterest18 - refi18.totalInterest;
+    const refi18Break = refi18Fee / refi18Monthly;
+    const refi18Low = computeLoan({ principal: bal18, annualRate: 0.042, months: 342, method: 'equal-payment' });
+    const refi18LowMonthly = ep.monthlyPayment - refi18Low.monthlyPayment;
+    const refi18LowBreak = refi18Fee / refi18LowMonthly;
+    const bal60 = ep.schedule[59].balance;
+    const remInterest60 = ep.schedule.slice(60).reduce((s, x) => s + x.interest, 0);
+    const partial60 = computeLoan({ principal: bal60 - 100_000_000, annualRate: 0.045, months: 300, method: 'equal-payment' });
+    const refi60 = computeLoan({ principal: bal60, annualRate: 0.04, months: 300, method: 'equal-payment' });
+    return `
+<p class="lead">3억원을 연 4.5%로 30년 동안 빌리면 매달 얼마를 갚게 될까요. 상환 방식에 따라 첫 달 납입액이 <strong>${won(bl.monthlyPayment)}</strong>(만기일시)부터 <strong>${won(pr.firstPayment)}</strong>(원금균등)까지 달라지고, 30년 동안 내는 총 이자는 ${won(pr.totalInterest)}에서 ${won(bl.totalInterest)}까지 벌어집니다. 2026년 12월 지금, 한국은행 기준금리는 연 3.25%로 올랐고 주택담보대출 평균금리는 연 4.98%로 2012년 3월 이후 가장 높은 수준입니다. 이 글은 <a href="${UP}loan/">대출 이자 계산기</a>와 같은 코드로 원리금균등·원금균등·만기일시 세 방식의 월 납입액과 총 이자를 계산하고, 중도상환수수료·인지세·대환 손익분기·이자 소득공제까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#overview">2026년 12월 대출 금리 — 기준금리 3.25%</a></li>
+    <li><a href="#methods">상환 방식 3가지 — 구조부터 다릅니다</a></li>
+    <li><a href="#walk">3억원·연 4.5%·30년 계산 단계</a></li>
+    <li><a href="#compare">세 방식 비교 — 원금균등은 총 이자가 4,416만원 적다</a></li>
+    <li><a href="#rate">금리별 월 납입액·총 이자</a></li>
+    <li><a href="#term">기간별 월 납입액·총 이자</a></li>
+    <li><a href="#schedule">회차별 이자 비중 — 초반 5년은 대부분 이자</a></li>
+    <li><a href="#prepay">중도상환·대환 — 수수료와 손익분기</a></li>
+    <li><a href="#deduction">주택담보대출 이자 소득공제</a></li>
+    <li><a href="#checklist">상환 방식 선택과 대출 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="overview">1. 2026년 12월 대출 금리 — 기준금리 3.25%, 주담대 평균 4.98%</h2>
+<p>한국은행 금융통화위원회는 2026년 11월 26일 기준금리를 연 3.00%에서 <strong>3.25%</strong>로 0.25%p 올렸습니다. 올해 7월(2.75%)·8월(3.00%)에 이은 세 번째 인상이고, 12월에는 기준금리를 정하는 회의가 없어 3.25%가 유지되고 있습니다. 다음 결정회의는 2027년 1월 14일입니다.</p>
+<p>대출금리의 바로미터인 코픽스(COFIX)도 12월 16일 공개된 11월 신규취급액 기준 연 <strong>3.74%</strong>로 전달보다 0.12%p 올라 2023년 12월 이후 가장 높았습니다. 은행권 주택담보대출 평균금리는 10월 기준 연 4.98%로 6개월 연속 상승해 2012년 3월(5.00%) 이후 최고였습니다(11월분은 12월 29일 발표 예정).</p>
+<p>특히 12월 17일 기준 5대 은행의 변동형(6개월) 주담대 금리는 연 4.45~6.75%, 고정형(5년)은 연 4.20~6.18%로 <strong>변동금리가 고정금리보다 상단 0.57%p, 하단 0.25%p 높은 역전</strong> 상태입니다. 두 달 전에는 고정금리가 더 높았지만 코픽스 상승과 은행채 5년물 금리 하락으로 뒤집혔습니다.</p>
+<p>빌릴 수 있는 한도는 DSR(총부채원리금상환비율)이 정합니다. 은행권 40%, 2금융권 50%이고, 수도권·규제지역 주담대에는 스트레스 금리 3.0%p를 100% 얹는 3단계가 적용됩니다. 금융위원회는 2026년 12월 10일 가계부채 점검회의에서 지방 비규제지역 주담대만 2027년 6월 30일까지 2단계(스트레스 금리 50% 적용)를 유지하기로 했고, 2027년 상반기 스트레스 금리는 12월 말 은행연합회 고시로 정해집니다. 신용대출은 총 잔액 1억원을 넘을 때만 스트레스 DSR이 붙습니다. 자세한 계산은 <a href="${UP}guides/dsr-loan-limit-2026/">DSR 대출한도 계산법</a>과 <a href="${UP}dsr/">DSR 대출한도 계산기</a>에 정리했습니다.</p>
+<p>금리가 오르면 같은 소득으로 빌릴 수 있는 금액도 줄어듭니다. 금융권 단순 계산으로 연소득 6,000만원 차주가 수도권에서 30년 변동형 주담대를 받을 때(DSR 40%·스트레스 3.0%p) 4.5%면 약 2억 8,600만원, 5.0%면 약 2억 7,300만원으로 1,300만원가량 줄어듭니다. 연말에는 은행 가계대출 총량관리로 문턱이 더 높아지기도 합니다(KB국민은 7월부터 주택구입 목적 주담대 3억원 한도, 우리은행은 12월 15~31일 신용대출·마이너스통장 한도 1,000만원 축소).</p>
+
+<h2 id="methods">2. 상환 방식 3가지 — 구조부터 다릅니다</h2>
+<p>같은 원금·금리·기간이라도 상환 방식에 따라 매달 내는 돈과 총 이자가 달라집니다. 주택담보대출에서 고르는 방식은 세 가지입니다.</p>
+<h3>원리금균등상환 — 매달 같은 금액</h3>
+<p>매달 갚는 원금과 이자의 합계가 같도록 맞춘 방식입니다. 월 납입액은 <strong>원금 × r(1+r)^n ÷ ((1+r)^n − 1)</strong>로 계산합니다(r = 연 이자율 ÷ 12, n = 개월 수). 연 4.5%·30년이면 r = 0.375%, n = 360입니다. 초기에는 이자 비중이 커서 3억원·연 4.5% 기준 첫 달 ${won(ep.monthlyPayment)} 가운데 이자가 ${won(ep.schedule[0].interest)}, 원금이 ${won(ep.schedule[0].principal)}이고 시간이 지날수록 원금 비중이 커집니다.</p>
+<h3>원금균등상환 — 처음에 많이, 갈수록 적게</h3>
+<p>매달 갚는 원금이 3억원 ÷ 360개월 = <strong>${won(pr.schedule[0].principal)}</strong>으로 일정한 방식입니다. 이자는 남은 잔액에만 붙기 때문에 매달 줄어들고, 납입액은 첫 달 ${won(pr.firstPayment)}에서 마지막 달 ${won(pr.lastPayment)}까지 내려갑니다. 원금이 빨리 줄어 총 이자가 세 방식 가운데 가장 적지만, 초기 납입액이 가장 큽니다.</p>
+<h3>만기일시상환 — 이자만 내다 만기에 원금</h3>
+<p>매달 이자 ${won(bl.monthlyPayment)}만 내고, 만기(360회차)에 원금 3억원과 그 달 이자를 합친 <strong>${won(bl.lastPayment)}</strong>을 한 번에 갚습니다. 총 이자는 3억원 × 4.5% × 30년 = ${won(bl.totalInterest)}으로, 세 방식 가운데 가장 많습니다. 마이너스통장, 전세자금대출 등 만기에 원금을 한 번에 갚는 상품에 흔합니다.</p>
+<p>정리하면 같은 조건에서 <strong>총 이자는 원금균등, 원리금균등, 만기일시 순으로 많아집니다.</strong> 어느 쪽이 유리한지는 총 이자만으로 정해지지 않습니다. 매달 나가는 돈이 일정한 편이 나은지, 초기 부담을 감당하고 이자를 아끼는 편이 나은지에 따라 선택이 달라집니다.</p>
+
+<h2 id="walk">3. 3억원·연 4.5%·30년 계산 단계</h2>
+<p>가장 흔한 조건인 3억원·연 4.5%·30년 원리금균등을 <a href="${UP}loan/">대출 이자 계산기</a>에 넣은 결과를 단계별로 풀면 아래와 같습니다.</p>
+${loanWalkTable()}
+<p>첫 달 납입액 ${won(ep.monthlyPayment)}의 74.0%에 해당하는 ${won(ep.schedule[0].interest)}이 이자이고, 원금은 ${won(ep.schedule[0].principal)}(26.0%)만 줄어듭니다. 마지막 회차는 반올림 차이를 흡수해 ${won(ep.lastPayment)}으로 월 납입액보다 ${num(ep.monthlyPayment - ep.lastPayment)}원 적습니다. 계산기에서 상환 방식을 바꾸면 다른 두 방식의 월 납입액과 총 이자도 함께 비교됩니다.</p>
+
+<h2 id="compare">4. 세 방식 비교 — 원금균등은 총 이자가 4,416만원 적다</h2>
+${loanCompareTable()}
+<p>원금균등의 총 이자는 ${won(pr.totalInterest)}으로 원리금균등(${won(ep.totalInterest)})보다 <strong>${won(ep.totalInterest - pr.totalInterest)}(${(((ep.totalInterest - pr.totalInterest) / ep.totalInterest) * 100).toFixed(1)}%)</strong> 적습니다. 원금을 매달 ${won(pr.schedule[0].principal)}씩 꾸준히 갚아 잔액이 빠르게 줄기 때문입니다. 대신 첫 달 납입액은 ${won(pr.firstPayment)}으로 원리금균등보다 ${won(pr.firstPayment - ep.firstPayment)} 많고, 첫 3년(36개월) 동안 내는 돈은 ${won(first36Pr)}으로 원리금균등(${won(first36Ep)})보다 ${won(first36Pr - first36Ep)} 많습니다.</p>
+<p>두 방식의 월 납입액은 142회차에 원금균등이 ${won(pr.schedule[141].payment)}으로 원리금균등(${won(ep.schedule[141].payment)})보다 적어지며 역전되고, 누적 납입액은 282회차(23년 6개월)에야 원금균등이 더 적어집니다. 초기 현금흐름이 빠듯하다면 원리금균등이, 여유가 있고 오래 갚을 계획이라면 원금균등이 맞습니다.</p>
+<p>만기일시는 총 이자 ${won(bl.totalInterest)}으로 원리금균등보다 ${won(bl.totalInterest - ep.totalInterest)}, 원금균등보다 ${won(bl.totalInterest - pr.totalInterest)} 많습니다. 30년 내내 원금 3억원이 그대로 남아 이자가 붙기 때문입니다. 매달 내는 이자는 ${won(bl.monthlyPayment)}으로 가장 적지만, 360회차에 ${won(bl.lastPayment)}을 준비해야 합니다.</p>
+
+<h2 id="rate">5. 금리별 월 납입액·총 이자</h2>
+<p>2026년 12월 실제 금리는 4%대 후반에서 6%대까지 분포합니다. 3억원·30년 원리금균등 기준으로 연 이율을 3.0%부터 6.0%까지 바꿔 계산하면 아래와 같습니다.</p>
+${loanRateTable()}
+<p>4.5%에서 5.5%로 1%p 오르면 월 납입액이 ${won(ep55.monthlyPayment - ep.monthlyPayment)}, 총 이자가 ${won(ep55.totalInterest - ep.totalInterest)}(${(((ep55.totalInterest - ep.totalInterest) / ep.totalInterest) * 100).toFixed(1)}%) 늘어납니다. 6.0%면 월 ${won(ep60.monthlyPayment)}·총 이자 ${won(ep60.totalInterest)}으로 4.5%보다 월 ${won(ep60.monthlyPayment - ep.monthlyPayment)}, 총 이자 ${won(ep60.totalInterest - ep.totalInterest)} 많습니다. 원금 1억원당으로는 월 ${won(m1e55.monthlyPayment - m1e.monthlyPayment)}입니다(${won(m1e.monthlyPayment)} → ${won(m1e55.monthlyPayment)}).</p>
+<p>원금이 커지면 차이도 비례해서 커집니다. 5억원·30년 원리금균등을 연 4.0%로 받으면 월 ${won(p5lo.monthlyPayment)}·총 이자 ${won(p5lo.totalInterest)}이지만, 5.0%면 월 ${won(p5hi.monthlyPayment)}·총 이자 ${won(p5hi.totalInterest)}으로 월 ${won(p5hi.monthlyPayment - p5lo.monthlyPayment)}, 총 이자 ${won(p5hi.totalInterest - p5lo.totalInterest)}이 늘어납니다. 고정·변동 금리가 뒤바뀐 시기인 만큼 두 유형을 각각 계산해 비교하세요(<a href="${UP}rates/">2026년 요율 총정리</a>).</p>
+
+<h2 id="term">6. 기간별 월 납입액·총 이자</h2>
+<p>금리가 같아도 상환 기간을 바꾸면 월 납입액과 총 이자가 크게 달라집니다. 3억원·연 4.5% 원리금균등 기준입니다.</p>
+${loanTermTable()}
+<p>30년을 20년으로 줄이면 월 납입액이 ${won(ep.monthlyPayment)}에서 ${won(ep20.monthlyPayment)}으로 ${won(ep20.monthlyPayment - ep.monthlyPayment)} 늘어나는 대신 총 이자는 ${won(ep.totalInterest)}에서 ${won(ep20.totalInterest)}으로 <strong>${won(ep.totalInterest - ep20.totalInterest)}(${(((ep.totalInterest - ep20.totalInterest) / ep.totalInterest) * 100).toFixed(1)}%)</strong> 줄어듭니다. 15년이면 월 ${won(ep15.monthlyPayment)}·총 이자 ${won(ep15.totalInterest)}, 10년이면 월 ${won(ep10.monthlyPayment)}·총 이자 ${won(ep10.totalInterest)}입니다.</p>
+<p>반대로 40년으로 늘리면 월 납입액은 ${won(ep.monthlyPayment - ep40.monthlyPayment)} 줄지만, 총 이자는 ${won(ep40.totalInterest)}으로 ${won(ep40.totalInterest - ep.totalInterest)} 늘어납니다(40년 만기는 상품이 제한적이라 참고용). DSR 한도는 만기가 길수록 유리해지지만, 그만큼 오래 이자를 냅니다.</p>
+
+<h2 id="schedule">7. 회차별 이자 비중 — 초반 5년은 대부분 이자</h2>
+<p>원리금균등은 매달 납입액이 같아도 그 안의 이자와 원금 비중이 계속 바뀝니다. 3억원·연 4.5%·30년 스케줄에서 몇 회차를 떼어 보면 아래와 같습니다.</p>
+${loanScheduleTable()}
+<p>첫 1년(12회) 동안 낸 ${won(first12Interest + first12Principal)} 가운데 이자가 ${won(first12Interest)}(73.5%), 원금은 ${won(first12Principal)}입니다. 5년(60회)까지는 이자 ${won(first60Interest)}, 원금 ${won(first60Principal)}으로 원금은 3억원의 8.8%만 줄었고 잔액은 ${won(ep.schedule[59].balance)}이 남았습니다. 10년까지 낸 이자 ${won(first120Interest)}은 30년 총 이자의 49.6%입니다.</p>
+<p>15년(180회) 시점에는 원금 33.8%를 갚은 상태(${won(ep.schedule[179].balance)} 남음)이고, 그때까지 낸 이자 ${won(first180Interest)}이 총 이자의 69.7%입니다. 25년 시점 잔액 ${won(ep.schedule[299].balance)}이고, 마지막 5년(301~360회)에 갚는 원금 ${won(ep.schedule[299].balance)}은 전체 원금의 27.2%입니다. 원금을 빨리 줄일수록 이자 절감액이 커집니다.</p>
+
+<h2 id="prepay">8. 중도상환·부분상환·대환 — 수수료와 손익분기</h2>
+<h3>중도상환수수료 — 3년 이내에만, 실비용만</h3>
+<p>중도상환수수료는 금융소비자보호법 제20조 제1항 제4호에 따라 대출계약이 성립한 날부터 <strong>3년 이내에 상환할 때만</strong> 부과할 수 있습니다. 3년이 지나면 어떤 명목으로도 받을 수 없습니다. 2025년 1월 13일부터는 감독규정 제14조 제6항 제9호에 따라 기회비용·인지세·모집비용 같은 실제 비용 안에서만 부과하고, 요율은 매년 1월 다시 계산해 협회에 공시합니다(2026년 1월 1일부터 상호금융·새마을금고에도 적용).</p>
+<p>계산식은 <strong>중도상환원금 × 수수료율 × (잔존일수 ÷ 대출기간)</strong>입니다. 이때 대출기간은 실제 만기가 아니라 수수료 부과기간이고, 만기가 3년을 넘으면 대출일부터 3년째 되는 날을 만기로 봅니다(30년 만기 대출이라도 분모는 3년, 1,095일). 3억원을 연 0.65% 요율로 받고 1년 뒤(잔존 2년) 전액 갚으면 3억원 × 0.65% × 2/3 = ${won(loanFeeExample(300_000_000, 0.65, 2))}이고, 같은 대출에서 1억원만 부분 상환하면 1억원 × 0.65% × 2/3 = ${won(loanFeeExample(100_000_000, 0.65, 2))}입니다. 2년 뒤면 잔존 1/3이라 ${won(loanFeeExample(300_000_000, 0.65, 1))}, 실행 직후면 ${won(loanFeeExample(300_000_000, 0.65, 3))}입니다.</p>
+${loanFeeTable()}
+<p>2027년 요율은 2027년 1월 공시 예정이라 현재 정해지지 않았습니다. 요율은 계약·대환 시점 공시값이 약정 기간 내내 적용되고, 대환하면 3년 부과기간이 다시 시작됩니다.</p>
+<h3>부분상환 — 18개월 뒤 1억원을 갚으면</h3>
+<p>3억원·연 4.5%·30년 원리금균등을 18개월 갚은 뒤의 잔액은 ${won(bal18)}, 남은 이자는 ${won(remInterest18)}입니다. 이 시점에 1억원을 중도상환하고 남은 342개월을 같은 4.5%로 다시 계산하면 월 납입액은 ${won(partial18.monthlyPayment)}으로 줄고 남은 이자는 ${won(partial18.totalInterest)}이 되어 <strong>${won(remInterest18 - partial18.totalInterest)}</strong>을 아낍니다. 중도상환수수료(0.65%, 잔존 절반)는 ${won(partial18Fee)}입니다. 같은 1억원을 5년(60개월) 뒤에 갚으면 잔액 ${won(bal60)}에서 월 ${won(partial60.monthlyPayment)}, 남은 이자 ${won(partial60.totalInterest)}으로 ${won(remInterest60 - partial60.totalInterest)}을 아끼고 수수료는 0원입니다.</p>
+<h3>대환(갈아타기) — 수수료를 언제 회수하나</h3>
+<p>같은 시점(18개월 경과, 잔액 ${won(bal18)})에서 금리 4.5%를 4.0%로 낮춰 342개월로 대환하면 월 납입액이 ${won(refi18.monthlyPayment)}으로 ${won(refi18Monthly)} 줄고, 남은 이자는 ${won(refi18Save)} 줄어듭니다. 중도상환수수료(0.65%) ${won(refi18Fee)}을 월 절감액으로 나누면 손익분기는 약 <strong>${refi18Break.toFixed(1)}개월</strong>입니다. 금리 차이가 0.3%p(4.2%)라면 월 절감액이 ${won(refi18LowMonthly)}으로 줄어 수수료만으로도 ${refi18LowBreak.toFixed(1)}개월이 걸립니다. 여기에 인지세(차주 7만 5,000원)와 근저당 말소 비용을 더하면 손익분기는 조금 더 길어집니다. 5년(60개월)이 지나 3년 부과기간이 끝난 뒤라면 수수료가 0원이라 ${won(ep.monthlyPayment - refi60.monthlyPayment)}의 월 절감액으로 바로 이득이 납니다(남은 이자 ${won(remInterest60 - refi60.totalInterest)} 절감).</p>
+${loanStampTable()}
+<p>인지세는 약정서 기재금액(이자 제외)이 5,000만원을 넘을 때만 붙습니다. 3억원이면 15만원이고 표준약관대로 절반씩 부담하면 차주 부담은 7만 5,000원이며, 대환은 새 약정서라 인지세가 다시 발생합니다. 또 대환은 지금의 여신심사(DSR 40%와 스트레스 DSR)를 다시 통과해야 하고, 대환대출 인프라에서는 잔액보다 많이(증액) 빌릴 수 없습니다. 우대금리 조건(급여이체·카드 사용)까지 확인한 뒤 결정하세요.</p>
+
+<h2 id="deduction">9. 주택담보대출 이자 소득공제</h2>
+<p>주택을 사려고 받은 장기주택저당차입금의 이자를 냈다면 연말정산에서 소득공제를 받을 수 있습니다(소득세법 제52조 제5항·제6항). 과세기간 종료일 현재 무주택이거나 1주택을 보유한 세대의 세대주(근로소득자)가 취득 당시 기준시가 <strong>6억원 이하</strong> 주택을 취득하려고 저당권을 설정한 대출의 이자를 냈을 때 공제합니다. 세대 구성원 보유분을 포함해 2주택 이상이면 제외됩니다.</p>
+${loanDeductionTable()}
+<p>3억원·연 4.5%·30년 원리금균등의 첫해 이자는 ${won(first12Interest)}입니다. 상환기간 15년 이상이면서 비거치식 분할상환(거치기간 1년 이내)이면 한도가 1,800만원, 고정금리이기까지 하면 2,000만원이라 이자 전액이 한도 안에 들어옵니다. 요건을 못 갖추면 한도가 800만원으로 줄어듭니다. 이 공제는 세액공제가 아니라 근로소득금액에서 이자를 빼는 소득공제라, 소득세율 구간에 따라 줄어드는 세금이 달라집니다. 전세대출은 원리금 상환액의 40%, 연 400만원 한도로 따로 공제합니다(같은 조 제4항).</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>대출 이자 계산기는 연 이자율을 12로 나눈 월 이율을 쓰고, 이자·원금·납입액을 원 단위로 반올림한 뒤 마지막 회차가 남은 잔액을 모두 흡수합니다. 그래서 3억원·4.5%·30년 원리금균등의 마지막 회차는 ${won(ep.lastPayment)}으로 매달 납입액 ${won(ep.monthlyPayment)}과 ${num(ep.monthlyPayment - ep.lastPayment)}원 차이가 납니다. 금리가 끝까지 고정된다고 가정하고, 거치기간·변동금리 재산정·우대금리·중도상환수수료·인지세·근저당 설정비는 반영하지 않습니다. DSR·스트레스 DSR 대출한도는 <a href="${UP}dsr/">DSR 대출한도 계산기</a>에서 따로 확인하세요.</p>
+</div>
+
+<h2 id="checklist">10. 상환 방식 선택과 대출 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>총 이자만 보면 원금균등</strong>
+    <p>3억원·4.5%·30년 총 이자는 원금균등 ${won(pr.totalInterest)}, 원리금균등 ${won(ep.totalInterest)}으로 ${won(ep.totalInterest - pr.totalInterest)} 차이입니다. 다만 첫 달 ${won(pr.firstPayment)}을 감당할 수 있어야 합니다.</p>
+  </li>
+  <li>
+    <strong>매달 같은 금액이면 원리금균등</strong>
+    <p>월 ${won(ep.monthlyPayment)}으로 30년 내내 일정하지만, 첫 5년 납입액의 70.9%가 이자입니다.</p>
+  </li>
+  <li>
+    <strong>만기일시는 만기 상환 계획이 있을 때만</strong>
+    <p>매달 ${won(bl.monthlyPayment)}으로 가장 가볍지만 총 이자 ${won(bl.totalInterest)}으로 원리금균등보다 ${won(bl.totalInterest - ep.totalInterest)} 많고, 만기에 ${won(bl.lastPayment)}을 준비해야 합니다.</p>
+  </li>
+  <li>
+    <strong>금리 1%p는 3억·30년에서 월 ${won(ep55.monthlyPayment - ep.monthlyPayment)}</strong>
+    <p>1억원당 월 ${won(m1e55.monthlyPayment - m1e.monthlyPayment)}입니다. 변동형(4.45~6.75%)과 고정형(4.20~6.18%)을 각각 넣어 비교하세요.</p>
+  </li>
+  <li>
+    <strong>기간을 줄이면 이자가 크게 줄어듭니다</strong>
+    <p>20년으로 줄이면 월 ${won(ep20.monthlyPayment - ep.monthlyPayment)}이 늘고 총 이자 ${won(ep.totalInterest - ep20.totalInterest)}을 아낍니다.</p>
+  </li>
+  <li>
+    <strong>3년 안에 갚을 계획이면 중도상환수수료 확인</strong>
+    <p>3억원을 1년 뒤 갚으면 변동형 요율(0.55~0.95%) 기준 ${won(loanFeeExample(300_000_000, 0.55, 2))}~${won(loanFeeExample(300_000_000, 0.95, 2))}, 3년이 지나면 0원입니다.</p>
+  </li>
+  <li>
+    <strong>대환은 (수수료 + 인지세 + 말소비용) ÷ 월 절감액</strong>
+    <p>잔액 ${won(bal18)}·4.5%→4.0%·18개월 경과면 수수료를 ${refi18Break.toFixed(1)}개월에 회수하고, 0.3%p 차이면 ${refi18LowBreak.toFixed(1)}개월입니다. 새 대출의 DSR 심사와 3년 수수료 기간도 보세요.</p>
+  </li>
+  <li>
+    <strong>연말정산 소득공제 요건 확인</strong>
+    <p>기준시가 6억원 이하 주택, 무주택·1주택 세대주, 15년 이상·비거치식이면 연 최대 2,000만원 이자상환액을 소득공제합니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>대출 이자 계산하기</strong>
+    <p>원금·연 이자율·상환 기간·상환 방식을 넣으면 세 방식의 월 납입액과 총 이자, 회차별 상환 스케줄을 한 번에 비교합니다.</p>
+  </div>
+  <a class="btn" href="${UP}loan/">대출 이자 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}loan/">대출 이자 계산기 (원리금균등·원금균등·만기일시)</a>
+  <a href="${UP}dsr/">DSR 대출한도 계산기</a>
+  <a href="${UP}deposit/">예금·적금 이자 계산기</a>
+  <a href="${UP}guides/dsr-loan-limit-2026/">2026~2027 DSR 대출한도 계산법</a>
+  <a href="${UP}guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세 15.4%</a>
+  <a href="${UP}guides/jeonse-conversion-rate-2026/">전월세 전환율 5.25%, 월세 얼마?</a>
+  <a href="${UP}rates/">2026년 요율 총정리</a>
+</div>
+`;
+  },
+};
+
+/** 중도상환수수료 계산 — 3년(36개월) 기준으로 남은 연수(remainingYears)만큼 비례 적용. */
+function loanFeeExample(principal, ratePercent, remainingYears) {
+  return Math.round(principal * (ratePercent / 100) * (remainingYears / 3));
+}
+
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -9036,6 +9520,7 @@ export const GUIDES = [
   pensionGuide,
   brokerageGuide,
   minimumWageGuide,
+  loanInterestGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
