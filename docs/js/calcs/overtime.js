@@ -1,4 +1,4 @@
-import { won, comma } from '../lib/money.js?v=fe918741d8';
+import { won, comma } from '../lib/money.js?v=7047d22fa6';
 
 /** 월 통상임금 → 통상시급 환산 기준 시간 (주 40시간 근무자) */
 const MONTHLY_HOURS = 209;

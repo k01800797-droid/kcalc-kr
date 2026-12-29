@@ -12,11 +12,11 @@ import {
   MONTHLY_RENT_CREDIT,
   PENSION_ACCOUNT_CREDIT,
   CHILD_TAX_CREDIT,
-} from '../data/rates.js?v=fe918741d8';
-import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=fe918741d8';
-import { childTaxCreditAmount } from './salary.js?v=fe918741d8';
-import { employeePremiums } from './four-insurance.js?v=fe918741d8';
-import { won, comma } from '../lib/money.js?v=fe918741d8';
+} from '../data/rates.js?v=7047d22fa6';
+import { progressiveTax, earnedIncomeDeduction, earnedIncomeTaxCredit } from '../lib/tax.js?v=7047d22fa6';
+import { childTaxCreditAmount } from './salary.js?v=7047d22fa6';
+import { employeePremiums } from './four-insurance.js?v=7047d22fa6';
+import { won, comma } from '../lib/money.js?v=7047d22fa6';
 
 /**
  * 신용카드등 사용금액 소득공제 (조특법 제126조의2).

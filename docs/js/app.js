@@ -2,8 +2,8 @@
  * 브라우저 측 상호작용.
  * 계산과 렌더링은 빌드 때 쓴 것과 **같은 모듈**을 그대로 불러 쓴다.
  */
-import { renderResult } from './lib/render.js?v=fe918741d8';
-import { formatKorean, comma } from './lib/money.js?v=fe918741d8';
+import { renderResult } from './lib/render.js?v=7047d22fa6';
+import { formatKorean, comma } from './lib/money.js?v=7047d22fa6';
 
 document.documentElement.classList.add('has-js');
 
@@ -11,7 +11,7 @@ document.documentElement.classList.add('has-js');
 const trySalary = document.getElementById('try-salary');
 if (trySalary) {
   // 히어로에서만 쓰는 모듈이라 필요할 때만 불러온다
-  import('./calcs/salary.js?v=fe918741d8')
+  import('./calcs/salary.js?v=7047d22fa6')
     .then(({ computeSalary }) => {
       const net = document.querySelector('[data-try-net]');
       const sub = document.querySelector('[data-try-sub]');
@@ -55,19 +55,23 @@ if (trySalary) {
   }
 }
 
-/* ---------- 홈: 계산기 검색 ---------- */
+/* ---------- 홈: 카테고리 탭 + 계산기 검색 ---------- */
 const finder = document.getElementById('finder');
 if (finder) {
   const cards = [...document.querySelectorAll('.card[data-search]')];
   const cats = [...document.querySelectorAll('[data-cat]')];
+  const extras = [...document.querySelectorAll('[data-extra]')];
+  const tabs = [...document.querySelectorAll('[data-tab]')];
   const count = document.querySelector('[data-finder-count]');
+  let activeCat = 'all';
 
   const filter = () => {
     const q = finder.value.trim().toLowerCase();
     let shown = 0;
 
     for (const card of cards) {
-      const hit = !q || card.dataset.search.toLowerCase().includes(q);
+      const inCat = activeCat === 'all' || card.dataset.category === activeCat;
+      const hit = inCat && (!q || card.dataset.search.toLowerCase().includes(q));
       card.classList.toggle('is-hidden', !hit);
       if (hit) shown += 1;
     }
@@ -75,9 +79,29 @@ if (finder) {
     for (const cat of cats) {
       cat.classList.toggle('is-empty', !cat.querySelector('.card:not(.is-hidden)'));
     }
+    // 분류 탭을 고르거나 검색 중이면 「표로 바로 보기」는 잠시 접는다
+    for (const extra of extras) extra.classList.toggle('is-empty', activeCat !== 'all' || Boolean(q));
 
-    count.textContent = q ? (shown ? `${shown}개 계산기` : '검색 결과가 없습니다') : '';
+    count.textContent = q
+      ? shown
+        ? `${shown}개 계산기`
+        : '검색 결과가 없습니다'
+      : activeCat === 'all'
+        ? ''
+        : `${activeCat} ${shown}개 계산기`;
   };
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      activeCat = tab.dataset.tab ?? 'all';
+      for (const t of tabs) {
+        const on = t === tab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      filter();
+    });
+  }
 
   finder.addEventListener('input', filter);
   finder.addEventListener('search', filter);
@@ -95,7 +119,7 @@ if (window.matchMedia('(max-width: 860px)').matches) {
 if (root) {
   const slug = root.dataset.calc;
 
-  import(`./calcs/${slug}.js?v=fe918741d8`)
+  import(`./calcs/${slug}.js?v=7047d22fa6`)
     .then(({ default: calc }) => wire(calc))
     .catch((err) => console.error('[kcalc] 계산기 모듈을 불러오지 못했습니다:', err));
 

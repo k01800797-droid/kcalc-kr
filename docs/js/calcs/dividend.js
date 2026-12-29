@@ -5,10 +5,10 @@ import {
   DIVIDEND_GROSS_UP_META,
   INCOME_TAX_BRACKETS,
   INCOME_TAX_META,
-} from '../data/rates.js?v=fe918741d8';
-import { progressiveTax } from '../lib/tax.js?v=fe918741d8';
-import { computeSalary } from './salary.js?v=fe918741d8';
-import { won, comma, percent } from '../lib/money.js?v=fe918741d8';
+} from '../data/rates.js?v=7047d22fa6';
+import { progressiveTax } from '../lib/tax.js?v=7047d22fa6';
+import { computeSalary } from './salary.js?v=7047d22fa6';
+import { won, comma, percent } from '../lib/money.js?v=7047d22fa6';
 
 /**
  * 배당금 실수령액 · 금융소득종합과세 시뮬레이터

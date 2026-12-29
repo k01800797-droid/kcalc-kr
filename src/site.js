@@ -48,7 +48,7 @@ export const SITE = {
   year: 2026,
   updated: '2026-12-29',
   /** 자동 테스트 개수. 홈 배지와 README 가 같은 값을 쓰도록 여기 한 곳에 둔다. */
-  testCount: 608,
+  testCount: 609,
   /**
    * IndexNow 키. Bing·Yandex·Seznam 등이 지원하는 즉시 색인 프로토콜.
    * docs/<key>.txt 로 호스팅되며, scripts/indexnow.mjs 가 URL 목록을 제출한다.
@@ -119,6 +119,20 @@ export const CALCULATORS = [
 ];
 
 export const CATEGORIES = ['급여·노동', '금융', '부동산', '세금', '생활'];
+
+/**
+ * 상단 메뉴·카테고리 필터 탭이 함께 쓰는 짧은 이름과 홈 앵커 id.
+ * 메뉴는 짧게(급여·금융·부동산·세금·생활) 두고, 전체 분류명은 카드 배지에 쓴다.
+ */
+export const CATEGORY_META = {
+  '급여·노동': { short: '급여', id: 'pay' },
+  금융: { short: '금융', id: 'finance' },
+  부동산: { short: '부동산', id: 'realestate' },
+  세금: { short: '세금', id: 'tax' },
+  생활: { short: '생활', id: 'life' },
+};
+
+export const NAV_CATEGORIES = CATEGORIES.map((name) => ({ name, ...CATEGORY_META[name] }));
 
 /**
  * 납부·신고 시기가 정해진 계산기. 해당 월이 되면 카드가 강조된다.

@@ -135,16 +135,41 @@ describe('실속 가이드', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
-  test('홈과 상단 메뉴에서 가이드로 들어갈 수 있다', async () => {
+  test('홈에는 대표 가이드 6편만 두고 전체 목록은 guides/ 로 잇는다', async () => {
     const home = await read('index.html');
     assert.ok(home.includes('href="guides/"'), '홈에 가이드 목록 링크가 없다');
-    for (const g of GUIDES) {
-      assert.ok(home.includes(`href="guides/${g.slug}/"`), `홈에 ${g.slug} 카드가 없다`);
+
+    // 홈은 최신·인기 6편만 썸네일 카드로 보여주고, 전체 25편은 /guides/ 목록에 맡긴다.
+    const homeGuides = [...home.matchAll(/href="guides\/([a-z0-9-]+)\//g)].map((m) => m[1]);
+    const unique = new Set(homeGuides);
+    assert.equal(unique.size, 6, `홈 가이드 카드가 ${unique.size}편이다 — 6편이어야 한다`);
+    for (const slug of unique) {
+      assert.ok(GUIDES.some((g) => g.slug === slug), `홈 카드 ${slug} 가 가이드 목록에 없다`);
+      assert.ok(home.includes(`src="og/${slug}.png"`), `홈 가이드 카드 ${slug} 에 대표 이미지 썸네일이 없다`);
     }
+    assert.ok(home.includes(`가이드 ${GUIDES.length}편 전체 보기`), '홈에 가이드 전체 보기 버튼이 없다');
+
+    // 전체 목록 페이지는 25편 전부를 링크한다
+    const index = await read('guides/index.html');
+    for (const g of GUIDES) {
+      assert.ok(index.includes(`href="${g.slug}/"`), `guides/ 에서 ${g.slug} 로 가는 링크가 없다`);
+    }
+
     assert.ok(/<a href="guides\/">실속 가이드<\/a>/.test(home), '상단 메뉴에 실속 가이드가 없다');
     // 모든 페이지가 같은 메뉴를 쓴다 — 한 페이지에서만 빠지면 그 글에서 되돌아갈 길이 없다
     const guide = await read(`guides/${GUIDES[0].slug}/index.html`);
     assert.ok(guide.includes('실속 가이드</a>'), '가이드 페이지 상단 메뉴에 실속 가이드가 없다');
+  });
+
+  test('가이드 상세는 대표 이미지(eager) + 핵심 요약 리드 + 목차 상자를 갖는다', async () => {
+    for (const g of GUIDES) {
+      const html = await read(`guides/${g.slug}/index.html`);
+      assert.ok(html.includes(`<img src="../../og/${g.slug}.png"`), `${g.slug} 에 대표 이미지가 없다`);
+      assert.ok(/<img src="\.\.\/\.\.\/og\/[^"]+"[^>]*loading="eager"/.test(html), `${g.slug} 대표 이미지가 eager 가 아니다`);
+      const article = html.slice(html.indexOf('<article class="article">'), html.lastIndexOf('</article>'));
+      assert.ok(/<p class="lead">/.test(article), `${g.slug} 에 핵심 요약 리드가 없다`);
+      assert.ok(article.includes('class="toc"'), `${g.slug} 에 목차 상자가 없다`);
+    }
   });
 
   test('CSS·JS 캐시 쿼리가 같은 빌드 값을 쓴다', async () => {

@@ -55,19 +55,23 @@ if (trySalary) {
   }
 }
 
-/* ---------- 홈: 계산기 검색 ---------- */
+/* ---------- 홈: 카테고리 탭 + 계산기 검색 ---------- */
 const finder = document.getElementById('finder');
 if (finder) {
   const cards = [...document.querySelectorAll('.card[data-search]')];
   const cats = [...document.querySelectorAll('[data-cat]')];
+  const extras = [...document.querySelectorAll('[data-extra]')];
+  const tabs = [...document.querySelectorAll('[data-tab]')];
   const count = document.querySelector('[data-finder-count]');
+  let activeCat = 'all';
 
   const filter = () => {
     const q = finder.value.trim().toLowerCase();
     let shown = 0;
 
     for (const card of cards) {
-      const hit = !q || card.dataset.search.toLowerCase().includes(q);
+      const inCat = activeCat === 'all' || card.dataset.category === activeCat;
+      const hit = inCat && (!q || card.dataset.search.toLowerCase().includes(q));
       card.classList.toggle('is-hidden', !hit);
       if (hit) shown += 1;
     }
@@ -75,9 +79,29 @@ if (finder) {
     for (const cat of cats) {
       cat.classList.toggle('is-empty', !cat.querySelector('.card:not(.is-hidden)'));
     }
+    // 분류 탭을 고르거나 검색 중이면 「표로 바로 보기」는 잠시 접는다
+    for (const extra of extras) extra.classList.toggle('is-empty', activeCat !== 'all' || Boolean(q));
 
-    count.textContent = q ? (shown ? `${shown}개 계산기` : '검색 결과가 없습니다') : '';
+    count.textContent = q
+      ? shown
+        ? `${shown}개 계산기`
+        : '검색 결과가 없습니다'
+      : activeCat === 'all'
+        ? ''
+        : `${activeCat} ${shown}개 계산기`;
   };
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      activeCat = tab.dataset.tab ?? 'all';
+      for (const t of tabs) {
+        const on = t === tab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      filter();
+    });
+  }
 
   finder.addEventListener('input', filter);
   finder.addEventListener('search', filter);

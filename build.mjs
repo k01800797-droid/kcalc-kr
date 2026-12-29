@@ -21,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
-import { SITE, CALCULATORS, byCategory, bySlug, SEASONS, MOST_SEARCHED } from './src/site.js';
+import { SITE, CALCULATORS, byCategory, bySlug, SEASONS, MOST_SEARCHED, CATEGORY_META, NAV_CATEGORIES } from './src/site.js';
 import { layout } from './src/templates/layout.js';
 import { GUIDES, byGuideSlug, readingMinutes } from './src/guides.js';
 import { CALC_ARTICLES } from './src/content/calc-articles.js';
@@ -497,24 +497,69 @@ function companyBonusPage(company) {
   });
 }
 
+/** 카테고리별 간단한 선 아이콘. 장식용이라 aria-hidden 으로 둔다. */
+const CATEGORY_ICONS = {
+  '급여·노동':
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
+  금융: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg>',
+  부동산:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>',
+  세금: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+  생활: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+};
+
+/** 홈 계산기 카드 — 분류 아이콘 + 짧은 배지로 구분한다. */
+function calcCard(c) {
+  // 첫 문장만 자른다. 그냥 '.' 로 자르면 "이자소득세 15.4%" 의 소수점에 걸리므로
+  // 한국어 종결어미 '다' 뒤의 마침표에서만 자른다.
+  const first = c.summary.split(/(?<=다)\.\s/)[0].replace(/\.$/, '');
+  const season = SEASONS[c.slug];
+  return `<a class="card calc-card${MOST_SEARCHED.includes(c.slug) ? ' feat' : ''}" href="${c.slug}/" data-search="${esc([c.h1, c.slug, ...(c.keywords ?? [])].join(' '))}" data-category="${esc(c.category)}"${season?.months?.length ? ` data-season="${season.months.join(',')}"` : ''}>
+  <span class="card-icon" aria-hidden="true">${CATEGORY_ICONS[c.category] ?? ''}</span>
+  <span class="card-kicker"><span class="cat-badge">${esc(CATEGORY_META[c.category]?.short ?? c.category)}</span>${cardTag(c)}</span>
+  <h3>${esc(c.h1)}</h3>
+  <p>${esc(first)}.</p>
+  <span class="card-more">계산하기 <span aria-hidden="true">→</span></span>
+</a>`;
+}
+
+/** 가이드 카드 — 대표 OG 이미지를 썸네일로 얹는다. */
+function guideCard(g, { linkBase = '', imgBase = '', badge = '' } = {}) {
+  const minutes = readingMinutes(g);
+  return `<a class="card guide-card" href="${linkBase}${g.slug}/">
+  <span class="guide-thumb"><img src="${imgBase}og/${g.slug}.png" width="1200" height="630" loading="lazy" decoding="async" alt=""></span>
+  <span class="guide-body">
+    <span class="card-kicker"><span class="cat-badge">${esc(g.category)}</span>${badge ? `<span class="tag">${esc(badge)}</span>` : ''}</span>
+    <h3>${esc(g.h1)}</h3>
+    <p>${esc(g.summary)}</p>
+    <span class="meta">${esc(g.updated)} · 읽는 시간 약 ${minutes}분</span>
+  </span>
+</a>`;
+}
+
+/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 25편은 /guides/ 에서 본다. */
+const HOME_GUIDE_PICKS = [
+  { slug: 'loan-interest-repayment-2026', badge: '최신' },
+  { slug: 'minimum-wage-2027-weekly-holiday-pay', badge: '최신' },
+  { slug: 'brokerage-fee-2026', badge: '최신' },
+  { slug: 'salary-take-home-pay-2026', badge: '인기' },
+  { slug: 'year-end-tax-refund-checklist-2026', badge: '인기' },
+  { slug: 'dividend-tax-financial-income-2026', badge: '인기' },
+];
+
 function homePage() {
   const groups = byCategory
     .map(
-      (g) => `<section class="cat" data-cat>
-  <h2>${esc(g.name)}</h2>
+      (g) => `<section class="cat" data-cat="${esc(g.name)}" id="cat-${esc(CATEGORY_META[g.name]?.id ?? '')}">
+  <div class="cat-head"><h2>${esc(g.name)}</h2><span class="cat-count">${g.items.length}종</span></div>
   <div class="grid">
-    ${g.items
-      .map(
-        (c) =>
-          // 첫 문장만 자른다. 그냥 '.' 로 자르면 "이자소득세 15.4%" 의 소수점에 걸리므로
-          // 한국어 종결어미 '다' 뒤의 마침표에서만 자른다.
-          `<a class="card${MOST_SEARCHED.includes(c.slug) ? ' feat' : ''}" href="${c.slug}/" data-search="${esc([c.h1, c.slug, ...(c.keywords ?? [])].join(' '))}"${SEASONS[c.slug]?.months?.length ? ` data-season="${SEASONS[c.slug].months.join(',')}"` : ''}>${cardTag(c)}<h3>${esc(c.h1)}</h3><p>${esc(c.summary.split(/(?<=다)\.\s/)[0].replace(/\.$/, ''))}.</p></a>`,
-      )
-      .join('\n    ')}
+    ${g.items.map(calcCard).join('\n    ')}
   </div>
 </section>`,
     )
     .join('\n');
+
+  const guidePicks = HOME_GUIDE_PICKS.map((p) => ({ ...byGuideSlug[p.slug], badge: p.badge })).filter((g) => g.slug);
 
   // 홈 히어로에 미리 박아둘 기본 계산 (연봉 5,000만 · 비과세 20만 · 본인 1명)
   const demo = computeSalary({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1 });
@@ -526,88 +571,130 @@ function homePage() {
     ),
   ).size;
 
+  const tabs = [{ tab: 'all', label: '전체' }, ...NAV_CATEGORIES.map((m) => ({ tab: m.name, label: m.name }))];
+
   const body = `
-<div class="wrap">
-  <div class="hero">
-    <div class="stamp">${SITE.year}년 기준 · ${SITE.updated} 확인</div>
-    <h1>답만 주는 계산기는<br>믿을 근거가 없습니다.</h1>
-    <p>연봉 실수령액부터 상속세까지 <strong>${CALCULATORS.length}종</strong>. 숫자가 <strong>어떤 식으로</strong> 나왔고 <strong>어느 법령</strong>에 근거했는지 한 줄씩 펼쳐 보여줍니다.</p>
+<div class="home">
+  <section class="home-hero">
+    <div class="wrap">
+      <p class="eyebrow">${SITE.year}년 기준 · ${SITE.updated.slice(5).replace('-', '월 ')}일 확인</p>
+      <h1>답만 주는 계산기는<br>믿을 근거가 없습니다.</h1>
+      <p class="hero-sub">연봉부터 상속세까지 ${CALCULATORS.length}종. 계산 과정과 법령 근거를 함께 보여줍니다.</p>
 
-    <section class="try">
-      <h2>지금 바로 — 내 연봉의 실수령액은?</h2>
-      <div class="row">
-        <div class="in">
-          <label for="try-salary">연봉 (세전)</label>
-          <div class="input-row">
-            <input type="number" id="try-salary" value="50000000" min="0" step="1000000" inputmode="numeric">
-            <span class="unit">원</span>
+      <section class="try-card" aria-label="연봉 실수령액 미니 계산기">
+        <h2 class="try-title">지금 바로 — 내 연봉의 실수령액은?</h2>
+        <div class="row">
+          <div class="in">
+            <label for="try-salary">연봉 (세전)</label>
+            <div class="input-row">
+              <input type="number" id="try-salary" value="50000000" min="0" step="1000000" inputmode="numeric">
+              <span class="unit">원</span>
+            </div>
+            <div class="readout" data-try-readout>5,000만원</div>
           </div>
-          <div class="readout" data-try-readout>5,000만원</div>
+          <div class="out">
+            <div class="k">월 실수령액</div>
+            <div class="v" data-try-net>${comma(demo.monthlyNet)}원</div>
+            <div class="sub" data-try-sub>4대보험·소득세로 월 ${comma(demo.monthlyDeductionTotal)}원이 빠집니다</div>
+          </div>
         </div>
-        <div class="out">
-          <div class="k">월 실수령액</div>
-          <div class="v" data-try-net>${comma(demo.monthlyNet)}원</div>
-          <div class="sub" data-try-sub>4대보험·소득세로 월 ${comma(demo.monthlyDeductionTotal)}원이 빠집니다</div>
+        <div class="mini" data-try-mini role="img" aria-label="세전 월급의 구성: 실수령액, 4대보험, 세금">
+          <span class="s1" style="flex:${demo.monthlyNet} 1 0"></span>
+          <span class="s2" style="flex:${demo.insurance.total} 1 0"></span>
+          <span class="s3" style="flex:${demo.monthlyIncomeTax + demo.monthlyLocalTax} 1 0"></span>
         </div>
-      </div>
-      <div class="mini" data-try-mini role="img" aria-label="세전 월급의 구성: 실수령액, 4대보험, 세금">
-        <span class="s1" style="flex:${demo.monthlyNet} 1 0"></span>
-        <span class="s2" style="flex:${demo.insurance.total} 1 0"></span>
-        <span class="s3" style="flex:${demo.monthlyIncomeTax + demo.monthlyLocalTax} 1 0"></span>
-      </div>
-      <div class="mini-legend">
-        <span><i class="s1"></i>실수령액</span>
-        <span><i class="s2"></i>4대보험</span>
-        <span><i class="s3"></i>소득세·지방소득세</span>
-      </div>
-      <div class="more"><a href="salary/">공제 과정을 한 줄씩 펼쳐보기 →</a></div>
-    </section>
+        <div class="mini-legend">
+          <span><i class="s1"></i>실수령액</span>
+          <span><i class="s2"></i>4대보험</span>
+          <span><i class="s3"></i>소득세·지방소득세</span>
+        </div>
+        <div class="more"><a class="btn-pill" href="salary/">공제 과정을 한 줄씩 펼쳐보기 →</a></div>
+      </section>
 
-    <div class="proof">
-      <span>📄 법령·고시 근거 <b>${sourceCount}</b>곳 링크</span>
-      <span>✅ 자동 테스트 <b>${SITE.testCount}</b>개</span>
-      <a href="${SITE.repo}" target="_blank" rel="noopener">⌨️ 계산 로직 전체 공개</a>
-      <a href="about/">🔍 무엇을 반영하지 않았는지</a>
-      <a href="editorial/">📋 운영·편집 원칙</a>
-      <a href="updates/">🗓️ 업데이트 내역</a>
-    </div>
-  </div>
-
-  <div class="finder">
-    <input type="search" id="finder" placeholder="계산기 검색 — 예: 연봉, 취득세, 퇴직" autocomplete="off" aria-label="계산기 검색">
-    <div class="count" data-finder-count></div>
-  </div>
-
-  ${groups}
-
-  <section class="cat">
-    <h2>표로 바로 보기</h2>
-    <div class="grid">
-      <a class="card" href="salary-table/"><h3>연봉별 실수령액표</h3><p>연봉 2,000만~1억원을 100만원 단위로, 2026년 요율을 적용한 월 실수령액을 정리했습니다.</p></a>
-      <a class="card" href="rates/"><h3>2026년 요율 총정리</h3><p>4대보험·최저임금·소득세·실업급여 요율을 출처와 함께 모았습니다. 모든 계산기가 이 값을 씁니다.</p></a>
+      <p class="trust-line">
+        <span>법령·고시 근거 <b>${sourceCount}</b>곳</span>
+        <span>자동 테스트 <b>${SITE.testCount}</b>개</span>
+        <a href="${SITE.repo}" target="_blank" rel="noopener">계산 로직 전체 공개</a>
+        <a href="about/">무엇을 반영하지 않았는지</a>
+        <a href="editorial/">운영·편집 원칙</a>
+        <a href="updates/">업데이트 내역</a>
+      </p>
     </div>
   </section>
 
-  <section class="cat">
-    <h2>실속 가이드 — 계산 전에 읽으면 좋은 글</h2>
-    <div class="grid">
-      ${GUIDES.map(
-        (g) =>
-          `<a class="card guide-card" href="guides/${g.slug}/"><h3>${esc(g.h1)}</h3><p>${esc(g.summary)}</p><span class="meta">읽는 시간 약 ${readingMinutes(g)}분</span></a>`,
-      ).join('\n      ')}
+  <section class="home-calcs" id="calcs">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">계산기 ${CALCULATORS.length}종</p>
+        <h2>필요한 계산기를 찾아 바로 쓰세요</h2>
+        <p class="section-sub">분류를 고르거나 이름으로 검색할 수 있습니다. 모든 계산기는 계산 과정과 법령 근거를 함께 보여줍니다.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="계산기 분류">
+        ${tabs.map((t, i) => `<button class="tab${i === 0 ? ' is-active' : ''}" type="button" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" data-tab="${esc(t.tab)}">${esc(t.label)}</button>`).join('\n        ')}
+      </div>
+
+      <div class="finder-row">
+        <div class="finder">
+          <input type="search" id="finder" placeholder="계산기 검색 — 예: 연봉, 취득세, 퇴직" autocomplete="off" aria-label="계산기 검색">
+        </div>
+        <div class="finder-count" data-finder-count aria-live="polite"></div>
+      </div>
+
+      ${groups}
+
+      <section class="cat cat-extra" data-extra>
+        <div class="cat-head"><h2>표로 바로 보기</h2><span class="cat-count">2종</span></div>
+        <div class="grid">
+          <a class="card calc-card" href="salary-table/">
+            <span class="card-icon" aria-hidden="true">${CATEGORY_ICONS['급여·노동']}</span>
+            <span class="card-kicker"><span class="cat-badge">표</span></span>
+            <h3>연봉별 실수령액표</h3>
+            <p>연봉 2,000만~1억원을 100만원 단위로, 2026년 요율을 적용한 월 실수령액을 정리했습니다.</p>
+            <span class="card-more">표 보기 <span aria-hidden="true">→</span></span>
+          </a>
+          <a class="card calc-card" href="rates/">
+            <span class="card-icon" aria-hidden="true">${CATEGORY_ICONS['세금']}</span>
+            <span class="card-kicker"><span class="cat-badge">표</span></span>
+            <h3>2026년 요율 총정리</h3>
+            <p>4대보험·최저임금·소득세·실업급여 요율을 출처와 함께 모았습니다. 모든 계산기가 이 값을 씁니다.</p>
+            <span class="card-more">표 보기 <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </section>
     </div>
-    <p class="sec-note" style="margin-top:12px"><a href="guides/">가이드 전체 보기 →</a></p>
   </section>
 
-  <section class="cat">
-    <h2>${SITE.year}년에 바뀐 것</h2>
-    <ul class="notes">
-      <li><strong>국민연금 9% → 9.5%</strong> — 1998년 이후 처음 올랐습니다. 근로자 부담은 4.5%에서 4.75%로 늘었습니다.</li>
-      <li><strong>국민연금 기준소득월액 상한 637만 → 659만원</strong> — 2026년 7월 1일부터 적용됐습니다. 637만원으로 계산하는 곳은 이미 옛날 값입니다.</li>
-      <li><strong>건강보험 7.09% → 7.19%</strong>, <strong>장기요양 12.95% → 13.14%</strong>(건강보험료 대비) — 처음으로 13%를 넘었습니다.</li>
-      <li><strong>최저임금 10,030원 → 10,320원</strong> — 월 209시간 기준 2,156,880원입니다.</li>
-      <li><strong>실업급여 상한 68,100원 / 하한 66,048원</strong> — 7년 만에 동시 인상됐지만 둘의 차이는 2,052원뿐입니다.</li>
-    </ul>
+  <section class="home-guides" id="guides">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">실속 가이드</p>
+        <h2>계산 전에 읽으면 좋은 글</h2>
+        <p class="section-sub">표와 예시 숫자는 모두 이 사이트의 계산기와 같은 코드로 뽑아, 글과 계산 결과가 어긋나지 않습니다.</p>
+      </div>
+      <div class="grid guide-grid">
+        ${guidePicks.map((g) => guideCard(g, { linkBase: 'guides/', imgBase: '', badge: g.badge })).join('\n        ')}
+      </div>
+      <div class="section-cta">
+        <a class="btn-pill" href="guides/">가이드 ${GUIDES.length}편 전체 보기 →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-changes">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">${SITE.year}년 제도</p>
+        <h2>${SITE.year}년에 바뀐 것</h2>
+      </div>
+      <ul class="notes">
+        <li><strong>국민연금 9% → 9.5%</strong> — 1998년 이후 처음 올랐습니다. 근로자 부담은 4.5%에서 4.75%로 늘었습니다.</li>
+        <li><strong>국민연금 기준소득월액 상한 637만 → 659만원</strong> — 2026년 7월 1일부터 적용됐습니다. 637만원으로 계산하는 곳은 이미 옛날 값입니다.</li>
+        <li><strong>건강보험 7.09% → 7.19%</strong>, <strong>장기요양 12.95% → 13.14%</strong>(건강보험료 대비) — 처음으로 13%를 넘었습니다.</li>
+        <li><strong>최저임금 10,030원 → 10,320원</strong> — 월 209시간 기준 2,156,880원입니다.</li>
+        <li><strong>실업급여 상한 68,100원 / 하한 66,048원</strong> — 7년 만에 동시 인상됐지만 둘의 차이는 2,052원뿐입니다.</li>
+      </ul>
+    </div>
   </section>
 </div>`;
 
@@ -1032,32 +1119,31 @@ function relatedLabel(slug) {
 }
 
 function guidesIndexPage() {
-  const cards = GUIDES.map(
-    (g) => `<a class="card guide-card" href="${g.slug}/">
-  <span class="tag">${esc(g.category)}</span>
-  <h3>${esc(g.h1)}</h3>
-  <p>${esc(g.summary)}</p>
-  <span class="meta">${esc(g.updated)} · 읽는 시간 약 ${readingMinutes(g)}분</span>
-</a>`,
-  ).join('\n    ');
+  const cards = GUIDES.map((g) => guideCard(g, { imgBase: '../' })).join('\n    ');
 
   const body = `
-<div class="wrap">
-  <div class="guide-hero">
-    <div class="stamp">${SITE.year}년 기준 · ${SITE.updated} 확인</div>
-    <h1>실속 가이드</h1>
-    <p>계산기를 쓰기 전에 알아두면 좋은 것들을 정리했습니다. 표와 예시 숫자는 모두 이 사이트의 계산기와 같은 코드로 뽑아, 글과 계산 결과가 어긋나지 않습니다.</p>
-    <p class="guide-meta"><span>총 ${GUIDES.length}편</span><span>법령·요율 기준일 ${SITE.updated}</span></p>
+<div class="page-hero-wrap">
+  <div class="wrap">
+    <header class="page-hero">
+      <p class="eyebrow">실속 가이드</p>
+      <h1>실속 가이드</h1>
+      <p class="page-hero-sub">계산기를 쓰기 전에 알아두면 좋은 것들을 정리했습니다. 표와 예시 숫자는 모두 이 사이트의 계산기와 같은 코드로 뽑아, 글과 계산 결과가 어긋나지 않습니다.</p>
+      <p class="guide-meta"><span>총 ${GUIDES.length}편</span><span>법령·요율 기준일 ${SITE.updated}</span></p>
+    </header>
   </div>
+</div>
 
-  <section class="guide-index">
-    <div class="grid">
+<section class="band band-soft">
+  <div class="wrap">
+    <div class="grid guide-grid">
     ${cards}
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="cat">
-    <h2>가이드에서 자주 찾는 계산기</h2>
+<section class="band band-white">
+  <div class="wrap">
+    <h2 class="sec">가이드에서 자주 찾는 계산기</h2>
     <div class="related">
       <a href="../salary/">연봉 실수령액</a>
       <a href="../year-end/">연말정산 환급금</a>
@@ -1066,8 +1152,8 @@ function guidesIndexPage() {
       <a href="../overseas-stock-tax/">해외주식 양도소득세</a>
       <a href="../salary-table/">연봉별 실수령액표</a>
     </div>
-  </section>
-</div>`;
+  </div>
+</section>`;
 
   return layout({
     title: `실속 가이드 — 연봉·연말정산·배당 세금 이야기 | ${SITE.name}`,
@@ -1115,17 +1201,24 @@ function guidePage(g) {
   const url = `${SITE.baseUrl}/guides/${g.slug}/`;
   const minutes = readingMinutes(g);
 
-  const related = g.related
-    .map((slug) => `<a href="../../${slug}/">${esc(relatedLabel(slug))}</a>`)
-    .join('');
+  // 계산기·자료로 가는 카드. 글 아래에서 한눈에 고를 수 있게 카드형으로 둔다.
+  const relatedCards = g.related
+    .map((slug) => {
+      const isCalc = Boolean(bySlug[slug]);
+      return `<a class="link-card" href="../../${slug}/"><span class="lc-kicker">${isCalc ? '계산기' : '자료'}</span><span class="lc-title">${esc(relatedLabel(slug))}</span><span class="lc-go">${isCalc ? '바로 계산' : '열어 보기'} →</span></a>`;
+    })
+    .join('\n        ');
 
   // 가이드끼리 잇는 링크. 계산기로만 나가면 글이 서로 고립되어 크롤러가
   // 새 글을 발견하지 못한다. 색인 보류가 잦은 글은 특히 여기서 받쳐준다.
-  const relatedGuides = (g.relatedGuides ?? [])
+  const relatedGuideCards = (g.relatedGuides ?? [])
     .map((slug) => byGuideSlug[slug])
     .filter(Boolean)
-    .map((other) => `<a href="../${other.slug}/">${esc(other.h1)}</a>`)
-    .join('');
+    .map(
+      (other) =>
+        `<a class="link-card" href="../${other.slug}/"><span class="lc-kicker">가이드 · ${esc(other.category)}</span><span class="lc-title">${esc(other.h1)}</span><span class="lc-go">읽어 보기 →</span></a>`,
+    )
+    .join('\n        ');
 
   const jsonLd = [
     {
@@ -1169,13 +1262,16 @@ function guidePage(g) {
   }
 
   const body = `
-<div class="wrap narrow">
-  <div class="calc-head">
+<div class="wrap article-wrap">
+  <header class="guide-head">
     <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">실속 가이드</a> › ${esc(g.category)}</nav>
+    <p class="guide-kicker">${esc(g.category)}</p>
     <h1>${esc(g.h1)}</h1>
-    <p class="summary">${esc(g.description)}</p>
-    <p class="guide-meta"><span>${esc(g.category)}</span><span>${esc(g.updated)} 발행</span><span>읽는 시간 약 ${minutes}분</span><span>${SITE.year}년 기준</span></p>
-  </div>
+    <p class="guide-meta"><span>${esc(g.updated)} 발행</span><span>읽는 시간 약 ${minutes}분</span><span>${SITE.year}년 기준</span></p>
+    <figure class="guide-cover">
+      <img src="../../og/${g.slug}.png" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async" alt="${esc(g.h1)} 대표 이미지">
+    </figure>
+  </header>
 
   <article class="article">
 ${g.body()}
@@ -1184,13 +1280,22 @@ ${renderFaq(g.faq)}
 
     <p class="disclaimer">${g.disclaimer || `이 글의 세율·한도는 ${SITE.year}년 제도 기준이며 ${esc(SITE.updated)}에 확인했습니다. 계산 결과와 글의 숫자는 참고용으로, 세무·법률 자문이 아닙니다. 개인의 공제·소득 구성에 따라 실제 금액은 달라질 수 있으니 신고 전에는 국세청 홈택스나 세무사에게 확인하세요. 잘못된 부분을 발견하면 <a href="${SITE.repo}/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.`}</p>
 
-    <h2 class="sec">이 글에서 쓰는 계산기</h2>
-    <div class="related">${related}<a href="../">가이드 전체</a></div>
+    <section class="article-related">
+      <h2 class="sec">이 글에서 쓰는 계산기</h2>
+      <div class="link-cards">
+        ${relatedCards}
+        <a class="link-card" href="../"><span class="lc-kicker">가이드</span><span class="lc-title">실속 가이드 전체</span><span class="lc-go">목록 보기 →</span></a>
+      </div>
+    </section>
 
     ${
-      relatedGuides
-        ? `<h2 class="sec">함께 읽으면 좋은 가이드</h2>
-    <div class="related">${relatedGuides}</div>`
+      relatedGuideCards
+        ? `<section class="article-related">
+      <h2 class="sec">함께 읽으면 좋은 가이드</h2>
+      <div class="link-cards">
+        ${relatedGuideCards}
+      </div>
+    </section>`
         : ''
     }
 

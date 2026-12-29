@@ -1,5 +1,5 @@
-import { OVERSEAS_STOCK_TAX as TAX, OVERSEAS_STOCK_TAX_LAW as LAW } from '../data/rates.js?v=fe918741d8';
-import { comma, percent } from '../lib/money.js?v=fe918741d8';
+import { OVERSEAS_STOCK_TAX as TAX, OVERSEAS_STOCK_TAX_LAW as LAW } from '../data/rates.js?v=7047d22fa6';
+import { comma, percent } from '../lib/money.js?v=7047d22fa6';
 
 /**
  * 해외주식 양도소득세.
