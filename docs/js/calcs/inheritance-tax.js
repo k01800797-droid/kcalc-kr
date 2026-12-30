@@ -1,6 +1,6 @@
-import { INHERITANCE_TAX, GIFT_TAX_BRACKETS } from '../data/rates.js?v=e0bbaf6405';
-import { progressiveTax } from '../lib/tax.js?v=e0bbaf6405';
-import { won, comma } from '../lib/money.js?v=e0bbaf6405';
+import { INHERITANCE_TAX, GIFT_TAX_BRACKETS } from '../data/rates.js?v=f54cf17c5b';
+import { progressiveTax } from '../lib/tax.js?v=f54cf17c5b';
+import { won, comma } from '../lib/money.js?v=f54cf17c5b';
 
 /**
  * 상속세 (상속세 및 증여세법) — 현행 유산세 방식.

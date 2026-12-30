@@ -6,9 +6,9 @@ import {
   INCOME_TAX_BRACKETS,
   INCOME_TAX_META,
   LOCAL_INCOME_TAX_RATE,
-} from '../data/rates.js?v=e0bbaf6405';
-import { progressiveTax } from '../lib/tax.js?v=e0bbaf6405';
-import { comma } from '../lib/money.js?v=e0bbaf6405';
+} from '../data/rates.js?v=f54cf17c5b';
+import { progressiveTax } from '../lib/tax.js?v=f54cf17c5b';
+import { comma } from '../lib/money.js?v=f54cf17c5b';
 
 /**
  * 사업소득 원천징수 3.3%

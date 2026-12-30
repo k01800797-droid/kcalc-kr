@@ -1,4 +1,4 @@
-import { PYEONG_TO_SQM } from '../data/rates.js?v=e0bbaf6405';
+import { PYEONG_TO_SQM } from '../data/rates.js?v=f54cf17c5b';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 

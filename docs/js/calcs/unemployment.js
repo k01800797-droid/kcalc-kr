@@ -1,5 +1,5 @@
-import { UNEMPLOYMENT_BENEFIT } from '../data/rates.js?v=e0bbaf6405';
-import { won, comma } from '../lib/money.js?v=e0bbaf6405';
+import { UNEMPLOYMENT_BENEFIT } from '../data/rates.js?v=f54cf17c5b';
+import { won, comma } from '../lib/money.js?v=f54cf17c5b';
 
 /**
  * 소정급여일수 (고용보험법 별표1).

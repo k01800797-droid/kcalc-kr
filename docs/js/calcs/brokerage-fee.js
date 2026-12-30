@@ -1,5 +1,5 @@
-import { BROKERAGE_FEE as FEE } from '../data/rates.js?v=e0bbaf6405';
-import { comma, percent } from '../lib/money.js?v=e0bbaf6405';
+import { BROKERAGE_FEE as FEE } from '../data/rates.js?v=f54cf17c5b';
+import { comma, percent } from '../lib/money.js?v=f54cf17c5b';
 
 /** 5천만원 → "5천만원", 200,000,000 → "2억원" 처럼 구간 이름을 만든다. */
 function wonLabel(n) {
