@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="실속계산기가 누가 어떤 순서로 콘텐츠를 만들고 검증·정정하는지, 요율·법령 확인 절차와 계산 엔진 테스트 방식, AI 도구와 광고·제휴를 어떻게 다루는지 밝힙니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/default.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -124,7 +124,7 @@
   <ul class="notes">
     <li><strong>1. 원문 확인</strong> — 법령은 국가법령정보센터, 조세·연말정산은 국세청, 최저임금·실업급여·산재는 고용노동부, 건강보험·장기요양은 보건복지부와 국민건강보험공단, 금융 규제는 금융위원회·한국은행 등 <strong>1차 출처</strong>에서 확인합니다. 언론 보도는 1차 출처가 없을 때 보조로만 쓰고 “보도 기준”이라고 표시합니다.</li>
     <li><strong>2. 요율 등록</strong> — 확인한 값은 <code>src/data/rates.js</code>에 출처 주소(source)와 적용 시점(asOf)을 함께 기록합니다. 출처를 대지 못한 수치는 넣지 않습니다.</li>
-    <li><strong>3. 계산 엔진과 테스트</strong> — 계산 로직을 만들고 손 검산·외부 기준값·구조적 불변식으로 자동 테스트(615개)를 붙입니다. 테스트를 통과하지 못하면 배포하지 않습니다.</li>
+    <li><strong>3. 계산 엔진과 테스트</strong> — 계산 로직을 만들고 손 검산·외부 기준값·구조적 불변식으로 자동 테스트(619개)를 붙입니다. 테스트를 통과하지 못하면 배포하지 않습니다.</li>
     <li><strong>4. 글과 계산기에 같은 코드 사용</strong> — 실속 가이드의 표와 예시 숫자도 계산기 엔진을 직접 호출해 만듭니다. 글과 계산 결과가 어긋나지 않게 하기 위해서입니다.</li>
     <li><strong>5. 배포 후 확인</strong> — GitHub에 커밋·푸시하면 Cloudflare Pages로 자동 배포됩니다. 라이브 페이지의 HTTP 상태와 바뀐 문구가 실제로 반영됐는지 확인하고, 변경 사항은 <a href="../updates/">업데이트 내역</a>에 기록합니다.</li>
   </ul>
@@ -138,7 +138,7 @@
   </ul>
 
   <h2 class="sec">계산 엔진을 검증하는 방법</h2>
-  <p>테스트는 <code>node --test</code>로 실행하며, 계산기·가이드·페이지 빌드 산출물을 합쳐 615개입니다. 검증 방식은 크게 네 가지입니다.</p>
+  <p>테스트는 <code>node --test</code>로 실행하며, 계산기·가이드·페이지 빌드 산출물을 합쳐 619개입니다. 검증 방식은 크게 네 가지입니다.</p>
   <ul class="notes">
     <li><strong>손으로 검산할 수 있는 값</strong> — 보수월액 300만원의 4대보험료처럼 공식에 넣어 바로 계산되는 금액을 테스트에 고정합니다.</li>
     <li><strong>법령 구조에서 나오는 불변식</strong> — “공제액은 산출세액을 넘지 않는다”, “연금저축 600만원 한도와 합산 900만원 한도를 구분한다”, “결정세액은 0 밑으로 내려가지 않는다”처럼 제도에서 필연적으로 성립해야 하는 관계를 확인합니다.</li>
@@ -173,7 +173,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -250,6 +250,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

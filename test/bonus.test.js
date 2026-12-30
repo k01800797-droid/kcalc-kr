@@ -103,4 +103,16 @@ describe('성과급·상여금 실수령액 계산기', () => {
     assert.equal(r.bonusAmount, 0);
     assert.equal(r.bonusNet, 0);
   });
+
+  test('적용 요율 2027 — 국민연금 10%·장기요양 13.90%로 실수령이 29,760원 줄어든다', () => {
+    const r26 = bonus.compute({ baseSalary: 60_000_000, bonusAmount: 30_000_000, rateYear: '2026' });
+    const r27 = bonus.compute({ baseSalary: 60_000_000, bonusAmount: 30_000_000, rateYear: '2027' });
+    assert.equal(r26.rateYear, 2026);
+    assert.equal(r27.rateYear, 2027);
+    assert.equal(r26.bonusNet, 21_652_860);
+    assert.equal(r27.bonusNet, 21_623_100);
+    assert.equal(r26.bonusNet - r27.bonusNet, 29_760);
+    // 고용보험 2.0% 인상은 공포 전이라 2027년 계산도 현행 0.9%로 둔다
+    assert.equal(r27.employmentDelta, 30_000_000 * 0.009);
+  });
 });

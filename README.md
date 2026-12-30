@@ -64,7 +64,7 @@ src/
   guides.js          실속 가이드 26편 — 본문 HTML + 메타데이터, 표는 계산 엔진에서 생성
   templates/         HTML 레이아웃 + SEO/JSON-LD
 build.mjs            정적 사이트 생성기
-test/             615개 자동 테스트 (Node + 실제 Chrome)
+test/             619개 자동 테스트 (Node + 실제 Chrome)
 docs/                생성 결과물 = 배포물
 ```
 
@@ -87,7 +87,7 @@ docs/                생성 결과물 = 배포물
 ## 개발
 
 ```bash
-node --test        # 테스트 615개 (Chrome 이 있으면 브라우저 테스트까지)
+node --test        # 테스트 619개 (Chrome 이 있으면 브라우저 테스트까지)
 node build.mjs     # docs/ 재생성
 npx http-server docs -p 8899
 ```

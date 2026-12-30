@@ -233,6 +233,32 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     }
   });
 
+  test('성과급 페이지 5곳에 핵심 요약 박스·금액별 예시 표·2027 구분이 있다', async () => {
+    const pages = ['bonus/index.html', ...BONUS_COMPANIES.map((c) => `bonus/${c.slug}/index.html`)];
+    for (const p of pages) {
+      const html = await read(p);
+      assert.ok(html.includes('class="keybox"'), `${p} 에 핵심 요약 박스가 없다`);
+      assert.ok(html.includes('id="bonus-examples"'), `${p} 에 금액별 예시 표가 없다`);
+      assert.ok(html.includes('21,652,860'), `${p} 에 3,000만원 실수령 예시가 없다`);
+      assert.ok(html.includes('21,623,100'), `${p} 에 2027년 요율 추정 예시가 없다`);
+      assert.ok(html.includes('2026-12-29 국무회의'), `${p} 에 고용보험 인상 의결 경계가 없다`);
+      assert.ok(html.includes('간이세액표'), `${p} 에 원천징수 가정 구분이 없다`);
+      assert.ok(html.includes('name="rateYear"'), `${p} 에 적용 요율 선택이 없다`);
+      assert.ok(!/href="[^"]*(coupang|linkprice|tenping|aliexpress)/i.test(html), `${p} 에 제휴 링크가 있다`);
+    }
+  });
+
+  test('회사별 성과급 페이지 제목·H1 에 회사명·성과급 계산기·2027 이 들어간다', async () => {
+    for (const c of BONUS_COMPANIES) {
+      const html = await read(`bonus/${c.slug}/index.html`);
+      const title = html.match(/<title>(.*?)<\/title>/)[1];
+      const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/)[1];
+      assert.ok(title.includes(c.name) && title.includes('성과급 계산기') && title.includes('2027'), `${c.slug} title: ${title}`);
+      assert.ok(h1.includes(c.name) && h1.includes('성과급 계산기'), `${c.slug} h1: ${h1}`);
+      assert.ok(html.includes('id="company-examples"'), `${c.slug} 에 보도 지급률 예시 표가 없다`);
+    }
+  });
+
   test('회사별 페이지는 지급률을 단정하지 않는다', async () => {
     // 이 사이트의 원칙. 확인되지 않은 지급률을 사실처럼 적으면 안 된다.
     for (const c of BONUS_COMPANIES) {

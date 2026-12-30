@@ -2,8 +2,8 @@
  * 브라우저 측 상호작용.
  * 계산과 렌더링은 빌드 때 쓴 것과 **같은 모듈**을 그대로 불러 쓴다.
  */
-import { renderResult } from './lib/render.js?v=7047d22fa6';
-import { formatKorean, comma } from './lib/money.js?v=7047d22fa6';
+import { renderResult } from './lib/render.js?v=e0bbaf6405';
+import { formatKorean, comma } from './lib/money.js?v=e0bbaf6405';
 
 document.documentElement.classList.add('has-js');
 
@@ -11,7 +11,7 @@ document.documentElement.classList.add('has-js');
 const trySalary = document.getElementById('try-salary');
 if (trySalary) {
   // 히어로에서만 쓰는 모듈이라 필요할 때만 불러온다
-  import('./calcs/salary.js?v=7047d22fa6')
+  import('./calcs/salary.js?v=e0bbaf6405')
     .then(({ computeSalary }) => {
       const net = document.querySelector('[data-try-net]');
       const sub = document.querySelector('[data-try-sub]');
@@ -119,7 +119,7 @@ if (window.matchMedia('(max-width: 860px)').matches) {
 if (root) {
   const slug = root.dataset.calc;
 
-  import(`./calcs/${slug}.js?v=7047d22fa6`)
+  import(`./calcs/${slug}.js?v=e0bbaf6405`)
     .then(({ default: calc }) => wire(calc))
     .catch((err) => console.error('[kcalc] 계산기 모듈을 불러오지 못했습니다:', err));
 

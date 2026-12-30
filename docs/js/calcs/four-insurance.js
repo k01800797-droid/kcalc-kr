@@ -4,8 +4,8 @@ import {
   LONG_TERM_CARE,
   EMPLOYMENT_INSURANCE,
   RATES_2027,
-} from '../data/rates.js?v=7047d22fa6';
-import { won, percent } from '../lib/money.js?v=7047d22fa6';
+} from '../data/rates.js?v=e0bbaf6405';
+import { won, percent } from '../lib/money.js?v=e0bbaf6405';
 
 /**
  * 연도별 4대보험 요율을 고른다.

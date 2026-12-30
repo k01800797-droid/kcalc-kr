@@ -1,6 +1,6 @@
-import { CAPITAL_GAINS as CG, CAPITAL_GAINS_LAW as LAW, INCOME_TAX_BRACKETS } from '../data/rates.js?v=7047d22fa6';
-import { comma, percent } from '../lib/money.js?v=7047d22fa6';
-import { progressiveTax } from '../lib/tax.js?v=7047d22fa6';
+import { CAPITAL_GAINS as CG, CAPITAL_GAINS_LAW as LAW, INCOME_TAX_BRACKETS } from '../data/rates.js?v=e0bbaf6405';
+import { comma, percent } from '../lib/money.js?v=e0bbaf6405';
+import { progressiveTax } from '../lib/tax.js?v=e0bbaf6405';
 
 /**
  * 장기보유특별공제율.

@@ -8,7 +8,7 @@
 import {
   EARNED_INCOME_DEDUCTION,
   EARNED_INCOME_TAX_CREDIT,
-} from '../data/rates.js?v=7047d22fa6';
+} from '../data/rates.js?v=e0bbaf6405';
 
 /**
  * 초과누진세율 적용.

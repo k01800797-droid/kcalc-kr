@@ -10,12 +10,14 @@
  */
 import { SITE, CALCULATORS } from '../src/site.js';
 import { GUIDES } from '../src/guides.js';
+import { BONUS_COMPANIES } from '../src/data/companies.js';
 
 const dry = process.argv.includes('--dry');
 
 const urlList = [
   `${SITE.baseUrl}/`,
   ...CALCULATORS.map((c) => `${SITE.baseUrl}/${c.slug}/`),
+  ...BONUS_COMPANIES.map((c) => `${SITE.baseUrl}/bonus/${c.slug}/`),
   `${SITE.baseUrl}/salary-table/`,
   `${SITE.baseUrl}/rates/`,
   `${SITE.baseUrl}/guides/`,

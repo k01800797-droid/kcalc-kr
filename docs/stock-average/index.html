@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="보유 수량과 추가 매수 조건을 넣으면 평균단가와 평가손익을 계산합니다. 원하는 평단가를 맞추려면 몇 주를 더 사야 하는지도 역산해 줍니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/stock-average.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"주식 평단가·물타기 계산기","description":"보유 수량과 추가 매수 조건을 넣으면 평균단가와 평가손익을 계산합니다. 원하는 평단가를 맞추려면 몇 주를 더 사야 하는지도 역산해 줍니다.","url":"https://silsoocalc.com/stock-average/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"주식 평단가·물타기 계산기","item":"https://silsoocalc.com/stock-average/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"물타기하면 손실이 줄어드나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 평균단가는 내려가지만 총 손실 금액은 그대로이거나 늘어납니다. 100주를 만원에 사서 8천원이 됐다면 손실은 20만원인데, 100주를 더 사도 손실은 여전히 20만원입니다(추가분은 매수가와 현재가가 같으니 손익 0). 다만 주가가 회복될 때 원금 회복 지점이 낮아집니다."}},{"@type":"Question","name":"평단가를 현재가보다 낮게 만들 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"불가능합니다. 평균은 항상 구성 요소들 사이에 있으므로, 현재가로 아무리 많이 사도 평단은 현재가에 가까워질 뿐 그 아래로 내려가지 않습니다."}},{"@type":"Question","name":"목표 평단가를 넣으면 무엇을 계산해 주나요?","acceptedAnswer":{"@type":"Answer","text":"목표 평단가를 만들기 위해 현재가에 몇 주를 더 사야 하는지 역산해 줍니다. 목표 평단이 현재가보다 낮으면 달성 불가로 표시되고, 추가 매수 금액도 함께 확인할 수 있습니다."}},{"@type":"Question","name":"물타기로 보유 수량이 늘면 손실 위험은 어떻게 되나요?","acceptedAnswer":{"@type":"Answer","text":"평단은 낮아지지만 보유 수량이 늘어 주가가 더 하락할 때 평가손실이 커집니다. 한 종목 비중이 전체 자산에서 얼마나 되는지 함께 확인하세요."}},{"@type":"Question","name":"1만원에 산 주식이 8,000원이 됐습니다. 본전까지 몇 % 올라야 하나요?","acceptedAnswer":{"@type":"Answer","text":"25%입니다. 8,000원에서 25% 오른 10,000원이 본전입니다. 하락률 20%보다 회복에 필요한 상승률이 크다는 점을 기억하세요."}},{"@type":"Question","name":"목표 평단 9,000원을 만들려면 얼마가 필요한가요?","acceptedAnswer":{"@type":"Answer","text":"1만원에 100주를 갖고 현재가가 8,000원이면, 8,000원에 100주를 더 사면 평단 9,000원이 됩니다. 필요한 금액은 800,000원입니다. 같은 조건에서 목표를 8,500원으로 낮추면 300주, 2,400,000원이 필요합니다."}},{"@type":"Question","name":"12,000원에 산 300주가 9,000원이 됐는데 목표 평단 10,000원은 가능한가요?","acceptedAnswer":{"@type":"Answer","text":"가능합니다. 9,000원에 600주(5,400,000원)를 더 사면 평단이 10,000원이 됩니다. 보유 수량의 두 배를 더 사야 하므로 자금 부담이 큰지 먼저 따져 보세요."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -106,6 +106,7 @@
     <nav class="breadcrumb"><a href="../">홈</a> › 금융</nav>
     <h1>주식 평단가·물타기 계산기</h1>
     <p class="summary">보유 수량과 추가 매수 조건을 넣으면 평균단가와 평가손익을 계산합니다. 원하는 평단가를 맞추려면 몇 주를 더 사야 하는지도 역산해 줍니다.</p>
+    
   </div>
 
   <div class="layout">
@@ -200,6 +201,8 @@
 
       
 
+      
+
       <div class="calc-article">
 <h2 class="sec">물타기는 손실을 줄이는 게 아닙니다</h2>
 <p>주식을 추가 매수해 평균단가를 낮추는 것을 ‘물타기’라고 부르지만, <strong>총 손실 금액은 줄지 않습니다</strong>. 1만원에 산 100주가 8,000원이 됐을 때 손실은 20만원인데, 8,000원에 100주를 더 사도 총 손실은 여전히 20만원입니다(추가분은 매수가와 현재가가 같아 손익 0). 달라지는 것은 평단가가 9,000원으로 내려가 <strong>본전 회복 지점</strong>이 낮아진다는 점입니다.</p>
@@ -279,7 +282,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -356,6 +359,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

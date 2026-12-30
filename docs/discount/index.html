@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="정가와 할인율을 넣으면 최종 가격을 계산합니다. 중복 할인은 더하는 게 아니라 곱해진다는 점까지 눈으로 보여줍니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/discount.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"할인율 계산기","description":"정가와 할인율을 넣으면 최종 가격을 계산합니다. 중복 할인은 더하는 게 아니라 곱해진다는 점까지 눈으로 보여줍니다.","url":"https://silsoocalc.com/discount/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"할인율 계산기","item":"https://silsoocalc.com/discount/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"30% 할인에 추가 10% 쿠폰이면 40% 할인인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 37%입니다. 정가 10만원이면 먼저 30%를 깎아 7만원이 되고, 거기에 10%를 깎아 6만 3천원이 됩니다. 정가 대비 3만 7천원 할인이므로 37%입니다. 중복 할인은 더하는 게 아니라 곱합니다."}},{"@type":"Question","name":"쿠폰과 할인율 중 뭐가 먼저 적용되나요?","acceptedAnswer":{"@type":"Answer","text":"대부분의 쇼핑몰은 비율 할인을 먼저 적용하고 정액 쿠폰을 나중에 뺍니다. 이 순서가 소비자에게 유리합니다. 반대로 쿠폰을 먼저 빼고 비율 할인을 적용하면 할인액이 줄어듭니다."}},{"@type":"Question","name":"50% 할인에 추가 50% 쿠폰을 쓰면 공짜인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 10만원짜리라면 10만원 → 5만원 → 2만 5,000원으로 정가의 25%가 남습니다. 할인율은 더하지 말고 곱해서 (1−0.5)×(1−0.5)=0.25로 계산해야 합니다."}},{"@type":"Question","name":"20% 할인과 5,000원 쿠폰 중 어느 쪽이 유리한가요?","acceptedAnswer":{"@type":"Answer","text":"10만원 상품이면 20% 할인은 2만원, 5,000원 쿠폰은 5,000원이라 할인이 더 큽니다. 다만 이미 할인된 가격에 쿠폰을 쓰면 쿠폰의 가치가 달라지므로, 두 경우를 계산기에 각각 넣어 비교하세요."}},{"@type":"Question","name":"쿠폰을 먼저 쓰면 왜 금액이 더 나오나요?","acceptedAnswer":{"@type":"Answer","text":"쿠폰으로 깎은 금액에는 비율 할인이 붙지 않기 때문입니다. 10만원 상품에 20% 할인과 1만원 쿠폰이 있을 때 비율 할인을 먼저 받으면 7만원, 쿠폰을 먼저 쓰면 7만 2,000원이 됩니다. 차이는 쿠폰 금액 × 할인율(2,000원)입니다."}},{"@type":"Question","name":"여러 쿠폰이 겹치면 실질 할인율은 어떻게 구하나요?","acceptedAnswer":{"@type":"Answer","text":"최종 결제 금액을 정가로 나눠 뺀 값입니다. 예를 들어 정가 10만원인 상품의 최종 결제 금액이 6만 7,000원이면 (100,000 − 67,000) ÷ 100,000 = 33%입니다. 위 계산기의 \"실질 할인율\"이 이 값이며, 단순히 더한 30%와 다릅니다."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -106,6 +106,7 @@
     <nav class="breadcrumb"><a href="../">홈</a> › 생활</nav>
     <h1>할인율 계산기</h1>
     <p class="summary">정가와 할인율을 넣으면 최종 가격을 계산합니다. 중복 할인은 더하는 게 아니라 곱해진다는 점까지 눈으로 보여줍니다.</p>
+    
   </div>
 
   <div class="layout">
@@ -196,6 +197,8 @@
 
       
 
+      
+
       <div class="calc-article">
 <h2 class="sec">중복 할인은 더하기가 아니라 곱하기</h2>
 <p>30% 할인과 추가 10% 할인은 40%가 아니라 <strong>37%</strong>입니다. 정가 10만원이면 먼저 30%를 깎아 7만원, 거기에 10%를 깎아 6만 3,000원이 됩니다. 할인 순서를 바꿔도 결과는 같습니다. 정액 쿠폰은 보통 비율 할인을 적용한 뒤에 빼므로, 같은 금액이면 비율 할인을 먼저 받는 쪽이 유리합니다.</p>
@@ -270,7 +273,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -347,6 +350,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

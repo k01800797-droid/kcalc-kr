@@ -755,6 +755,26 @@ details.adv > summary .adv-count { color: var(--fg-faint); font-weight: 500; }
   border-radius: var(--radius); color: var(--fg);
 }
 .notice strong { color: var(--warn-fg); }
+
+/* 상단 핵심 요약 박스 — 성과급 페이지. 숫자는 계산 엔진이 만든다. */
+.keybox {
+  margin: 22px 0 0; padding: 18px 22px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line-soft));
+  border-radius: var(--radius-lg);
+}
+.keybox-title {
+  display: block; margin-bottom: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent);
+}
+.keybox ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.keybox li { position: relative; padding-left: 16px; font-size: 14.5px; line-height: 1.65; color: var(--fg); }
+.keybox li::before {
+  content: ''; position: absolute; left: 2px; top: 0.65em;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
+.keybox li b { font-variant-numeric: tabular-nums; }
+.keybox .keybox-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--fg-muted); }
 .schemes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .scheme {
   border: 1px solid var(--line-soft); border-radius: var(--radius-lg);
@@ -1042,6 +1062,9 @@ pre.license {
 
   .calc-head { padding: 26px 0 18px; }
   .calc-head .summary { font-size: 15.5px; }
+  .keybox { margin-top: 16px; padding: 15px 16px; border-radius: 16px; }
+  .keybox li { font-size: 13.5px; line-height: 1.6; }
+  .notice { padding: 14px 16px; font-size: 13.5px; }
   .layout { gap: 18px; padding: 18px 0 44px; }
   .panel { padding: 16px; border-radius: 18px; }
   .field { margin-bottom: 12px; }

@@ -25,6 +25,7 @@ export const BONUS_COMPANIES = [
     schemes: [
       {
         key: 'opi',
+        short: 'OPI',
         name: 'OPI (초과이익성과급)',
         formerly: '구 PS(Profit Sharing)',
         basis: 'rate',
@@ -35,6 +36,7 @@ export const BONUS_COMPANIES = [
       },
       {
         key: 'tai',
+        short: 'TAI',
         name: 'TAI (목표달성장려금)',
         formerly: '구 PI(Productive Incentive)',
         basis: 'monthlyBase',
@@ -108,6 +110,11 @@ export const BONUS_COMPANIES = [
         a: '퇴직 전 1년 안에 받은 상여금·성과급은 평균임금에 3/12만큼 산입됩니다. 퇴직을 앞두고 있다면 퇴직금 계산기로 함께 확인하세요.',
       },
     ],
+    examples: [
+      { label: 'OPI 50% (MX, 2025년 실적분)', baseSalary: 60_000_000, mode: 'rate', bonusRate: 50 },
+      { label: 'OPI 47% (DS 공통, 2025년 실적분)', baseSalary: 60_000_000, mode: 'rate', bonusRate: 47 },
+      { label: 'TAI 100% (메모리, 2026년 하반기)', baseSalary: 60_000_000, mode: 'monthlyBase', monthlyBase: 3_500_000, bonusRate: 100 },
+    ],
     guides: ['bonus-take-home-pay-tax-2026', 'severance-retirement-tax-irp-2026'],
   },
   {
@@ -120,6 +127,7 @@ export const BONUS_COMPANIES = [
     schemes: [
       {
         key: 'ps',
+        short: 'PS',
         name: 'PS (초과이익분배금)',
         basis: 'monthlyBase',
         cap: 100,
@@ -129,6 +137,7 @@ export const BONUS_COMPANIES = [
       },
       {
         key: 'pi',
+        short: 'PI',
         name: 'PI (생산성격려금)',
         basis: 'monthlyBase',
         cap: 150,
@@ -197,6 +206,10 @@ export const BONUS_COMPANIES = [
         a: '퇴직 전 1년 안에 받은 PS·PI는 상여금으로 보고 평균임금에 3/12만큼 산입됩니다. 퇴직금 계산기로 함께 확인하세요.',
       },
     ],
+    examples: [
+      { label: 'PS 2,964% (2025년 실적분, 연봉 1억·월 기본급 500만)', baseSalary: 100_000_000, mode: 'monthlyBase', monthlyBase: 5_000_000, bonusRate: 2964 },
+      { label: 'PI 150% (2026년 상반기, 연봉 6,000만·월 기본급 350만)', baseSalary: 60_000_000, mode: 'monthlyBase', monthlyBase: 3_500_000, bonusRate: 150 },
+    ],
     guides: ['bonus-take-home-pay-tax-2026', 'severance-retirement-tax-irp-2026'],
   },
   {
@@ -209,6 +222,7 @@ export const BONUS_COMPANIES = [
     schemes: [
       {
         key: 'base',
+        short: '임협 성과급',
         name: '성과급 (임단협 합의분)',
         basis: 'monthlyBase',
         cap: 400,
@@ -273,6 +287,9 @@ export const BONUS_COMPANIES = [
         a: '퇴직 전 1년 안에 받은 성과급은 상여금으로 보고 평균임금에 3/12만큼 산입됩니다. 퇴직금 계산기로 함께 확인하세요.',
       },
     ],
+    examples: [
+      { label: '2026년 임협 400% + 1,270만원 (월 기본급 350만)', baseSalary: 60_000_000, mode: 'amount', bonusAmount: 26_700_000 },
+    ],
     guides: ['bonus-take-home-pay-tax-2026', 'severance-retirement-tax-irp-2026'],
   },
   {
@@ -285,6 +302,7 @@ export const BONUS_COMPANIES = [
     schemes: [
       {
         key: 'base',
+        short: '경영성과급',
         name: '경영성과급',
         basis: 'monthlyBase',
         cap: 539,
@@ -347,6 +365,10 @@ export const BONUS_COMPANIES = [
         q: '2026년 실적분 경영성과급은 언제 발표되나요?',
         a: '전년도 실적을 확정한 뒤 이듬해 1월 말~2월 초에 발표·지급되는 흐름입니다. 2026년 실적분은 2027년 초에 발표될 예정이며, 2026년 12월 27일 현재 지급률은 확정되지 않았습니다.',
       },
+    ],
+    examples: [
+      { label: 'VS 539% (2025년 실적분, 연봉 8,000만·월 기본급 400만)', baseSalary: 80_000_000, mode: 'monthlyBase', monthlyBase: 4_000_000, bonusRate: 539 },
+      { label: 'MS 47% (2025년 실적분, 연봉 8,000만·월 기본급 400만)', baseSalary: 80_000_000, mode: 'monthlyBase', monthlyBase: 4_000_000, bonusRate: 47 },
     ],
     guides: ['bonus-take-home-pay-tax-2026', 'severance-retirement-tax-irp-2026'],
   },

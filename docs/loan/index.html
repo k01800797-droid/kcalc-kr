@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="대출 원금·금리·기간을 넣으면 세 가지 상환 방식의 월 납입액과 총 이자를 비교하고, 회차별 상환 스케줄을 전부 보여줍니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/loan.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"대출 이자 계산기","description":"대출 원금·금리·기간을 넣으면 세 가지 상환 방식의 월 납입액과 총 이자를 비교하고, 회차별 상환 스케줄을 전부 보여줍니다.","url":"https://silsoocalc.com/loan/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"대출 이자 계산기","item":"https://silsoocalc.com/loan/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"원리금균등과 원금균등 중 뭐가 유리한가요?","acceptedAnswer":{"@type":"Answer","text":"총 이자만 보면 원금균등이 항상 적습니다. 원금을 초반에 더 많이 갚아 잔액이 빨리 줄기 때문입니다. 대신 초기 부담이 큽니다. 매달 나가는 돈을 예측하기 쉬운 쪽을 원하면 원리금균등, 이자를 아끼고 초기 부담을 감당할 수 있으면 원금균등이 낫습니다."}},{"@type":"Question","name":"월 이자율은 어떻게 계산되나요?","acceptedAnswer":{"@type":"Answer","text":"연 이자율을 12로 나눕니다. 연 4.5%면 월 0.375%이고, 이 이율이 매달 남은 대출 잔액에 붙습니다."}},{"@type":"Question","name":"중도상환하면 이자를 얼마나 아끼나요?","acceptedAnswer":{"@type":"Answer","text":"남은 기간의 이자가 통째로 사라지므로 절감액이 큽니다. 다만 보통 3년 이내 중도상환에는 수수료(잔액의 0.5~1.4%)가 붙으므로, 절감되는 이자와 수수료를 비교해야 합니다."}},{"@type":"Question","name":"원리금균등과 원금균등, 총 이자는 얼마나 차이 나나요?","acceptedAnswer":{"@type":"Answer","text":"같은 원금·금리·기간이면 원금균등이 항상 총 이자가 적습니다. 대신 첫 달 납입액이 커서 초기 부담을 감당할 수 있어야 합니다. 위 계산기의 회차별 스케줄에서 매달 납입액을 직접 비교해 보세요."}},{"@type":"Question","name":"대출 만기를 줄이면 이자가 얼마나 줄어드나요?","acceptedAnswer":{"@type":"Answer","text":"기간을 줄이면 원금이 빨리 줄어 총 이자가 크게 줄지만 월 납입액이 늘어납니다. 위 계산기에서 같은 조건으로 기간만 바꿔 보면 차이를 바로 볼 수 있습니다."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -106,6 +106,7 @@
     <nav class="breadcrumb"><a href="../">홈</a> › 금융</nav>
     <h1>대출 이자 계산기</h1>
     <p class="summary">대출 원금·금리·기간을 넣으면 세 가지 상환 방식의 월 납입액과 총 이자를 비교하고, 회차별 상환 스케줄을 전부 보여줍니다.</p>
+    
   </div>
 
   <div class="layout">
@@ -216,6 +217,8 @@
 
       
 
+      
+
       <div class="calc-article">
 <h2 class="sec">세 가지 상환 방식을 비교하는 법</h2>
 <p>같은 원금·금리·기간이라도 상환 방식에 따라 월 납입액과 총 이자가 달라집니다. <strong>원리금균등</strong>은 매달 같은 금액이라 계획하기 쉬우며, <strong>원금균등</strong>은 처음에 많이 갚고 갈수록 줄어 총 이자가 가장 적습니다. <strong>만기일시</strong>는 이자만 내다 만기에 원금을 한 번에 갚는 방식으로 총 이자가 가장 많습니다. 예를 들어 1억원·연 5%·30년 원리금균등이면 월 536,822원입니다.</p>
@@ -254,7 +257,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -331,6 +334,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

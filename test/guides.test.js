@@ -122,6 +122,14 @@ describe('실속 가이드', { skip: built ? false : 'docs/ 가 없다. node bui
     });
   }
 
+  test('성과급 가이드는 2027년 요율 구분과 연금저축·IRP 절세 표를 담고 있다', async () => {
+    const html = await read('guides/bonus-take-home-pay-tax-2026/index.html');
+    assert.ok(html.includes('id="save"'), '절세 섹션이 없다');
+    assert.ok(html.includes('1,188,000'), '연금저축·IRP 900만원 세액공제 예시가 없다');
+    assert.ok(html.includes('21,623,100'), '2027년 요율 실수령 예시가 없다');
+    assert.ok(html.includes('2026-12-29 국무회의'), '고용보험 인상 의결 경계가 없다');
+  });
+
   test('sitemap 과 llms.txt 가 가이드를 가리킨다', async () => {
     const xml = await read('sitemap.xml');
     assert.ok(xml.includes(`${SITE.baseUrl}/guides/`), 'sitemap 에 guides 목록이 없다');

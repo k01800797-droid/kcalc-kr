@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2027년 상반기 스트레스 DSR 금리까지 반영합니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/dsr.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"DSR 대출한도 계산기","description":"연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2027년 상반기 스트레스 DSR 금리까지 반영합니다.","url":"https://silsoocalc.com/dsr/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"DSR 대출한도 계산기","item":"https://silsoocalc.com/dsr/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"DSR 40%면 연봉의 40%까지 빌릴 수 있다는 뜻인가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 1년에 갚는 원리금이 연소득의 40%를 넘지 않는다는 뜻입니다. 연봉 6,000만원이면 연 원리금 2,400만원이 한도이고, 이를 30년 원리금균등으로 나누면 대출 원금은 금리에 따라 달라집니다. 금리가 높을수록 같은 원리금으로 빌릴 수 있는 원금은 줄어듭니다."}},{"@type":"Question","name":"은행 40%, 2금융권 50%가 맞나요?","acceptedAnswer":{"@type":"Answer","text":"네. 2026년 하반기 기준 은행권 차주단위 DSR은 40%, 저축은행·보험·여전·상호금융 등 2금융권은 50%입니다. 총대출액 1억원 초과 차주에게 적용됩니다."}},{"@type":"Question","name":"스트레스 DSR은 왜 붙나요?","acceptedAnswer":{"@type":"Answer","text":"금리가 오르면 상환 부담이 커지는데, 대출 심사 때 현재 금리만 보면 한도가 지나치게 커집니다. 그래서 심사에서만 금리를 더 얹어(스트레스 금리) 미래 금리 상승을 반영합니다. 실제로 내는 금리에는 붙지 않습니다."}},{"@type":"Question","name":"계산한 한도보다 은행에서 적게 나옵니다.","acceptedAnswer":{"@type":"Answer","text":"DSR 외에 LTV, 주택가격별 대출 한도, 신용대출 산정만기, 기존 대출의 실제 약정 조건, 금융회사 내부 기준이 함께 적용되기 때문입니다. 특히 수도권 주담대는 스트레스 금리 3.0%p와 LTV가 동시에 걸립니다."}},{"@type":"Question","name":"기존 대출 연 원리금은 어떻게 넣나요?","acceptedAnswer":{"@type":"Answer","text":"각 대출의 1년치 원금과 이자를 더한 금액입니다. 원리금균등이면 월 납입액 × 12, 원금균등이면 첫해 납입액, 만기일시라면 이자에 원금을 산정기간(최대 10년)으로 나눈 금액을 더합니다. 정확한 값은 금융회사의 DSR 산정 내역을 확인하는 것이 가장 좋습니다."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -106,6 +106,7 @@
     <nav class="breadcrumb"><a href="../">홈</a> › 금융</nav>
     <h1>DSR 대출한도 계산기</h1>
     <p class="summary">연소득과 기존 대출 상환액, 신규 대출 금리·만기·상환방식을 넣으면 DSR 40%(은행권)·50%(2금융권) 안에서 최대 얼마까지 빌릴 수 있는지 역산합니다. 2027년 상반기 스트레스 DSR 금리까지 반영합니다.</p>
+    
   </div>
 
   <div class="layout">
@@ -267,6 +268,8 @@
 <details class="sched" open><summary>금리별 최대 대출 한도 (같은 조건)</summary><div class="scroll"><table><thead><tr><th>금리</th><th>최대 대출</th><th>월 상환액 (실제 금리)</th></tr></thead><tbody><tr><td>3.5%</td><td>158,210,000</td><td>710,434</td></tr><tr><td>4.0%</td><td>150,300,000</td><td>717,555</td></tr><tr><td>4.5%</td><td>143,010,000</td><td>724,611</td></tr><tr><td>5.0%</td><td>136,280,000</td><td>731,581</td></tr><tr><td>5.5%</td><td>130,050,000</td><td>738,410</td></tr></tbody></table></div></details>
 <ul class="notes"><li>DSR 규제는 <strong>총대출액이 1억원을 초과</strong>하는 차주에게 적용됩니다(신청 금액 포함, 마이너스통장은 한도 기준). 계산 결과가 1억원 이하라면 DSR이 아니라 LTV·총부채한도·주택가격별 한도가 먼저 걸릴 수 있습니다.</li><li>주택담보대출은 LTV(담보가치 대비)와 주택가격별 한도(예: 15억원 이하 주택 6억원)가 별도로 적용됩니다. DSR은 그중 하나의 기준일 뿐입니다.</li><li>스트레스 금리는 <strong>한도 심사에만</strong> 쓰고 실제 대출금리에는 더하지 않습니다.</li><li>변동금리 100% 적용을 가정했습니다. 5년 이상 고정금리는 스트레스 적용비율이 0%, 혼합형·주기형은 고정 비중에 따라 20~80%로 낮아집니다.</li><li>신용대출은 총 잔액이 1억원을 초과할 때만 스트레스 금리가 붙고, DSR 원금은 일시상환이면 5년, 분할상환이면 약정만기(최장 10년)로 나눠 잡습니다. 이 계산기는 신규 대출을 분할상환으로 봅니다.</li><li>전세자금대출은 원금이 DSR에서 빠지고 이자만 반영됩니다. 카드론·마이너스통장 등 기존 부채의 산정 방식은 금융회사 심사와 다를 수 있습니다.</li></ul></div>
 
+      
+
       <div class="sources-box">
   <h2>이 계산에 쓴 근거</h2>
   <ul>
@@ -312,7 +315,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -389,6 +392,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

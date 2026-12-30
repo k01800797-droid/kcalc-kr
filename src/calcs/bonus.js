@@ -20,6 +20,7 @@ export function computeBonus({
   mode = 'amount',
   nonTaxableMonthly = 200_000,
   dependents = 1,
+  rateYear = 2026,
 }) {
   const salary = Math.max(0, baseSalary || 0);
   const rate = Math.max(0, bonusRate || 0);
@@ -31,7 +32,7 @@ export function computeBonus({
   else if (mode === 'monthlyBase') amount = Math.round((Math.max(0, monthlyBase || 0) * rate) / 100);
   else amount = Math.max(0, bonusAmount || 0);
 
-  const opts = { nonTaxableMonthly, dependents };
+  const opts = { nonTaxableMonthly, dependents, rateYear };
   const without = computeSalary({ annualSalary: salary, ...opts });
   const withBonus = computeSalary({ annualSalary: salary + amount, ...opts });
 
@@ -49,6 +50,7 @@ export function computeBonus({
     - without.annualIncomeTax - without.annualLocalTax;
 
   return {
+    rateYear: withBonus.rateYear,
     bonusAmount: amount,
     bonusNet,
     bonusDeduction,
@@ -68,11 +70,11 @@ export function computeBonus({
 export default {
   slug: 'bonus',
   category: '급여·노동',
-  title: '성과급 실수령액 계산기 — 상여금·인센티브에서 떼는 세금',
-  h1: '성과급 실수령액 계산기',
+  title: '성과급·인센티브 실수령액 계산기 2026·2027 — OPI·PS 세금 공제율',
+  h1: '성과급·인센티브 실수령액 계산기',
   summary:
-    '성과급이나 상여금을 받으면 실제로 얼마가 통장에 들어오는지 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 공제율이 27.8%인데, 같은 사람의 평소 실효세율은 16.0%입니다. 성과급이 이미 쌓인 소득 위에 얹혀 한계세율을 맞기 때문입니다.',
-  keywords: ['성과급 계산기', '성과급 실수령액', '상여금 세금', '인센티브 실수령', 'OPI 실수령액', 'PS 성과급 세금'],
+    '성과급·인센티브(OPI·PS·TAI·PI)를 받을 때 소득세와 4대보험을 떼고 실제로 들어오는 금액을 계산합니다. 연봉 6,000만원에 성과급 3,000만원이면 실수령 2,165만원·공제율 27.8%(평소 실효세율 16.0%). 2026년과 2027년 1월 요율을 골라 확인하세요.',
+  keywords: ['성과급 계산기', '성과급 실수령액', '인센티브 세금 계산', '인센티브 실수령', '상여금 세금', 'OPI 실수령액', 'PS 성과급 세금', '2027 성과급 세금', '삼성 성과급 계산기', '하이닉스 성과급 계산기'],
   featured: true,
 
   inputs: [
@@ -85,6 +87,17 @@ export default {
       min: 0,
       step: 1_000_000,
       hint: '성과급을 뺀 평소 연봉입니다.',
+    },
+    {
+      name: 'rateYear',
+      label: '적용 요율',
+      type: 'select',
+      default: '2026',
+      options: [
+        { value: '2026', label: '2026년 요율 (국민연금 9.5%·건강보험 7.19%·장기요양 13.14%·고용보험 0.9%)' },
+        { value: '2027', label: '2027년 1월부터 (국민연금 10%·건강보험 7.19% 동결·장기요양 13.90%)' },
+      ],
+      hint: '2027년 1월 급여부터 국민연금 10%(근로자 5%)·장기요양 13.90%가 적용됩니다. 고용보험 2.0%(근로자 1.0%) 인상은 2026-12-29 국무회의에서 의결돼 2027-01-01 시행 예정이며, 이 계산은 공포 전 현행 0.9%로 계산합니다.',
     },
     {
       name: 'mode',
@@ -157,7 +170,7 @@ export default {
     return {
       ...r,
       headline: [
-        { label: '성과급 실수령액', value: r.bonusNet, unit: '원', primary: true },
+        { label: `성과급 실수령액 (${r.rateYear}년 요율)`, value: r.bonusNet, unit: '원', primary: true },
         { label: '세전 성과급', value: r.bonusAmount, unit: '원' },
         { label: '떼이는 금액', value: r.bonusDeduction, unit: '원' },
         { label: '성과급 공제율', value: r.bonusEffectiveRate, unit: '%', kind: 'percent' },
@@ -242,6 +255,9 @@ export default {
       ],
 
       notes: [
+        ...(r.rateYear === 2027
+          ? ['<strong>2027년 요율 기준입니다.</strong> 국민연금 10%(근로자 5%)·건강보험 7.19% 동결·장기요양 13.90%를 적용했습니다. 고용보험 2.0%(근로자 1.0%) 인상안은 2026-12-29 국무회의에서 의결돼 2027년 1월 1일 시행 예정이지만 공포 전이라 현행 0.9%로 계산했습니다. 2027년 7월 이후 국민연금 기준소득월액 상한은 아직 고시되지 않아 6월까지의 659만원을 그대로 적용했습니다.']
+          : []),
         '<strong>회사가 성과급을 줄 때 떼는 금액과는 다를 수 있습니다.</strong> 지급 시점에는 국세청 간이세액표(상여금 특례)로 원천징수하고, 최종 금액은 연말정산에서 정해집니다. 이 계산기는 <strong>연말정산까지 끝난 최종 기준</strong>입니다.',
         '성과급은 <strong>퇴직금에도 영향을 줍니다.</strong> 퇴직 전 1년간 받은 상여금은 3/12만큼 평균임금에 산입됩니다. <a href="/severance/">퇴직금 계산기</a>에 넣어보세요.',
         '<strong>회사별 성과급 제도는 이름과 기준이 제각각입니다.</strong> 삼성전자는 OPI(초과이익성과급, 연봉의 최대 50%)와 TAI(목표달성장려금, 기본급 기준 연 2회), SK하이닉스는 PS(초과이익분배금)와 PI(생산성격려금)를 씁니다. 지급률은 매년 사업부별로 달라지므로 <strong>이 계산기는 지급률을 가정하지 않고 직접 입력받습니다.</strong>',
@@ -271,6 +287,14 @@ export default {
     {
       q: '성과급이 퇴직금에 반영되나요?',
       a: '네. 퇴직 전 1년간 지급받은 상여금은 3/12(3개월분)만큼 평균임금에 산입됩니다. 성과급을 받은 직후에 퇴직하면 퇴직금이 늘어납니다.',
+    },
+    {
+      q: '2027년 1월에 받는 성과급은 세금이 더 늘어나나요?',
+      a: '2027년 1월 급여부터 국민연금 10%(근로자 5%)·장기요양 13.90%가 적용됩니다. 연봉 6,000만원·성과급 3,000만원 기준으로 실수령은 2026년 요율 2,165만 2,860원에서 2027년 요율 <b>2,162만 3,100원</b>으로 약 29,760원 줄어듭니다. 고용보험 2.0%(근로자 1.0%) 인상은 2026-12-29 국무회의에서 의결돼 2027-01-01 시행 예정이지만 공포 전이라 현행 0.9%로 계산했습니다. 인상이 시행되면 지급액의 0.1%가 더 빠집니다(3,000만원이면 30,000원). 위 계산기의 “적용 요율”에서 2027년을 고르면 확인할 수 있습니다.',
+    },
+    {
+      q: '성과급 세금을 줄이려면 연말정산에서 무엇을 해야 하나요?',
+      a: '성과급은 근로소득에 합산돼 누진세율로 과세되므로 지급 자체를 조절하기 어렵다면 결정세액을 직접 줄이는 세액공제를 써야 합니다. 대표적으로 연금저축·IRP가 12월 31일까지 낸 금액에 대해 총급여 5,500만원 이하면 15%(지방소득세 포함 16.5%), 초과하면 12%(13.2%)를 세액공제합니다. 연금저축 600만원, IRP까지 합쳐 900만원이 한도라 900만원을 채우면 총급여 5,500만원 초과 기준 <b>118만 8,000원</b>, 이하 기준 <b>148만 5,000원</b>을 돌려받습니다. 자세한 내용은 <a href="/guides/bonus-take-home-pay-tax-2026/#save">세금 아끼는 법</a>과 <a href="/pension-tax/">연금저축·IRP 세액공제 계산기</a>에서 확인하세요.',
     },
   ],
 

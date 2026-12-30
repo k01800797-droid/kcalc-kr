@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="연장·야간·휴일근로 시간을 넣으면 근로기준법 제56조에 따른 가산수당을 항목별로 계산합니다. 5인 미만 사업장 여부까지 반영합니다.">
 <meta name="twitter:image" content="https://silsoocalc.com/og/overtime.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="../style.css?v=7047d22fa6">
+<link rel="stylesheet" href="../style.css?v=e0bbaf6405">
 <meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"시간외수당 계산기","description":"연장·야간·휴일근로 시간을 넣으면 근로기준법 제56조에 따른 가산수당을 항목별로 계산합니다. 5인 미만 사업장 여부까지 반영합니다.","url":"https://silsoocalc.com/overtime/","applicationCategory":"FinanceApplication","operatingSystem":"All","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"시간외수당 계산기","item":"https://silsoocalc.com/overtime/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"야간수당은 왜 0.5배만 계산하나요?","acceptedAnswer":{"@type":"Answer","text":"야간근로 가산은 \"그 시간에 일한 대가\"가 아니라 \"밤에 일한 것에 대한 추가 보상\"이기 때문입니다. 그 시간의 기본임금은 이미 소정근로나 연장근로에 포함돼 지급되므로, 야간에는 가산분 0.5배만 더합니다. 만약 밤 11시에 연장근로를 했다면 연장 1.5배 + 야간 0.5배 = 총 2배를 받습니다."}},{"@type":"Question","name":"휴일에 10시간 일하면 얼마를 받나요?","acceptedAnswer":{"@type":"Answer","text":"8시간까지는 1.5배, 넘는 2시간은 2배입니다. 통상시급 1만원이면 8시간 × 1.5 × 1만 = 12만원, 2시간 × 2 × 1만 = 4만원, 합계 16만원입니다."}},{"@type":"Question","name":"5인 미만 사업장은 정말 초과수당을 안 줘도 되나요?","acceptedAnswer":{"@type":"Answer","text":"가산수당(1.5배·2배)은 의무가 아닙니다. 다만 일한 시간에 대한 통상임금은 반드시 줘야 합니다. 연장근로 10시간을 했다면 최소한 통상시급 × 10시간은 받아야 합니다. 최저임금과 주휴수당도 5인 미만에 그대로 적용됩니다."}},{"@type":"Question","name":"포괄임금제면 초과수당을 못 받나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 포괄임금 약정이 유효하더라도, 실제 근로시간으로 계산한 법정수당이 약정된 금액보다 많으면 그 차액을 청구할 수 있습니다. 근로시간 기록을 남겨두는 것이 중요합니다."}},{"@type":"Question","name":"월 통상임금 250만원이면 통상시급은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"2,500,000원 ÷ 209시간 = 11,961원입니다. 209시간은 주 40시간 근무자에게 유급주휴 8시간을 더한 월 소정근로시간입니다."}},{"@type":"Question","name":"야간 연장근로 수당은 어떻게 계산하나요?","acceptedAnswer":{"@type":"Answer","text":"연장 1.5배와 야간 0.5배를 더해 2배를 적용합니다. 통상시급 11,961원이면 야간 연장 1시간에 23,922원입니다. 계산기에서는 연장 시간과 야간 시간에 같은 시간을 각각 넣으세요."}},{"@type":"Question","name":"5인 미만 사업장은 가산수당을 안 줘도 되나요?","acceptedAnswer":{"@type":"Answer","text":"가산(1.5배·2배) 의무는 없지만, 실제 일한 시간만큼의 통상임금은 지급해야 합니다. 통상시급 11,961원이면 휴일 10시간에 119,610원을 받습니다. 최저임금과 주휴수당은 그대로 적용됩니다."}}]}]</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
@@ -39,7 +39,7 @@
       <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
         <div class="nav-menu-title">급여·노동 · 12종</div>
         <a href="../salary/">연봉 실수령액</a>
-        <a href="../bonus/">성과급 실수령액</a>
+        <a href="../bonus/">성과급 · 인센티브 실수령액</a>
         <a href="../year-end/">연말정산 환급금</a>
         <a href="../reverse-salary/">실수령액 역산</a>
         <a href="../minimum-wage/">최저임금 · 주휴수당</a>
@@ -106,6 +106,7 @@
     <nav class="breadcrumb"><a href="../">홈</a> › 급여·노동</nav>
     <h1>시간외수당 계산기</h1>
     <p class="summary">연장·야간·휴일근로 시간을 넣으면 근로기준법 제56조에 따른 가산수당을 항목별로 계산합니다. 5인 미만 사업장 여부까지 반영합니다.</p>
+    
   </div>
 
   <div class="layout">
@@ -212,6 +213,8 @@
 
 <ul class="notes"><li>연장·야간이 <strong>겹치면 가산도 겹칩니다.</strong> 밤 11시에 연장근로를 했다면 1.5배(연장) + 0.5배(야간) = 2배입니다. 이 경우 연장근로 시간과 야간근로 시간에 그 시간을 <strong>둘 다</strong> 넣으세요.</li><li>주 12시간을 넘는 연장근로는 <strong>당사자가 합의해도 위법</strong>입니다(근로기준법 제53조). 수당을 줬다고 적법해지지 않습니다.</li><li><strong>5인 미만 사업장</strong>은 가산수당 의무가 없지만, 최저임금과 주휴수당은 똑같이 적용됩니다.</li><li>포괄임금제라도 <strong>실제 근로시간에 따른 법정수당이 약정액보다 많으면 차액을 청구</strong>할 수 있습니다.</li></ul></div>
 
+      
+
       <div class="sources-box">
   <h2>이 계산에 쓴 근거</h2>
   <ul>
@@ -285,7 +288,7 @@
         <h3>급여·노동</h3>
         <ul>
           <li><a href="../salary/">연봉 실수령액</a></li>
-          <li><a href="../bonus/">성과급 실수령액</a></li>
+          <li><a href="../bonus/">성과급 · 인센티브 실수령액</a></li>
           <li><a href="../year-end/">연말정산 환급금</a></li>
           <li><a href="../reverse-salary/">실수령액 역산</a></li>
           <li><a href="../minimum-wage/">최저임금 · 주휴수당</a></li>
@@ -362,6 +365,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="../js/app.js?v=7047d22fa6"></script>
+<script type="module" src="../js/app.js?v=e0bbaf6405"></script>
 </body>
 </html>

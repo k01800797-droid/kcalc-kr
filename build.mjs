@@ -31,7 +31,7 @@ import { computeSalary } from './src/calcs/salary.js';
 import { employeePremiums } from './src/calcs/four-insurance.js';
 import * as RATES from './src/data/rates.js';
 import { BONUS_COMPANIES } from './src/data/companies.js';
-import bonusCalc from './src/calcs/bonus.js';
+import bonusCalc, { computeBonus } from './src/calcs/bonus.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const OUT = join(ROOT, 'docs');
@@ -183,6 +183,106 @@ ${faq
 </div>`;
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * 성과급 페이지 핵심 요약 박스·금액별 예시 표
+ *
+ * 모든 숫자는 화면의 계산기와 같은 computeBonus 엔진을 직접 호출한다.
+ * 2027년은 국민연금 10%·건강보험 7.19% 동결·장기요양 13.90%를 적용하고,
+ * 고용보험 2.0%(근로자 1.0%) 인상안은 2026-12-29 국무회의 의결·공포 전이라
+ * 현행 0.9%로 계산한다(사이트의 2027 요율 정의와 같다).
+ * ───────────────────────────────────────────────────────────────────────── */
+const bNum = (n) => comma(Math.round(n));
+const bWon = (n) => `${bNum(n)}원`;
+const bPct = (r) => `${(r * 100).toFixed(1)}%`;
+const bonusAt = (baseSalary, bonusAmount, rateYear = '2026') => computeBonus({ baseSalary, bonusAmount, rateYear });
+const bonusIns = (r) => r.pensionDelta + r.healthDelta + r.employmentDelta;
+const BONUS_2027_NOTE =
+  '2027년은 국민연금 10%(근로자 5%)·건강보험 7.19% 동결·장기요양 13.90%를 적용한 추정입니다. 고용보험 2.0%(근로자 1.0%) 인상은 2026-12-29 국무회의에서 의결돼 2027-01-01 시행 예정이지만 공포 전이라 현행 0.9%로 계산했고, 2027년 7월 이후 국민연금 기준소득월액 상한은 아직 고시되지 않아 6월까지의 659만원을 그대로 적용했습니다.';
+
+/** 연봉 6,000만원 기준 성과급 1,000만·3,000만·5,000만원 실수령 표. */
+function bonusAmountTable() {
+  const rows = [10_000_000, 30_000_000, 50_000_000]
+    .map((amount) => {
+      const r26 = bonusAt(60_000_000, amount, '2026');
+      const r27 = bonusAt(60_000_000, amount, '2027');
+      const hl = amount === 30_000_000 ? ' class="hl"' : '';
+      return `<tr${hl}><td class="val">${bNum(amount)}원</td><td class="val">${bNum(bonusIns(r26))}</td><td class="val">${bNum(r26.taxDelta)}</td><td class="val"><strong>${bNum(r26.bonusNet)}</strong></td><td class="val">${bPct(r26.bonusEffectiveRate)}</td><td class="val">${bNum(r27.bonusNet)}</td><td class="val">${bPct(r27.bonusEffectiveRate)}</td></tr>`;
+    })
+    .join('\n');
+  return `<h2 class="sec" id="bonus-examples">성과급 1,000만·3,000만·5,000만원 실수령 추정</h2>
+<p class="sec-note">연봉 6,000만원(성과급 제외)·월 비과세 20만원(식대)·부양가족 본인 1명을 가정해 성과급 계산 엔진으로 계산한 값입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>세전 성과급</th><th>4대보험 증가분</th><th>소득세+지방소득세</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율 추정)</th><th>공제율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. ${BONUS_2027_NOTE} 지급 시 회사가 간이세액표(상여금 특례)로 임시 원천징수하는 금액은 이 표와 다를 수 있고, 최종 금액은 연말정산에서 이 표 기준으로 정해집니다.</p>`;
+}
+
+/** 일반 /bonus/ 페이지 상단의 핵심 요약 박스. */
+function bonusKeyBox() {
+  const r30 = bonusAt(60_000_000, 30_000_000, '2026');
+  const r10 = bonusAt(60_000_000, 10_000_000, '2026');
+  const r50 = bonusAt(60_000_000, 50_000_000, '2026');
+  const r27 = bonusAt(60_000_000, 30_000_000, '2027');
+  const diff = r30.bonusNet - r27.bonusNet;
+  return `<div class="keybox">
+  <strong class="keybox-title">핵심 요약</strong>
+  <ul>
+    <li><strong>연봉 6,000만원 + 성과급 3,000만원</strong> → 실수령 <b>${bWon(r30.bonusNet)}</b>·공제율 <b>${bPct(r30.bonusEffectiveRate)}</b> (같은 사람 평소 실효세율 ${bPct(r30.baseEffectiveRate)})</li>
+    <li>성과급 <b>1,000만원</b> → ${bWon(r10.bonusNet)} (${bPct(r10.bonusEffectiveRate)}) · <b>5,000만원</b> → ${bWon(r50.bonusNet)} (${bPct(r50.bonusEffectiveRate)})</li>
+    <li><strong>2027년 1월 지급분</strong>은 2027년 요율 추정으로 같은 3,000만원에 실수령 <b>${bWon(r27.bonusNet)}</b> — 2026년 요율보다 ${bWon(diff)} 적습니다(국민연금 10%·장기요양 13.90% 적용, 고용보험 2.0% 인상은 12-29 의결·공포 전이라 현행 0.9% 기준)</li>
+    <li><strong>삼성전자 OPI는 연봉 대비</strong>, <strong>SK하이닉스 PS·삼성 TAI·현대차·LG전자는 월 기본급 대비</strong> — 같은 %라도 금액이 크게 다릅니다.</li>
+  </ul>
+  <p class="keybox-note">가정: 월 비과세 20만원(식대), 부양가족 본인 1명, 표준세액공제 13만원. 연말정산 최종 기준이며 지급 시 원천징수(간이세액표)와 다를 수 있습니다.</p>
+</div>`;
+}
+
+/** 회사별 페이지 상단 핵심 요약 박스 — 최근 보도 지급률로 계산한 예시 포함. */
+function companyKeyBox(company) {
+  const ex = (company.examples ?? []).map((e) => ({ ...e, r: bonusCalc.compute(e) }));
+  const r27 = bonusAt(60_000_000, 30_000_000, '2027');
+  const examplesHtml = ex
+    .slice(0, 2)
+    .map(({ label, r }) => `<li>${esc(label)} → 세전 <b>${bWon(r.bonusAmount)}</b>, 실수령 <b>${bWon(r.bonusNet)}</b>·공제율 <b>${bPct(r.bonusEffectiveRate)}</b> (2026년 요율)</li>`)
+    .join('\n    ');
+  return `<div class="keybox">
+  <strong class="keybox-title">핵심 요약</strong>
+  <ul>
+    ${examplesHtml}
+    <li><strong>2027년 1월 지급분</strong>(2027년 요율 추정)은 연봉 6,000만원·성과급 3,000만원 기준 실수령 <b>${bWon(r27.bonusNet)}</b> — 국민연금 10%·장기요양 13.90% 적용, 고용보험 2.0% 인상은 12-29 의결·공포 전이라 현행 0.9% 기준</li>
+    <li>${esc(company.name)} ${company.schemes.map((sc) => (sc.short ?? sc.name.split(' ')[0])).join('·')} 산정 기준은 ${company.schemes.map((sc) => `${(sc.short ?? sc.name.split(' ')[0])} ${sc.basis === 'monthlyBase' ? '월 기본급 대비' : '연봉 대비'}`).join(', ')}이며, <strong>지급률은 회사 발표값을 직접 넣습니다.</strong></li>
+  </ul>
+  <p class="keybox-note">가정: 월 비과세 20만원(식대), 부양가족 본인 1명, 표준세액공제 13만원, 연말정산 최종 기준. 위 예시는 보도된 과거 지급률을 기준 연봉·기본급에 넣어 계산한 가정이며 다음 지급률을 예측한 값이 아닙니다.</p>
+</div>`;
+}
+
+/** 회사별 최근 보도 지급률 예시 표. */
+function companyExampleTable(company) {
+  const rows = (company.examples ?? [])
+    .map((e) => {
+      const r26 = bonusCalc.compute({ ...e, rateYear: '2026' });
+      const r27 = bonusCalc.compute({ ...e, rateYear: '2027' });
+      return `<tr><td>${esc(e.label)}</td><td class="val">${bNum(r26.bonusAmount)}</td><td class="val"><strong>${bNum(r26.bonusNet)}</strong></td><td class="val">${bPct(r26.bonusEffectiveRate)}</td><td class="val">${bNum(r27.bonusNet)}</td><td class="val">${bPct(r27.bonusEffectiveRate)}</td></tr>`;
+    })
+    .join('\n');
+  if (!rows) return '';
+  return `<h2 class="sec" id="company-examples">최근 보도 지급률로 계산한 예시</h2>
+<p class="sec-note">아래 지급률은 언론 보도·사내 공지 보도를 정리한 과거 값(기준일 ${esc(company.asOf ?? SITE.updated)})입니다. 기준 연봉·월 기본급에 대입해 계산한 가정이며 다음 지급률을 예측한 값이 아닙니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>예시 (보도 기준)</th><th>세전 성과급</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율 추정)</th><th>공제율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 월 비과세 20만원(식대), 부양가족 본인 1명, 표준세액공제 13만원 기준입니다. ${BONUS_2027_NOTE}</p>`;
+}
+
 function calcPage(calc) {
   const values = defaultValues(calc);
   const result = calc.compute(values);
@@ -240,6 +340,7 @@ function calcPage(calc) {
     <nav class="breadcrumb"><a href="../">홈</a> › ${esc(calc.category)}</nav>
     <h1>${esc(calc.h1)}</h1>
     <p class="summary">${esc(calc.summary)}</p>
+    ${calc.slug === 'bonus' ? bonusKeyBox() : ''}
   </div>
 
   <div class="layout">
@@ -250,6 +351,8 @@ function calcPage(calc) {
 
     <div>
       <div id="result">${renderResult(result)}</div>
+
+      ${calc.slug === 'bonus' ? bonusAmountTable() : ''}
 
       ${
         sources.length
@@ -393,7 +496,7 @@ function companyBonusPage(company) {
     {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
-      name: `${company.name} 성과급 실수령액 계산기`,
+      name: `${company.name} 성과급 계산기`,
       url: `${SITE.baseUrl}/bonus/${company.slug}/`,
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'All',
@@ -425,13 +528,14 @@ function companyBonusPage(company) {
 <div class="wrap">
   <div class="calc-head">
     <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">성과급 계산기</a> › ${esc(company.name)}</nav>
-    <h1>${esc(company.name)} 성과급 실수령액 계산기</h1>
-    <p class="summary">${esc(company.name)} 성과급에서 세금과 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. ${esc(company.name)}의 산정 기준(${company.schemes.map((sc) => sc.name.split(' ')[0]).join('·')})에 맞춰 입력 방식이 미리 설정돼 있고, 지급률은 직접 넣으시면 됩니다.</p>
+    <h1>${esc(company.name)} 성과급 계산기 — ${esc(company.schemes.map((sc) => (sc.short ?? sc.name.split(' ')[0])).join('·'))} 실수령액</h1>
+    <p class="summary">${esc(company.name)} 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 2026·2027년 요율로 계산합니다. ${esc(company.name)}의 산정 기준(${company.schemes.map((sc) => (sc.short ?? sc.name.split(' ')[0])).join('·')})에 맞춰 입력 방식이 미리 설정돼 있고, 지급률은 직접 넣으시면 됩니다.</p>
+    ${companyKeyBox(company)}
   </div>
 
   <div class="notice">
     <strong>지급률은 넣어드리지 않습니다.</strong> 실제 지급률은 매년 실적·사업부·협상에 따라 달라지고 회사가 공식 발표합니다.
-    확정되지 않은 수치를 넣으면 계산 전체가 틀어지므로, 이 페이지는 <strong>산정 기준만</strong> 맞춰두고 지급률은 직접 받습니다.
+    확정되지 않은 수치를 넣으면 계산 전체가 틀어지므로, 이 페이지는 <strong>산정 기준만</strong> 맞춰두고 지급률은 직접 받습니다. 발표된 지급률을 입력하면 세금·4대보험을 뺀 실수령액을 바로 시뮬레이션할 수 있습니다.
     아래 제도 설명과 “최근 공개된 지급률”은 언론 보도·사내 공지 보도를 정리한 것이며 ${esc(company.name)} 공식 자료가 아닙니다(기준일 ${esc(company.asOf ?? SITE.updated)}).
   </div>
 
@@ -443,6 +547,8 @@ function companyBonusPage(company) {
 
   ${recentTable}
 
+  ${companyExampleTable(company)}
+
   <h2 class="sec">실수령액 계산</h2>
   <div class="layout">
     <form class="panel sticky" id="calc-form" autocomplete="off">
@@ -451,6 +557,8 @@ function companyBonusPage(company) {
     </form>
     <div>
       <div id="result">${renderResult(result)}</div>
+
+      ${bonusAmountTable()}
 
       ${
         sources.length
@@ -486,9 +594,15 @@ function companyBonusPage(company) {
   </div>
 </div>`;
 
+  const schemeShort = company.schemes.map((sc) => (sc.short ?? sc.name.split(' ')[0])).join('·');
+  const ex0 = company.examples?.[0] ? bonusCalc.compute(company.examples[0]) : null;
+  const exLine = ex0
+    ? `${company.examples[0].label}이면 세전 ${bNum(ex0.bonusAmount)}원 중 실수령 ${bNum(ex0.bonusNet)}원(공제율 ${bPct(ex0.bonusEffectiveRate)}).`
+    : '';
+
   return layout({
-    title: `${company.name} 성과급 실수령액 계산기 — 세금 떼고 얼마?`,
-    description: `${company.name} 성과급에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 계산합니다. ${company.schemes.map((sc) => sc.name).join(', ')} 산정 기준과 최근 공개된 지급률·구조·주의점을 정리했습니다.`,
+    title: `${company.name} 성과급 계산기 2027 — ${schemeShort} 실수령액·세금 공제율`,
+    description: `${company.name} 성과급(${schemeShort})에서 소득세와 4대보험을 떼면 실제로 얼마가 들어오는지 2026·2027년 요율로 계산합니다. ${exLine} 최근 보도 지급률·산정 기준·흔한 실수를 정리했습니다.`,
     path: `bonus/${company.slug}`,
     body,
     calcSlug: 'bonus',
@@ -1568,6 +1682,7 @@ const SITE_UPDATES = [
     date: '2026-12-30',
     items: [
       '실속 가이드 26편 「주식 평단가·물타기 계산 — 손익분기 수익률」을 발행했습니다. 1만원·100주 → 8,000원·100주 추가 매수 기준 평단가·목표 평단 역산, 20%씩 빠질 때 2배수 물타기, 낙폭별 본전 상승률, 2026년 증권거래세 0.20%·수수료를 반영한 본전가, 신용융자 담보유지비율 140%의 반대매매 위험, 배당 재투자·해외주식 평단을 계산기와 같은 코드로 정리했습니다.',
+      '성과급 시즌(2027년 1월 OPI·PS) 대비 — 성과급·인센티브 실수령액 계산기와 회사별 페이지 4곳(삼성전자·SK하이닉스·현대자동차·LG전자)의 제목·메타 설명·H1을 보강하고, 상단 핵심 요약 박스·1,000만~5,000만원 실수령 추정 표(2026년 vs 2027년 요율)·회사별 보도 지급률 예시 표를 계산 엔진으로 생성해 넣었습니다. 성과급 계산기에 2027년 요율 선택을 추가하고, 가이드 「성과급 실수령액 계산법 2027 — OPI·PS 세금·공제율과 절세」를 최신 보강(연금저축·IRP 900만원 세액공제 절세 표 추가)했습니다.',
     ],
   },
   {
