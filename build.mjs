@@ -537,11 +537,11 @@ function guideCard(g, { linkBase = '', imgBase = '', badge = '' } = {}) {
 </a>`;
 }
 
-/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 25편은 /guides/ 에서 본다. */
+/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 26편은 /guides/ 에서 본다. */
 const HOME_GUIDE_PICKS = [
+  { slug: 'stock-average-averaging-down-2026', badge: '최신' },
   { slug: 'loan-interest-repayment-2026', badge: '최신' },
   { slug: 'minimum-wage-2027-weekly-holiday-pay', badge: '최신' },
-  { slug: 'brokerage-fee-2026', badge: '최신' },
   { slug: 'salary-take-home-pay-2026', badge: '인기' },
   { slug: 'year-end-tax-refund-checklist-2026', badge: '인기' },
   { slug: 'dividend-tax-financial-income-2026', badge: '인기' },
@@ -1564,6 +1564,12 @@ function editorialPage() {
 }
 
 const SITE_UPDATES = [
+  {
+    date: '2026-12-30',
+    items: [
+      '실속 가이드 26편 「주식 평단가·물타기 계산 — 손익분기 수익률」을 발행했습니다. 1만원·100주 → 8,000원·100주 추가 매수 기준 평단가·목표 평단 역산, 20%씩 빠질 때 2배수 물타기, 낙폭별 본전 상승률, 2026년 증권거래세 0.20%·수수료를 반영한 본전가, 신용융자 담보유지비율 140%의 반대매매 위험, 배당 재투자·해외주식 평단을 계산기와 같은 코드로 정리했습니다.',
+    ],
+  },
   {
     date: '2026-12-29',
     items: [

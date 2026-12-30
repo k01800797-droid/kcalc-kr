@@ -16,6 +16,7 @@ import { computeOvertime } from './calcs/overtime.js';
 import { computePensionTax } from './calcs/pension-tax.js';
 import { computeBrokerageFee } from './calcs/brokerage-fee.js';
 import { computeLoan } from './calcs/loan.js';
+import { computeStockAverage } from './calcs/stock-average.js';
 import { computePartTimePay } from './calcs/part-time-pay.js';
 import { cardDeduction, computeYearEnd } from './calcs/year-end.js';
 import { evaluateDividend } from './calcs/dividend.js';
@@ -9492,6 +9493,522 @@ function loanFeeExample(principal, ratePercent, remainingYears) {
 }
 
 
+// ── 26편: 주식 평단가·물타기 ───────────────────────────────────────────
+
+/**
+ * 2026년 국내주식 거래비용. 거래세는 증권거래세법 시행령 제5조 개정(2026.1.2 양도분부터 적용),
+ * 유관기관 제비용·위탁수수료는 2026년 12월 각 증권사 공시 기준이다.
+ */
+const STOCK_COST_2026 = {
+  /** 코스피: 증권거래세 0.05% + 농어촌특별세 0.15% */
+  kospiTax: 0.002,
+  /** 코스닥: 증권거래세 0.20% (농어촌특별세 없음) */
+  kosdaqTax: 0.002,
+  konexTax: 0.001,
+  /** 유관기관 제비용 — KRX 체결: 거래소 0.0022763% + 예탁원 0.0013633% */
+  institution: 0.000036396,
+  /** ETF·ETN·ELW 유관기관 제비용 */
+  institutionEtf: 0.000042087,
+  etfTax: 0,
+};
+
+/** 위탁수수료 예시 — 2026년 12월 증권사 공시에서 대표값을 골랐다. */
+const STOCK_FEE_ROWS = [
+  { label: '수수료 0% 이벤트', rate: 0, note: '제비용·거래세만' },
+  { label: '비대면 우대 0.010%', rate: 0.0001, note: '미래에셋 다이렉트(제비용 별도)' },
+  { label: '온라인 기본 0.015%', rate: 0.00015, note: '키움·토스' },
+  { label: '앱 기본 0.1973%', rate: 0.001973, note: 'KB증권 MTS' },
+  { label: '영업점 0.5%', rate: 0.005, note: '영업점 주문' },
+];
+
+/** 1,000만원을 사고팔 때의 비용. 매수: 수수료+제비용, 매도: 수수료+제비용+거래세. */
+function stockRoundTrip(amount, feeRate, taxRate = STOCK_COST_2026.kosdaqTax, institution = STOCK_COST_2026.institution) {
+  const buy = amount * (feeRate + institution);
+  const sell = amount * (feeRate + institution) + amount * taxRate;
+  return { buy, sell, total: buy + sell };
+}
+
+/** price에 산 주식의 수수료·거래세 반영 본전가. */
+function stockBreakEvenPrice(price, feeRate, taxRate = STOCK_COST_2026.kosdaqTax, institution = STOCK_COST_2026.institution) {
+  return (price * (1 + feeRate + institution)) / (1 - feeRate - institution - taxRate);
+}
+
+const STOCK_DEMO = { heldQty: 100, heldPrice: 10_000, buyQty: 100, buyPrice: 8_000 };
+const stockDemo = (over = {}) => computeStockAverage({ ...STOCK_DEMO, ...over });
+
+/** 반올림된 평균단가(예: 8,666.67)를 소수 둘째 자리까지 보여 준다. 정수면 정수만. */
+const avgNum = (n) =>
+  Number.isInteger(n) ? comma(n) : n.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signedPct = (rate) => `${rate < 0 ? '−' : '+'}${Math.abs(rate * 100).toFixed(1)}%`;
+
+/** 100주·10,000원 → 8,000원에 100주 추가 매수 계산 단계 표. */
+function stockWalkTable() {
+  const r = stockDemo({ targetAverage: 9_000 });
+  const rows = [
+    ['① 보유 100주 × 10,000원', `${num(1_000_000)}원`, '매입금액 1,000,000원'],
+    ['② 추가 매수 100주 × 8,000원', `${num(800_000)}원`, '현재가로 100주 매수'],
+    ['③ 총 매입금액', `<strong>${num(r.totalCost)}원</strong>`, '① + ②'],
+    ['④ 총 보유 수량', `${num(r.totalQty)}주`, '100주 + 100주'],
+    ['⑤ 평균단가', `<strong>${num(r.newAverage)}원</strong>`, '1,800,000 ÷ 200'],
+    ['⑥ 평가금액', `${num(r.evaluation)}원`, '200주 × 8,000원'],
+    ['⑦ 평가손익', `${num(r.profit)}원`, '1,600,000 − 1,800,000'],
+    ['⑧ 수익률', pct(r.profitRate, 2), '(8,000 − 9,000) ÷ 9,000'],
+    ['⑨ 목표 평단 9,000원까지', `${num(r.qtyForTarget)}주 · ${num(r.costForTarget)}원`, '보유수량 × (목표 − 보유평단) ÷ (현재가 − 목표)'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>금액</th><th>계산</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([label, value, formula], i) =>
+      `<tr${i === 4 ? ' class="hl"' : ''}><td>${label}</td><td class="val"><strong>${value}</strong></td><td class="note">${formula}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 100주를 10,000원에 산 뒤 8,000원에 100주를 더 산 경우입니다. <a href="${UP}stock-average/">주식 평단가·물타기 계산기</a>에 같은 값을 넣으면 같은 금액이 나옵니다.</p>`;
+}
+
+/** 추가 매수 수량별 평단·손익 표 (100주·10,000원 보유, 현재가 8,000원). */
+function stockQtyTable() {
+  const qtys = [0, 100, 200, 300, 500, 1000];
+  const rows = qtys
+    .map((q) => {
+      const r = stockDemo({ buyQty: q });
+      return `<tr${q === 100 ? ' class="hl"' : ''}>
+    <td class="val">${q === 0 ? '0주 (그대로)' : `${num(q)}주`}</td>
+    <td class="val">${num(r.totalQty)}주</td>
+    <td class="val"><strong>${avgNum(r.newAverage)}</strong></td>
+    <td class="val">${num(r.profit)}</td>
+    <td class="val">${pct(r.profitRate, 2)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>추가 매수 (8,000원)</th><th>총 보유</th><th>평균단가</th><th>평가손익</th><th>수익률</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 100주·10,000원 보유, 현재가(추가 매수 단가) 8,000원. 총 매입금액은 1,000,000원(0주)부터 9,000,000원(1,000주)까지 늘어납니다. 평균단가를 소수 둘째 자리에서 반올림해 200·500·1,000주 행의 평가손익은 ±2원 차이가 납니다.</p>`;
+}
+
+/** 목표 평단 역산 표 (100주·10,000원 보유, 현재가 8,000원). */
+function stockTargetTable() {
+  const targets = [9500, 9000, 8800, 8500, 8200, 8100, 8000, 7500];
+  const rows = targets
+    .map((t) => {
+      const r = stockDemo({ buyQty: 0, targetAverage: t });
+      if (r.targetImpossible) {
+        const why = t === STOCK_DEMO.buyPrice ? '현재가와 같아 분모가 0' : '현재가보다 낮은 평단은 불가';
+        return `<tr>
+    <td class="val">${num(t)}원</td>
+    <td class="val">달성 불가</td>
+    <td class="val">—</td>
+    <td class="val">—</td>
+    <td class="note">${why}</td>
+  </tr>`;
+      }
+      const actual = stockDemo({ buyQty: r.qtyForTarget });
+      return `<tr${t === 8500 ? ' class="hl"' : ''}>
+    <td class="val">${num(t)}원</td>
+    <td class="val"><strong>${num(r.qtyForTarget)}주</strong></td>
+    <td class="val">${num(r.costForTarget)}원</td>
+    <td class="val">${(r.qtyForTarget / STOCK_DEMO.heldQty).toFixed(1)}배</td>
+    <td class="note">실제 평단 ${avgNum(actual.newAverage)}원${avgNum(actual.newAverage) === num(t) ? '' : ' (올림)'}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>목표 평단</th><th>추가 매수 수량</th><th>필요 금액</th><th>보유 대비</th><th>결과</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">100주·10,000원 보유, 현재가(추가 매수 단가) 8,000원 기준. 계산기는 필요한 주 수를 올림(ceil)해 돌려주므로 9,500원처럼 나누어떨어지지 않는 목표는 실제 평단이 목표보다 조금 낮아집니다. 필요 금액은 추가 매수 수량 × 8,000원입니다.</p>`;
+}
+
+/** 20%씩 빠질 때 보유 수량만큼 더 사는 2배수 물타기 표. */
+function stockDoublingTable() {
+  let hq = 100;
+  let hp = 10_000;
+  let price = 10_000;
+  const rows = [];
+  for (let step = 1; step <= 4; step += 1) {
+    price = Math.round(price * 0.8);
+    const r = stockDemo({ heldQty: hq, heldPrice: hp, buyQty: hq, buyPrice: price });
+    rows.push(`<tr${step === 4 ? ' class="hl"' : ''}>
+    <td class="val">${step}단계</td>
+    <td class="val">${num(hq)}주 @ ${num(price)}원</td>
+    <td class="val">${num(r.totalQty)}주</td>
+    <td class="val"><strong>${avgNum(r.newAverage)}</strong></td>
+    <td class="val">${num(r.totalCost)}</td>
+    <td class="val">${num(r.profit)}<br><span class="note">${pct(r.profitRate, 2)}</span></td>
+  </tr>`);
+    hq = r.totalQty;
+    hp = r.newAverage;
+  }
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>단계</th><th>추가 매수</th><th>총 보유</th><th>새 평단</th><th>누적 투입금</th><th>평가손익 · 수익률</th></tr></thead>
+  <tbody>
+${rows.join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">단위: 원. 10,000원에 100주로 시작해 주가가 20%씩 빠질 때마다 그 시점의 보유 수량만큼(100·200·400·800주) 현재가에 더 산 결과입니다. 평가손익은 추가 매수 직후의 현재가 기준입니다.</p>`;
+}
+
+/** 낙폭별 본전 상승률 — 물타기 전후 비교 표. */
+function stockDrawdownTable() {
+  const drops = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+  const rows = drops
+    .map((d) => {
+      const price = Math.round(10_000 * (1 - d));
+      const buyQty = Math.floor(1_000_000 / price);
+      const before = stockDemo({ buyQty: 0, buyPrice: price });
+      const after = stockDemo({ buyQty, buyPrice: price });
+      const riseBefore = before.newAverage / price - 1;
+      const riseAfter = after.newAverage / price - 1;
+      return `<tr${d === 0.5 ? ' class="hl"' : ''}>
+    <td class="val">−${Math.round(d * 100)}%</td>
+    <td class="val">${num(price)}원</td>
+    <td class="val">+${pct(riseBefore, 1)}</td>
+    <td class="val">${num(buyQty)}주</td>
+    <td class="val"><strong>${avgNum(after.newAverage)}</strong></td>
+    <td class="val">+${pct(riseAfter, 2)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>낙폭</th><th>현재가</th><th>물타기 전 본전 상승률</th><th>같은 100만원 추가</th><th>새 평단</th><th>물타기 후 본전 상승률</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">100주·10,000원(매입금 100만원) 보유 기준. 각 낙폭의 현재가에서 100만원으로 살 수 있는 정수 주 수(잔돈 버림)를 추가 매수하고 <a href="${UP}stock-average/">주식 평단가 계산기</a>로 새 평단을 계산했습니다. 본전 상승률 = 새 평단 ÷ 현재가 − 1.</p>`;
+}
+
+/** 수수료율별 1,000만원 왕복 비용과 본전가 표. */
+function stockCostTable() {
+  const AMT = 10_000_000;
+  const rows = [
+    ...STOCK_FEE_ROWS.map((f) => ({ ...f, tax: STOCK_COST_2026.kosdaqTax, inst: STOCK_COST_2026.institution })),
+    { label: 'ETF 0.015%', rate: 0.00015, note: 'ETF·ETN은 거래세 면제', tax: STOCK_COST_2026.etfTax, inst: STOCK_COST_2026.institutionEtf },
+  ];
+  const html = rows
+    .map((f) => {
+      const rt = stockRoundTrip(AMT, f.rate, f.tax, f.inst);
+      const be = stockBreakEvenPrice(10_000, f.rate, f.tax, f.inst);
+      const isOnline = f.rate === 0.00015 && f.tax === STOCK_COST_2026.kosdaqTax;
+      return `<tr${isOnline ? ' class="hl"' : ''}>
+    <td>${f.label}<br><span class="note">${f.note}</span></td>
+    <td class="val"><strong>${num(Math.round(rt.total))}원</strong></td>
+    <td class="val">${pct(rt.total / AMT, 3)}</td>
+    <td class="val">${avgNum(Math.round(be * 100) / 100)}원</td>
+    <td class="val">+${pct(be / 10_000 - 1, 2)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>위탁수수료</th><th>1,000만원 왕복 비용</th><th>왕복 비율</th><th>10,000원 매수 본전가</th><th>필요 상승률</th></tr></thead>
+  <tbody>
+${html}
+  </tbody>
+</table>
+</div>
+<p class="table-note">1,000만원을 사고팔 때 기준. 매수 비용 = 수수료 + 유관기관 제비용(0.0036396%, KRX), 매도 비용 = 수수료 + 제비용 + 증권거래세 0.20%(코스피·코스닥, 2026년). 본전가는 10,000원에 100주를 산 뒤 같은 수량을 팔아 원금이 되는 주가입니다. 수수료율은 2026년 12월 각사 공시 대표값입니다.</p>`;
+}
+
+/** 신용융자 담보유지비율 140%·160% 기준 반대매매 위험 가격 표. */
+function stockMarginTable() {
+  const ratios = [0.3, 0.4, 0.5, 0.6, 0.7];
+  const rows = ratios
+    .map((cr) => {
+      const t140 = cr * 1.4;
+      const t160 = cr * 1.6;
+      const p140 = Math.round(10_000 * t140);
+      const p160 = Math.round(10_000 * t160);
+      const selfAmt = Math.round((1 - cr) * 1_000) / 100;
+      return `<tr${cr === 0.6 ? ' class="hl"' : ''}>
+    <td class="val">${Math.round(cr * 100)}%</td>
+    <td class="val">자기 ${Math.round((1 - cr) * 1_000)}만 · 신용 ${Math.round(cr * 1_000)}만</td>
+    <td class="val"><strong>${num(p140)}원</strong></td>
+    <td class="val">${signedPct(t140 - 1)}</td>
+    <td class="val">${t160 > 1 ? '매수 직후 미달' : `${num(p160)}원 (${signedPct(t160 - 1)})`}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>신용 비중</th><th>자기자금 · 신용융자금</th><th>140% 위험가</th><th>하락률</th><th>160% 기준</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">1,000만원어치(1,000주 × 10,000원)를 신용 비중별로 살 때. 담보유지비율 = 담보평가금액 ÷ 신용융자금이고, 금융투자업규정은 신용공여 시 담보를 140% 이상 잡도록 정합니다(증권사·종목별 140~165%). 위험가는 보유 주식 평가금액이 융자금의 140%(또는 160%)가 되는 주가로, 거래비용·이자는 빼고 계산했습니다.</p>`;
+}
+
+/** 국내주식 대주주 기준과 양도세율 표. */
+function stockTaxTable() {
+  const rows = [
+    ['코스피', '지분율 1% 이상 또는 보유 평가액 50억원 이상', '22% (3억원 초과 27.5%)'],
+    ['코스닥', '지분율 2% 이상 또는 보유 평가액 50억원 이상', '22% (3억원 초과 27.5%)'],
+    ['코넥스', '지분율 4% 이상 또는 보유 평가액 50억원 이상', '22% (3억원 초과 27.5%)'],
+    ['소액주주', '위 대주주 기준에 미달 (장내 매도)', '양도차익 비과세'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분</th><th>대주주 기준 (직전 사업연도 종료일)</th><th>양도세율 (지방소득세 포함)</th></tr></thead>
+  <tbody>
+${rows
+  .map(
+    ([a, b, c], i) =>
+      `<tr${i === 3 ? ' class="hl"' : ''}><td class="val">${a}</td><td>${b}</td><td class="val">${c}</td></tr>`,
+  )
+  .join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">소득세법 시행령 제157조. 대주주는 기본 20%(과세표준 3억원 초과 25%)에 지방소득세 10%가 붙어 22%·27.5%이고, 중소기업 주식은 10%·20%, 1년 미만 보유한 중소기업 외 주식은 30%(지방세 포함 33%)입니다.</p>`;
+}
+
+const stockAverageGuide = {
+  slug: 'stock-average-averaging-down-2026',
+  category: '금융',
+  h1: '주식 평단가·물타기 계산 — 손익분기 수익률',
+  title: '주식 평단가·물타기 계산 — 목표 평단 역산과 본전 수익률 (2026년 거래세 0.20%)',
+  description:
+    '1만원에 산 100주가 8,000원이 됐을 때 8,000원에 100주를 더 사면 평단은 9,000원이지만 평가손실은 20만원 그대로입니다. 목표 평단 역산, 낙폭별 본전 상승률, 2026년 증권거래세 0.20%·수수료를 반영한 본전가, 신용융자 담보유지비율 140%의 반대매매 위험, 배당 재투자·해외주식 평단까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '1만원에 산 100주가 8,000원이 돼도 손실은 20만원 그대로, 평단만 9,000원. 목표 평단 역산과 거래비용 반영 본전가.',
+  disclaimer:
+    '이 글의 세율·수수료·제도는 2026년 12월 30일 확인 기준이며, 증권거래세법 시행령 제5조 개정(2026년 1월 2일 양도분부터 적용)·2026년 12월 각 증권사 수수료 공시(한국투자·미래에셋·키움·토스·KB·IBK 등), 금융투자업규정의 신용공여 담보 기준과 각 증권사 신용거래 약관(2026년 1월 5일 시행 이자율 포함), 금융감독원 2026년 3월 24일 반대매매 유의사항, 소득세법 제104조·시행령 제157조, 소득세법 제129조·제14조, 국세청 2026년 3월 9일 고배당 분리과세 안내, 한국거래소 2026년 휴장일·시행세칙, 토스증권·삼성증권 환전 안내를 기준으로 확인했습니다. 수수료율·환율·금리는 계좌와 시점에 따라 달라지므로 실제 조건은 거래 증권사 앱의 수수료·적용환율 화면에서 확인하세요. 계산 결과와 글의 숫자는 참고용이며 투자 권유나 금융·세무 자문이 아닙니다. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '주식 평단가 계산',
+    '물타기 계산',
+    '평단가 낮추기',
+    '주식 평균단가',
+    '물타기 계산기',
+    '주식 본전 수익률',
+    '증권거래세 2026',
+    '신용융자 담보유지비율',
+  ],
+  relatedGuides: ['overseas-stock-capital-gains-tax-2026', 'dividend-tax-financial-income-2026', 'deposit-interest-tax-2026'],
+  related: ['stock-average', 'overseas-stock-tax', 'dividend'],
+  faq: [
+    {
+      q: '1만원에 산 100주가 8,000원이 됐습니다. 8,000원에 100주를 더 사면 평단은 얼마인가요?',
+      a: `평균단가는 <strong>${won(stockDemo().newAverage)}</strong>입니다. 총 매입금액 1,800,000원을 200주로 나눈 값입니다. 평가금액은 200주 × 8,000원 = ${won(stockDemo().evaluation)}이고 평가손익은 ${won(stockDemo().profit)}(${pct(stockDemo().profitRate, 2)})으로, 물타기 전의 ${won(-200_000)}(−20.00%)과 손실 금액이 같습니다.`,
+    },
+    {
+      q: '물타기하면 손실이 줄어드나요?',
+      a: '아닙니다. 평균단가는 내려가지만 <strong>총 손실 금액은 그대로</strong>입니다. 10,000원에 산 100주가 8,000원이 된 상태에서 8,000원에 100주를 더 사도 추가분은 산 값과 평가금액이 같아 손익이 0이고, 원래 100주에 붙은 −200,000원 손실만 남습니다. 수익률이 −20.00%에서 −11.11%로 작아 보이는 것은 분모(총 매입금액)가 1,000,000원에서 1,800,000원으로 커졌기 때문입니다. 평단가가 내려가는 만큼 본전까지 필요한 상승률은 낮아집니다.',
+    },
+    {
+      q: '목표 평단 8,500원을 만들려면 몇 주를 더 사야 하나요?',
+      a: `1만원에 산 100주가 8,000원이라면 <strong>300주</strong>(${won(stockDemo({ buyQty: 0, targetAverage: 8500 }).costForTarget)})를 더 사야 합니다. 공식은 보유수량 × (목표 평단 − 보유 평단) ÷ (현재가 − 목표 평단) = 100 × (8,500 − 10,000) ÷ (8,000 − 8,500) = 300주입니다. 목표를 8,200원으로 낮추면 900주(7,200,000원), 8,100원이면 1,900주(15,200,000원)가 필요합니다.`,
+    },
+    {
+      q: '평단가를 현재가보다 낮게 만들 수 있나요?',
+      a: '불가능합니다. 평균은 항상 구성 요소들 사이에 있으므로 현재가 8,000원에 아무리 많이 사도 평단은 8,000원에 가까워질 뿐 그 아래로 내려가지 않습니다. 계산기에 목표 평단 8,000원이나 7,500원을 넣으면 달성 불가로 표시됩니다. 1,000주를 더 사도 평단은 8,181.82원입니다.',
+    },
+    {
+      q: '본전까지 주가가 몇 % 올라야 하나요?',
+      a: '하락률이 20%면 <strong>25.0%</strong>, 50%면 <strong>100.0%</strong>, 70%면 233.3% 상승이 필요합니다. 1 ÷ (1 − 하락률) − 1로 계산합니다. 같은 금액 100만원을 더 넣어 물타기하면 20% 하락은 11.11%, 50% 하락은 33.33%로 낮아지지만 투입금이 두 배가 되고 손실 금액은 그대로입니다.',
+    },
+    {
+      q: '수수료와 증권거래세는 평단과 본전에 얼마나 영향을 주나요?',
+      a: `2026년 온라인 기본 수수료 0.015% 계좌에서 1,000만원어치를 사고팔면 비용이 ${won(Math.round(stockRoundTrip(10_000_000, 0.00015).total))}(0.237%) 듭니다. 10,000원에 산 주식의 본전가는 ${won(Math.round(stockBreakEvenPrice(10_000, 0.00015)))}로 0.24% 올라야 본전이고, 100주를 살 때 실제 원가는 1,000,186원(주당 10,001.86원)입니다. 앱 기본 수수료 0.1973%면 본전가가 ${won(Math.round(stockBreakEvenPrice(10_000, 0.001973)))}(+0.60%), 영업점 0.5%면 ${won(Math.round(stockBreakEvenPrice(10_000, 0.005)))}원(+1.22%)입니다.`,
+    },
+    {
+      q: '신용융자로 물타기하면 위험은 얼마나 되나요?',
+      a: '담보유지비율 140%를 기준으로, 총 1,000만원어치를 살 때 신용 비중이 60%(600만원)면 자기자금은 400만원이고 주가가 <strong>16% 하락</strong>한 8,400원에서 담보유지비율이 140%에 닿습니다. 신용 50%면 −30%, 40%면 −44%입니다. 기한 안에 추가담보를 넣지 않으면 D+2~D+3 영업일 동시호가에 반대매매가 나가고, 수량은 전일 종가에서 15~30% 할인한 기준가로 계산해 부족액보다 많이 팔릴 수 있습니다. 이자는 2026년 1월 5일 시행 기준 연 5.4~9.5%로, 1,000만원을 빌리면 30일에 44,384~78,082원입니다.',
+    },
+    {
+      q: '국내 주식을 팔 때 내는 세금은 얼마인가요?',
+      a: '소액주주가 국내 상장주식을 장내에서 팔아 생긴 차익은 비과세입니다. 대신 매도 대금 전체에 증권거래세가 붙는데, 2026년 1월 2일 양도분부터 코스피(증권거래세 0.05% + 농어촌특별세 0.15%)와 코스닥 모두 <strong>0.20%</strong>입니다. 코넥스는 0.10%, ETF·ETN은 면제입니다. 대주주는 직전 사업연도 종료일 현재 코스피 1%·코스닥 2%·코넥스 4% 이상 또는 종목 평가액 50억원 이상인 경우이고, 양도차익에 20%(3억원 초과 25%, 지방세 포함 22%·27.5%)가 과세됩니다.',
+    },
+    {
+      q: '배당을 받으면 평단이 내려가나요? 해외주식 평단은 어떻게 보나요?',
+      a: `배당금으로 같은 주식을 다시 사면 평단이 조금 내려갑니다. 10,000원에 100주를 갖고 주당 500원 배당을 받으면 배당소득세 15.4%를 뗀 42,300원으로 8,000원에 5주를 더 살 수 있고, 평단은 ${avgNum(stockDemo({ buyQty: 5 }).newAverage)}원이 됩니다. 다만 배당락일에 주가가 배당만큼 내려가므로 실질 손익은 달라지지 않습니다. 해외주식은 달러 기준 평단으로 관리하세요. $100에 10주, $80에 10주를 사면 평단은 $90이고, 환율이 올라 원화 평가액이 늘어도 달러 평단은 그대로입니다. 해외주식 양도차익은 22%(250만원 공제)로 과세됩니다.`,
+    },
+  ],
+  body: () => {
+    const base = stockDemo();
+    const t8500 = stockDemo({ buyQty: 0, targetAverage: 8500 });
+    const t8200 = stockDemo({ buyQty: 0, targetAverage: 8200 });
+    const t8100 = stockDemo({ buyQty: 0, targetAverage: 8100 });
+    const t9500 = stockDemo({ buyQty: 0, targetAverage: 9500 });
+    const t9500Actual = stockDemo({ buyQty: t9500.qtyForTarget });
+    const q1000 = stockDemo({ buyQty: 1000 });
+    const q300 = stockDemo({ buyQty: 300 });
+    const rt15 = stockRoundTrip(10_000_000, 0.00015);
+    const rt0 = stockRoundTrip(10_000_000, 0);
+    const rt02 = stockRoundTrip(10_000_000, 0.001973);
+    const rt05 = stockRoundTrip(10_000_000, 0.005);
+    const rtEtf = stockRoundTrip(10_000_000, 0.00015, 0, STOCK_COST_2026.institutionEtf);
+    const be15 = stockBreakEvenPrice(10_000, 0.00015);
+    const be02 = stockBreakEvenPrice(10_000, 0.001973);
+    const be05 = stockBreakEvenPrice(10_000, 0.005);
+    const be0 = stockBreakEvenPrice(10_000, 0);
+    const cost100 = 10_000 * (1 + 0.00015 + STOCK_COST_2026.institution);
+    const tenRoundTrips = rt15.total * 10;
+    const divNet = 50_000 - 7_700;
+    const divReinvest = stockDemo({ buyQty: 5 });
+    const usdDemo = computeStockAverage({ heldQty: 10, heldPrice: 100, buyQty: 10, buyPrice: 80, targetAverage: 90 });
+    return `
+<p class="lead">1만원에 산 주식 100주가 8,000원으로 20% 빠졌을 때, 같은 가격에 100주를 더 사면 평균단가는 <strong>${won(base.newAverage)}</strong>으로 내려갑니다. 하지만 계좌의 평가손실은 <strong>${won(-base.profit)} 그대로</strong>입니다. 물타기는 손실을 없애는 일이 아니라 본전까지 필요한 상승률을 낮추는 일이고, 그 대가로 그 종목에 묶이는 돈이 늘어납니다. 이 글은 <a href="${UP}stock-average/">주식 평단가 계산기</a>와 같은 코드로 평단가와 목표 평단 역산을 계산하고, 2026년 증권거래세 0.20%와 수수료를 반영한 본전가, 신용융자 반대매매 기준선, 배당 재투자·해외주식 평단까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#cost">2026년 12월 거래비용 — 거래세 0.20%와 수수료</a></li>
+    <li><a href="#formula">평단가 공식과 계산 단계 — 100주·8,000원</a></li>
+    <li><a href="#qty">추가 매수 수량별 평단과 손익 — 손실은 그대로</a></li>
+    <li><a href="#target">목표 평단 역산 — 8,500원은 300주, 8,000원은 불가</a></li>
+    <li><a href="#doubling">20%씩 빠질 때 2배수 물타기</a></li>
+    <li><a href="#drawdown">낙폭별 본전 상승률과 같은 돈으로 물타기</a></li>
+    <li><a href="#breakeven">거래비용을 넣은 본전가 — 0.21%에서 1.22%까지</a></li>
+    <li><a href="#margin">신용융자로 물타기 — 담보유지비율 140%의 위험</a></li>
+    <li><a href="#tax">배당·해외주식·세금 — 평단 관리에서 따로 볼 것</a></li>
+    <li><a href="#checklist">물타기 전 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="cost">1. 2026년 12월 거래비용 — 거래세 0.20%와 수수료</h2>
+<p>2026년 1월 2일 양도(결제)분부터 증권거래세율이 올랐습니다. 증권거래세법 시행령 제5조 개정에 따라 코스피는 증권거래세 0.05%에 농어촌특별세 0.15%가 붙어 <strong>0.20%</strong>, 코스닥도 <strong>0.20%</strong>입니다(2025년까지는 둘 다 0.15%). 코넥스는 0.10%, ETF·ETN은 면제, K-OTC는 0.20%, 장외 거래는 0.35%입니다. 증권사들은 2025년 12월 29일 체결분부터 적용한다고 안내했습니다.</p>
+<p>매도에는 세금 말고도 비용이 더 붙습니다. 유관기관 제비용은 KRX 체결 기준 0.0036396%(거래소 0.0022763% + 예탁원 0.0013633%)로 매수·매도 각각 들고, 대체거래소(NXT)는 0.0027~0.0032%, ETF는 0.0042087%입니다. 여기에 증권사 위탁수수료가 붙습니다. 2026년 12월 비대면·온라인 계좌는 0.010~0.015%입니다(미래에셋 다이렉트 0.010%, 한국투자 뱅키스 0.0140527%, 키움·토스 0.015%). 반면 앱 기본 요율은 0.19%대(KB증권 MTS 0.1973%), 영업점 주문은 0.5% 수준이라 같은 증권사에서도 계좌·채널에 따라 10배 넘게 차이 납니다.</p>
+<p>2026년 마지막 거래일은 12월 30일(수)이고 12월 31일(목)은 연말 휴장입니다. 12월 31일 배당기준일 종목의 배당락일은 12월 29일(화), 마지막 매수일은 12월 28일(월)이었습니다. 내년 대주주 판정과 배당·세금 일정은 9절에서 함께 정리합니다.</p>
+
+<h2 id="formula">2. 평단가 공식과 계산 단계 — 100주·8,000원</h2>
+<p>평균단가는 총 매입금액을 총 보유 수량으로 나눈 값입니다. 공식은 <strong>(보유수량 × 보유평단 + 추가수량 × 추가단가) ÷ (보유수량 + 추가수량)</strong>입니다. <a href="${UP}stock-average/">주식 평단가 계산기</a>는 이 식을 그대로 코드로 옮겼고, 보유 수량·보유 평단·추가 매수 수량·추가 매수 단가(현재가)·목표 평단 다섯 칸을 받습니다.</p>
+${stockWalkTable()}
+<p>현재가 8,000원에 100주를 더 산 경우입니다. 평균단가는 1,800,000원 ÷ 200주 = ${won(base.newAverage)}으로 1,000원 내려갔습니다. 평가금액은 200주 × 8,000원 = ${won(base.evaluation)}이므로 평가손익은 ${won(base.profit)}, 수익률은 ${pct(base.profitRate, 2)}입니다. 물타기 전 수익률(−20.00%)보다 −11.11%로 좋아 보이지만, 회복해야 할 금액은 200,000원 그대로입니다.</p>
+
+<h2 id="qty">3. 추가 매수 수량별 평단과 손익 — 손실은 그대로</h2>
+<p>같은 8,000원에 몇 주를 더 사느냐에 따라 평단과 수익률이 어떻게 바뀌는지 봅시다. 100주·10,000원(매입금 1,000,000원) 보유, 8,000원에 추가 매수한 결과입니다.</p>
+${stockQtyTable()}
+<p>추가 매수 수량이 0주에서 1,000주로 늘어도 평가손익은 −200,000원에서 움직이지 않습니다. 현재가에 산 주식은 산 가격과 평가가격이 같아 손익이 0이고, 원래 들고 있던 100주의 손실(−200,000원)만 남기 때문입니다.</p>
+<p>수익률이 −20.00%에서 ${pct(q1000.profitRate, 2)}까지 내려가지만 이는 분모(총 매입금액)가 1,000,000원에서 9,000,000원으로 커진 착시입니다. 손실률을 낮추려면 그만큼 더 많은 돈을 넣어야 하고, 주가가 추가로 빠지면 손실 금액도 그만큼 커집니다.</p>
+<p>평단은 현재가 아래로 내려가지 않습니다. 8,000원에 1,000주를 더 사도 ${avgNum(q1000.newAverage)}원으로 8,000원에 가까워질 뿐입니다.</p>
+
+<h2 id="target">4. 목표 평단 역산 — 8,500원은 300주, 8,000원은 불가</h2>
+<p>목표 평단을 정했을 때 몇 주를 더 사야 하는지는 역산 공식으로 구합니다. <strong>보유수량 × (목표 평단 − 보유 평단) ÷ (현재가 − 목표 평단)</strong>입니다. 계산기는 이 값을 올림해 주 수로 돌려주고 필요 금액(주 수 × 현재가)도 함께 보여줍니다.</p>
+${stockTargetTable()}
+<p>1만원에 산 100주, 현재가 8,000원 기준입니다. 목표 9,000원이면 100주(800,000원), 8,500원이면 <strong>${num(t8500.qtyForTarget)}주(${won(t8500.costForTarget)})</strong>를 더 사야 합니다. 목표를 현재가에 가깝게 낮출수록 필요 수량이 급격히 늘어납니다. 8,200원은 ${num(t8200.qtyForTarget)}주(${won(t8200.costForTarget)}), 8,100원은 ${num(t8100.qtyForTarget)}주(${won(t8100.costForTarget)})입니다. 9,500원처럼 보유 평단에 가까운 목표는 ${num(t9500.qtyForTarget)}주(${won(t9500.costForTarget)})면 되지만 올림 때문에 실제 평단은 ${avgNum(t9500Actual.newAverage)}원이 됩니다.</p>
+<p>목표 평단이 현재가와 같거나 낮으면(8,000원·7,500원) 달성 불가로 표시됩니다. 평단은 구성 요소의 평균이라 현재가 아래로 내려갈 수 없습니다.</p>
+
+<h2 id="doubling">5. 20%씩 빠질 때 2배수 물타기</h2>
+<p>주가가 20%씩 빠질 때마다 보유 수량만큼 더 사는 '2배수 물타기'를 4번 반복하면 어떨까요. 10,000원·100주로 시작해 8,000·6,400·5,120·4,096원에서 그때 보유 수량(100·200·400·800주)만큼 더 삽니다.</p>
+${stockDoublingTable()}
+<p>주가가 10,000원에서 4,096원으로 59.0% 빠지는 동안 평단은 9,000 → 7,700 → 6,410 → 5,253원으로 꾸준히 내려갑니다. 얼핏 성공처럼 보이지만 누적 투입금은 1,800,000원에서 8,404,800원으로 8.4배가 됐고, 평가손익은 −200,000원에서 −1,851,200원으로 9배 넘게 커졌습니다. 평단을 4,747원 낮추는 대가로 740만원을 더 넣은 셈이고, 주가가 반등하지 않으면 손실은 그대로입니다.</p>
+
+<h2 id="drawdown">6. 낙폭별 본전 상승률과 같은 돈으로 물타기</h2>
+<p>하락률과 본전까지 필요한 상승률은 1대1이 아닙니다. 10,000원이 20% 빠져 8,000원이 되면 본전까지 2,000원, 즉 25.0%가 올라야 합니다. 공식은 1 ÷ (1 − 하락률) − 1입니다. 50% 하락이면 100.0%, 70% 하락이면 233.3%가 필요합니다.</p>
+<p>같은 돈(100만원)을 더 넣어 물타기하면 본전 상승률이 얼마나 줄어드는지 비교했습니다. 100주·10,000원(매입금 100만원)을 보유한 상태에서 각 낙폭의 현재가에 100만원어치(정수 주 수, 잔돈 버림)를 추가 매수하고 새 평단 대비 본전 상승률을 계산했습니다.</p>
+${stockDrawdownTable()}
+<p>20% 하락에서는 같은 100만원을 더 넣으면 본전 상승률이 25.0%에서 11.11%로, 50% 하락에서는 100.0%에서 33.33%로 줄어듭니다. 효과가 커 보이지만 투입금이 두 배가 되고 손실 금액은 그대로입니다(50% 하락: 100주 보유 −500,000원 → 300주 보유 −500,000원). 평단이 현재가에 가까워질수록 이 효과가 커지지만 추가 자금도 많이 듭니다.</p>
+
+<h2 id="breakeven">7. 거래비용을 넣은 본전가 — 0.21%에서 1.22%까지</h2>
+<p>지금까지는 수수료와 세금을 빼고 계산했습니다. 실제로는 사고팔 때마다 비용이 붙어 본전가가 올라갑니다. 1,000만원어치를 사고팔 때 드는 비용과 10,000원에 산 주식의 본전가입니다. 유관기관 제비용(0.0036396%)은 매수·매도 각각, 증권거래세(0.20%)는 매도에만 붙습니다.</p>
+${stockCostTable()}
+<p>온라인 기본 0.015% 계좌면 1,000만원 매수에 수수료 1,500원 + 제비용 364원 = ${won(Math.round(rt15.buy))}, 매도에 1,500원 + 364원 + 거래세 20,000원 = ${won(Math.round(rt15.sell))}, 합계 <strong>${won(Math.round(rt15.total))}(${pct(rt15.total / 10_000_000, 3)})</strong>입니다. 10,000원에 100주를 사면 실제 원가는 ${num(Math.round(cost100 * 100))}원(주당 ${avgNum(Math.round(cost100 * 100) / 100)}원)이 되고, 본전가는 ${avgNum(Math.round(be15 * 100) / 100)}원(+0.24%)입니다.</p>
+<p>수수료가 0원인 이벤트 계좌라도 유관기관 제비용과 거래세는 남습니다. 1,000만원 왕복에 ${won(Math.round(rt0.total))}(${pct(rt0.total / 10_000_000, 3)})이고, 앱 기본 0.1973% 계좌는 ${won(Math.round(rt02.total))}(${pct(rt02.total / 10_000_000, 3)}, 본전가 +0.60%), 영업점 0.5% 계좌는 ${won(Math.round(rt05.total))}(${pct(rt05.total / 10_000_000, 3)}, +1.22%)입니다. 왕복 0.24%짜리 거래를 10번 하면 1,000만원 기준 ${won(Math.round(tenRoundTrips))}(${pct(tenRoundTrips / 10_000_000, 2)})이 빠집니다. 단타를 자주 하거나 소액을 쪼개 살수록 비용이 수익률을 갉아먹습니다.</p>
+<p>ETF·ETN은 증권거래세가 면제됩니다. 1,000만원 왕복에 ${won(Math.round(rtEtf.total))}(${pct(rtEtf.total / 10_000_000, 3)})으로 같은 0.015% 수수료 주식(${won(Math.round(rt15.total))})보다 6배 가까이 쌉니다. 코넥스는 거래세가 0.10%로 낮지만 거래량이 적어 호가 차이가 클 수 있습니다.</p>
+
+<h2 id="margin">8. 신용융자로 물타기 — 담보유지비율 140%의 위험</h2>
+<p>신용융자로 물타기하는 것은 위험합니다. 빌린 돈에는 담보유지비율이라는 선이 있어 주가가 내려가면 증권사가 강제로 파는 반대매매가 일어납니다. 담보유지비율은 담보평가금액 ÷ 신용융자금이고, 금융투자업규정은 140% 이상을 요구합니다(증권사·종목별 140~165%).</p>
+${stockMarginTable()}
+<p>1,000만원어치를 살 때 신용 비중 60%(600만원)라면 자기자금은 400만원입니다. 담보평가가 840만원 밑(주가 8,400원, −16%)으로 내려가면 담보유지비율 140%에 닿아 추가담보를 요구받습니다. 신용 50%면 −30%, 40%면 −44%입니다. 담보유지비율 160% 종목(신용 60%)은 −4%만 빠져도 미달입니다.</p>
+<p>기한 안에 추가담보를 넣지 않으면 반대매매가 나갑니다. 담보부족 발생일(D) 뒤 1~2영업일 안에 추가담보를 넣어야 하고, D+2~D+3 영업일 동시호가에 시장가로 매도됩니다. 수량은 전일 종가에서 15~30% 할인한 기준가로 계산해 부족액보다 훨씬 많이 팔릴 수 있습니다. 금융감독원이 2026년 3월 24일 소개한 사례에서는 201만원이 부족했는데 30% 할인 기준가 탓에 3,000만원이 넘는 매도 주문이 나왔습니다.</p>
+<p>이자도 공짜가 아닙니다. 신용융자 이자율은 2026년 1월 5일 시행 기준 미래에셋증권 영업점 계좌가 연 5.9~9.5%, IBK투자증권이 연 5.4~8.5%입니다. 1,000만원을 빌리면 하루 1,479~2,603원, 30일이면 44,384~78,082원입니다. 신용융자는 자기자금 대비 손실률이 몇 배로 커지므로 물타기 용도로 쓰기 전에 분할 매수 계획과 현금 비중을 먼저 점검하세요.</p>
+
+<h2 id="tax">9. 배당·해외주식·세금 — 평단 관리에서 따로 볼 것</h2>
+<h3>배당 재투자와 배당락</h3>
+<p>배당금으로 같은 주식을 다시 사면 평단이 조금 내려갑니다. 10,000원에 100주를 갖고 주당 500원 배당을 받으면 세전 50,000원, 배당소득세 15.4%(소득세 14% + 지방소득세 1.4%)를 뗀 ${won(divNet)}이 들어옵니다. 이 돈으로 8,000원에 5주를 더 사면 평단은 ${avgNum(divReinvest.newAverage)}원이 됩니다. 배당락일(2026년 12월 31일 기준일 종목은 12월 29일)에는 주가가 배당만큼 내려가므로 배당 재투자만으로 손익이 좋아지지는 않습니다.</p>
+<p>연간 이자·배당이 2,000만원을 넘으면 금융소득종합과세 대상입니다. 2026년부터는 고배당기업 배당에 대해 분리과세(14~30%, 지방세 별도)를 선택할 수 있고, 2026년에 받은 배당은 2027년 5월 신고 때 신청합니다(2029년 배당까지 한시 적용).</p>
+<h3>소액주주는 양도차익 비과세, 대주주만 과세</h3>
+<p>소액주주가 국내 상장주식을 장내에서 팔아 생긴 차익은 양도소득세가 없습니다. 대주주만 과세 대상이고, 기준은 직전 사업연도 종료일(12월 결산법인은 12월 31일, 그날 시세가 없으면 직전 거래일 종가) 보유분입니다. 2025년 9월 15일 정부가 50억원 기준을 유지하기로 했습니다.</p>
+${stockTaxTable()}
+<p>예정신고는 반기 말일부터 2개월 안에, 확정신고는 다음 해 5월에 합니다. 연말에는 내년 대주주 판정을 피하려는 매도가 몰리는데, 결제가 2영업일 뒤에 끝나 12월 28일까지 팔아야 12월 30일 결제로 연말 잔고에서 빠졌습니다. 해외주식은 예외가 많으므로 <a href="${UP}guides/overseas-stock-capital-gains-tax-2026/">해외주식 양도소득세 250만원 공제·22%</a>와 <a href="${UP}guides/dividend-tax-financial-income-2026/">배당소득세와 금융소득종합과세</a>를 따로 확인하세요.</p>
+<h3>해외주식 평단은 달러로 관리</h3>
+<p>해외주식 평단은 원화가 아니라 달러로 관리합니다. $100에 10주, $80에 10주를 사면 달러 평단은 <strong>$${usdDemo.newAverage}</strong>이고, 목표 평단 $90이면 $80에 ${num(usdDemo.qtyForTarget)}주($${comma(usdDemo.costForTarget)})를 더 사면 됩니다. 환율이 올라도 달러 평단은 그대로이므로 원화·달러 수익률을 섞어 보면 착시가 생깁니다.</p>
+<p>해외주식 비용은 국내보다 큽니다. 환전 스프레드는 기본 1% 수준이고, 토스증권은 국내 영업일 09:00~15:30에 95% 우대(0.05%), 그 외에는 50% 우대(0.5%)입니다. 1만 달러를 환전할 때 정규 시간이면 7,250원, 시간 외면 72,500원입니다. 미국주식 위탁수수료는 온라인 기준 대부분 0.25%, 메리츠 Super365는 0.07%(2026년 12월까지), 토스증권은 0.1%입니다. 0.25% 수수료에 환전 스프레드 0.05%를 더하면 왕복 0.6% 안팎으로 국내주식(0.24%)보다 두 배 넘게 듭니다.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>주식 평단가 계산기는 추가 매수 단가를 현재가로 보고, 평균단가를 소수 둘째 자리에서 반올림합니다. 그래서 나누어떨어지지 않는 경우 평가손익이 ±2원 차이가 납니다. 거래 수수료·증권거래세·유관기관 제비용은 반영하지 않으므로 실제 평단은 계산 결과보다 조금 높습니다(본문 7절은 별도 계산). 목표 평단 역산은 필요한 주 수를 올림하므로 실제 평단이 목표보다 약간 낮을 수 있고, 목표 평단이 현재가보다 낮으면 달성 불가로 표시됩니다. 신용융자 이자·담보유지비율·반대매매, 해외주식 환율·환전 수수료, 배당·세금은 반영하지 않습니다. 해외주식 양도세는 <a href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기</a>, 배당 세금은 <a href="${UP}dividend/">배당금 실수령액 계산기</a>에서 따로 확인하세요.</p>
+</div>
+
+<h2 id="checklist">10. 물타기 전 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>물타기 전에 "지금 가격에 살 이유"부터</strong>
+    <p>10,000원에 산 100주가 8,000원이 돼 100주를 더 사도 평가손익은 ${won(base.profit)} 그대로입니다. 평단이 내려간다는 사실보다 더 살 이유가 있는지가 먼저입니다.</p>
+  </li>
+  <li>
+    <strong>목표 평단은 현재가 위에서 잡기</strong>
+    <p>8,500원이면 ${num(t8500.qtyForTarget)}주(${won(t8500.costForTarget)}), 8,200원이면 ${num(t8200.qtyForTarget)}주(${won(t8200.costForTarget)}). 8,000원 이하의 목표는 달성 불가입니다.</p>
+  </li>
+  <li>
+    <strong>같은 돈을 더 넣으면 본전 상승률은 절반</strong>
+    <p>20% 하락에서 25.0% → 11.11%, 50% 하락에서 100.0% → 33.33%로 줄지만 투입금은 두 배, 손실 금액은 그대로입니다.</p>
+  </li>
+  <li>
+    <strong>낙폭이 깊을수록 본전 상승률은 급등</strong>
+    <p>−20%는 25.0%, −50%는 100.0%, −70%는 233.3% 상승이 필요합니다. 1 ÷ (1 − 하락률) − 1입니다.</p>
+  </li>
+  <li>
+    <strong>수수료·거래세를 넣은 본전가 확인</strong>
+    <p>온라인 0.015%면 1,000만원 왕복 ${won(Math.round(rt15.total))}(0.237%), 본전가 +0.24%. 앱 기본 0.1973%는 +0.60%, 영업점 0.5%는 +1.22%, ETF는 +0.04%입니다.</p>
+  </li>
+  <li>
+    <strong>신용융자는 신용 60%면 −16%에서 140% 도달</strong>
+    <p>담보유지비율 140%(종목별 140~165%), 이자 연 5.4~9.5%(1,000만원 30일 44,384~78,082원). 반대매매 수량은 전일 종가 15~30% 할인가로 계산합니다.</p>
+  </li>
+  <li>
+    <strong>배당 재투자는 평단을 조금 낮춘다</strong>
+    <p>100주·10,000원에 주당 500원 배당(세후 ${won(divNet)})으로 8,000원에 5주를 더 사면 평단 ${avgNum(divReinvest.newAverage)}원. 배당소득세는 15.4%입니다.</p>
+  </li>
+  <li>
+    <strong>해외주식은 달러 평단으로</strong>
+    <p>$100·10주와 $80·10주면 $90. 환전 스프레드 0.05~0.5%, 미국주식 수수료 0.07~0.25%, 양도세 22%(250만원 공제)를 함께 봅니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>주식 평단가 계산하기</strong>
+    <p>보유 수량·평균단가와 추가 매수 수량·현재가를 넣으면 새 평단과 평가손익, 목표 평단까지 필요한 주 수를 계산합니다.</p>
+  </div>
+  <a class="btn" href="${UP}stock-average/">주식 평단가 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}stock-average/">주식 평단가·물타기 계산기</a>
+  <a href="${UP}overseas-stock-tax/">해외주식 양도소득세 계산기</a>
+  <a href="${UP}dividend/">배당금 실수령액 계산기</a>
+  <a href="${UP}guides/overseas-stock-capital-gains-tax-2026/">해외주식 양도소득세 250만원 공제·22% 계산</a>
+  <a href="${UP}guides/dividend-tax-financial-income-2026/">배당소득세와 금융소득종합과세 2,000만원 기준</a>
+  <a href="${UP}guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세 15.4%</a>
+</div>
+`;
+  },
+};
+
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -9521,6 +10038,7 @@ export const GUIDES = [
   brokerageGuide,
   minimumWageGuide,
   loanInterestGuide,
+  stockAverageGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
