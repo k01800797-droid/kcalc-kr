@@ -651,11 +651,11 @@ function guideCard(g, { linkBase = '', imgBase = '', badge = '' } = {}) {
 </a>`;
 }
 
-/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 26편은 /guides/ 에서 본다. */
+/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 27편은 /guides/ 에서 본다. */
 const HOME_GUIDE_PICKS = [
+  { slug: 'pyeong-sqm-conversion-2026', badge: '최신' },
   { slug: 'stock-average-averaging-down-2026', badge: '최신' },
   { slug: 'loan-interest-repayment-2026', badge: '최신' },
-  { slug: 'minimum-wage-2027-weekly-holiday-pay', badge: '최신' },
   { slug: 'salary-take-home-pay-2026', badge: '인기' },
   { slug: 'year-end-tax-refund-checklist-2026', badge: '인기' },
   { slug: 'dividend-tax-financial-income-2026', badge: '인기' },
@@ -1678,6 +1678,12 @@ function editorialPage() {
 }
 
 const SITE_UPDATES = [
+  {
+    date: '2026-12-31',
+    items: [
+      '실속 가이드 27편 「평수 계산법 — 84㎡·59㎡는 몇 평?」을 발행했습니다. 1평 = 400/121㎡(3.305785…㎡)의 유래와 ㎡↔평 계산법·3.3 어림의 오차, 전용면적·공급면적·계약면적과 "34평형"의 정체, 85㎡ 경계에서 갈리는 국민주택 규모·취득세 농어촌특별세 0.2%·청약 가점제 비율, 계량에 관한 법률의 평 단위 광고 과태료(200만원 이하)를 계산기와 같은 코드로 정리했습니다.',
+    ],
+  },
   {
     date: '2026-12-30',
     items: [

@@ -37,6 +37,7 @@ import { computeCarTax } from './calcs/car-tax.js';
 import { computeVat } from './calcs/vat.js';
 import { computeDeposit } from './calcs/deposit.js';
 import { computeJeonse, toDeposit } from './calcs/jeonse.js';
+import { computePyeong } from './calcs/pyeong.js';
 import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
@@ -57,6 +58,7 @@ import {
   PENSION_ACCOUNT_CREDIT,
   PENSION_CREDIT_META,
   BROKERAGE_FEE,
+  PYEONG_TO_SQM,
 } from './data/rates.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
@@ -10080,6 +10082,436 @@ ${stockTaxTable()}
 };
 
 
+/* ── 평수·면적 환산 (27편) ──────────────────────────────────────────────
+ * 1평 = 400/121㎡(3.305785…㎡)는 척관법 환산값(국가기술표준원·한국표준과학연구원).
+ * 표와 본문 숫자는 전부 computePyeong·computeAcquisitionTax 를 직접 호출해 뽑는다.
+ */
+const SQM_TO_PYEONG = 1 / PYEONG_TO_SQM; // 0.3025 (121/400)
+const PY_SQM_ROWS = [59, 74, 84, 85, 86, 99, 101, 110, 112, 114, 126, 144];
+const PY_PYEONG_ROWS = [10, 15, 20, 24, 25, 26, 30, 33, 34, 35, 40, 45, 50, 60];
+const pySqm = (sqm) => computePyeong({ value: sqm, from: 'sqm' });
+const pyPyeong = (pyeong) => computePyeong({ value: pyeong, from: 'pyeong' });
+/** 반올림된 평수·㎡를 소수 둘째 자리까지 고정해서 보여 준다(112.4 → 112.40). */
+const pyNum = (n) => (Math.round(n * 100) / 100).toFixed(2);
+const pySigned = (d) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${pyNum(Math.abs(d))}`;
+
+/** ㎡ → 평 대조표 — 계산기 값과 ÷3.3 어림값의 차이. */
+function pyeongSqmTable() {
+  const notes = {
+    59: '전용 59㎡ 소형',
+    84: '흔히 "국민평형"이라 부르는 전용 84㎡',
+    85: '국민주택 규모 상한(농특세 비과세 경계)',
+    86: '85㎡ 초과 → 농어촌특별세 0.2%',
+    112: '전용 84㎡ 단지의 공급면적 예시',
+  };
+  const hl = new Set([59, 84, 85, 86]);
+  const rows = PY_SQM_ROWS.map((s) => {
+    const r = pySqm(s);
+    const approx = Math.round((s / 3.3) * 100) / 100;
+    const diff = Math.round((approx - r.pyeong) * 100) / 100;
+    return `<tr${hl.has(s) ? ' class="hl"' : ''}>
+    <td class="val">${num(s)}㎡</td>
+    <td class="val"><strong>${pyNum(r.pyeong)}평</strong></td>
+    <td class="val">${pyNum(approx)}평</td>
+    <td class="val">${pySigned(diff)}평</td>
+    <td class="note">${notes[s] ?? ''}</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>제곱미터(㎡)</th><th>평 (계산기 = ×0.3025)</th><th>÷3.3 어림</th><th>차이</th><th>비고</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">평은 계산기에 ㎡를 넣어 나온 값(소수 둘째 자리 반올림), 어림은 ㎡ ÷ 3.3을 반올림한 값입니다. 1평 = 400/121㎡ = 3.305785…㎡, 1㎡ = 121/400평 = 0.3025평입니다.</p>`;
+}
+
+/** 평 → ㎡ 대조표 — 계산기 값과 ×3.3 어림값의 차이. */
+function pyeongToSqmTable() {
+  const notes = { 25: '85㎡ 아래', 26: '85㎡ 초과(85.95㎡)', 34: '흔히 말하는 34평형', 50: '165㎡ 안팎' };
+  const hl = new Set([25, 26, 34]);
+  const rows = PY_PYEONG_ROWS.map((p) => {
+    const r = pyPyeong(p);
+    const approx = Math.round(p * 3.3 * 100) / 100;
+    const diff = Math.round((approx - r.sqm) * 100) / 100;
+    return `<tr${hl.has(p) ? ' class="hl"' : ''}>
+    <td class="val">${num(p)}평</td>
+    <td class="val"><strong>${pyNum(r.sqm)}㎡</strong></td>
+    <td class="val">${pyNum(approx)}㎡</td>
+    <td class="val">${pySigned(diff)}㎡</td>
+    <td class="note">${notes[p] ?? ''}</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>평</th><th>제곱미터(㎡) (계산기 = ×3.3058)</th><th>×3.3 어림</th><th>차이</th><th>비고</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">계산기는 1평을 400/121㎡로 보고 소수 둘째 자리에서 반올림합니다. ×3.3 어림은 매번 약 0.175% 작게 나옵니다.</p>`;
+}
+
+/** 법이 정한 면적과 관행 용어 — 표. */
+function pyeongNameTable() {
+  const rows = [
+    ['주거전용면적', '현관문 안쪽, 우리 세대만 쓰는 면적. 외벽 내부선 기준, 발코니는 보통 제외', '주택법 제2조 제6호·시행규칙 제2조 제2호 (법정)'],
+    ['주거공용면적', '복도·계단·현관 등 지상층에서 2세대 이상이 함께 쓰는 면적', '같은 규칙 제2조 제2호 가목 (법정)'],
+    ['그 밖의 공용면적', '지하층·관리사무소 등 위 가목을 뺀 공용면적', '같은 규칙 제2조 제2호 나목 (법정)'],
+    ['공급면적', '주거전용 + 주거공용. "34평형"처럼 평형을 부를 때의 기준', '관행 용어 — 법 조문에 없음'],
+    ['계약면적', '공급면적 + 그 밖의 공용면적. 분양계약서에 적히는 면적', '관행 용어 — 법 조문에 없음'],
+    ['서비스면적', '발코니 등 바닥면적에 산입되지 않는 면적', '건축법 시행령 제119조'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>이름</th><th>무엇을 세나</th><th>근거·쓰임</th></tr></thead>
+  <tbody>
+${rows.map(([a, b, c], i) => `<tr${i === 0 || i === 3 ? ' class="hl"' : ''}><td class="val">${a}</td><td>${b}</td><td class="note">${c}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">주택법 시행규칙 제2조는 2026년 12월 30일 시행(국토교통부령 제1660호) 기준입니다. 공급면적·계약면적·서비스면적은 업계에서 쓰는 말로, 법이 정한 면적은 주거전용·주거공용·그 밖의 공용면적 셋입니다.</p>`;
+}
+
+/** 전용면적·공급면적·전용률 예시 — 공급면적은 단지마다 달라 예시값이다. */
+function pyeongRateTable() {
+  const rows = [
+    [59, 77],
+    [74, 97],
+    [84, 110],
+    [84, 112],
+    [101, 134],
+    [114, 148],
+  ];
+  const html = rows
+    .map(([a, b]) => {
+      const ea = pySqm(a);
+      const eb = pySqm(b);
+      const rate = (a / b) * 100;
+      const hl = a === 84 && b === 112;
+      return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${num(a)}㎡</td>
+    <td class="val">${pyNum(ea.pyeong)}평</td>
+    <td class="val">${num(b)}㎡</td>
+    <td class="val">${pyNum(eb.pyeong)}평</td>
+    <td class="val"><strong>${rate.toFixed(1)}%</strong></td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주거전용면적</th><th>전용 평수</th><th>공급면적 (예시)</th><th>공급 평수</th><th>전용률</th></tr></thead>
+  <tbody>
+${html}
+  </tbody>
+</table>
+</div>
+<p class="table-note">전용률 = 주거전용면적 ÷ 공급면적. 공급면적은 단지·평형마다 달라 같은 84㎡도 108~115㎡까지 차이가 납니다. 평수는 계산기로 환산한 값입니다.</p>`;
+}
+
+/** 85㎡ 경계 취득세 표 — computeAcquisitionTax 직접 호출(1주택·비조정대상지역). */
+function pyeongAcqTable() {
+  const cases = [
+    [600_000_000, 84],
+    [600_000_000, 85],
+    [600_000_000, 86],
+    [700_000_000, 84],
+    [700_000_000, 86],
+    [900_000_000, 85],
+    [900_000_000, 86],
+    [1_200_000_000, 86],
+  ];
+  const html = cases
+    .map(([price, area]) => {
+      const r = computeAcquisitionTax({ price, area });
+      const hl = area === 86 && (price === 600_000_000 || price === 700_000_000);
+      return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${eokwon(price)}</td>
+    <td class="val">${num(area)}㎡</td>
+    <td class="val">${won(r.acquisitionTax)}</td>
+    <td class="val">${won(r.localEducationTax)}</td>
+    <td class="val">${r.ruralTax > 0 ? `<strong>${won(r.ruralTax)}</strong>` : '0원'}</td>
+    <td class="val"><strong>${won(r.total)}</strong></td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>취득가액</th><th>전용면적</th><th>취득세</th><th>지방교육세</th><th>농어촌특별세</th><th>합계</th></tr></thead>
+  <tbody>
+${html}
+  </tbody>
+</table>
+</div>
+<p class="table-note">1주택·비조정대상지역 기준. <a href="${UP}acquisition-tax/">취득세 계산기</a>의 computeAcquisitionTax 를 그대로 호출한 값입니다. 전용면적이 85㎡를 넘으면 취득가액의 0.2%가 농어촌특별세로 붙습니다(8% 중과 0.6%, 12% 중과 1.0%). 취득세율은 취득가액으로 정해지고 면적과는 무관합니다.</p>`;
+}
+
+/** 민영주택 일반공급 — 85㎡·60㎡ 기준 가점제 비율(주택공급에 관한 규칙 제28조). */
+function pyeongApplyTable() {
+  const rows = [
+    ['60㎡ 이하', '40%', '수도권 공공택지·투기과열지구·청약과열지역. 그 밖의 지역은 40% 이하 범위에서 시장·군수·구청장이 공고'],
+    ['60㎡ 초과 ~ 85㎡ 이하', '70%', '같은 지역 기준. 그 밖의 지역은 40% 이하 범위에서 공고'],
+    ['85㎡ 초과', '추첨이 원칙', '투기과열지구 80%·청약과열지역 50%·수도권 공공택지 80% 이하·공공건설임대 100%만 가점제'],
+    ['공통', '1주택 소유 세대 제외', '1호 또는 1세대의 주택을 소유한 세대는 가점제 대상에서 빠짐(같은 조 제6항)'],
+  ];
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>구분 (민영주택 일반공급)</th><th>가점제 우선 비율</th><th>비고</th></tr></thead>
+  <tbody>
+${rows.map(([a, b, c], i) => `<tr${i === 2 ? ' class="hl"' : ''}><td class="val">${a}</td><td class="val"><strong>${b}</strong></td><td class="note">${c}</td></tr>`).join('\n')}
+  </tbody>
+</table>
+</div>
+<p class="table-note">주택공급에 관한 규칙 제28조 제2항·제4항(2026년 11월 24일 시행, 국토교통부령 제1635호). 1순위에서 경쟁이 있을 때 가점제를 먼저 적용하는 비율이고, 나머지는 추첨으로 뽑습니다.</p>`;
+}
+
+/** 85㎡ 경계 판정표 — 면적별 평·국민주택 규모·농어촌특별세율(computePyeong·computeAcquisitionTax). */
+function pyeongBoundaryTable() {
+  const areas = [84, 84.99, 85, 85.01, 85.5, 86, 99, 100, 101];
+  const html = areas
+    .map((a) => {
+      const pv = pySqm(a);
+      const r = computeAcquisitionTax({ price: 600_000_000, area: a });
+      const nat = a <= 85;
+      const eup = a <= 100;
+      const hl = a === 85 || a === 85.01;
+      return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${pyNum(a)}㎡</td>
+    <td class="val">${pyNum(pv.pyeong)}평</td>
+    <td class="val">${nat ? '<strong>해당</strong>' : '초과'}</td>
+    <td class="val">${eup ? '해당' : '초과'}</td>
+    <td class="val">${r.ruralTax > 0 ? `${(r.ruralRate * 100).toFixed(1)}% · ${won(r.ruralTax)}` : '비과세'}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>주거전용면적</th><th>평수</th><th>국민주택 규모 (85㎡ 이하)</th><th>읍·면 기준 (100㎡ 이하)</th><th>농어촌특별세 (6억원 기준)</th></tr></thead>
+  <tbody>
+${html}
+  </tbody>
+</table>
+</div>
+<p class="table-note">평수는 계산기로 환산한 값(소수 둘째 자리 반올림), 농어촌특별세는 6억원·1주택·비조정대상지역 기준입니다. 85.01㎡부터 85㎡를 넘는 것으로 봅니다.</p>`;
+}
+
+const pyeongGuide = {
+  slug: 'pyeong-sqm-conversion-2026',
+  category: '부동산',
+  h1: '평수 계산법 — 84㎡·59㎡는 몇 평?',
+  title: '평수 계산법 — 84㎡·59㎡는 몇 평? 전용·공급면적과 85㎡ 세금 기준 (2026)',
+  description:
+    '84㎡는 25.41평, 59㎡는 17.85평입니다. 1평이 400/121㎡인 이유와 ㎡↔평 계산법, 3.3 어림의 오차, 전용·공급·계약면적과 "34평형"의 정체, 85㎡를 넘을 때 붙는 취득세 농어촌특별세 0.2%, 청약 가점제 비율, 아파트 광고에 평을 쓰면 받는 과태료까지 계산기와 같은 코드로 정리했습니다.',
+  summary:
+    '84㎡는 25.41평, 59㎡는 17.85평. ㎡↔평 계산과 전용·공급면적, 85㎡ 취득세·청약 기준까지.',
+  disclaimer:
+    '이 글의 면적 기준은 2026년 12월 31일 확인 기준이며, 주택법 제2조 제6호(국민주택규모), 주택법 시행규칙 제2조(2026년 12월 30일 시행, 국토교통부령 제1660호), 주택공급에 관한 규칙 제28조(2026년 11월 24일 시행, 국토교통부령 제1635호), 계량에 관한 법률 제6조·제76조(2026년 3월 3일 시행, 법률 제21151호)와 같은 법 시행령 별표 28(2025년 10월 1일 개정), 농어촌특별세법 제4조 제11호·시행령 제4조 제4항, 지방세법 제11조 제1항 제8호, 건축법 시행령 제119조, 한국표준과학연구원·국가기술표준원의 척관법 환산 자료를 기준으로 확인했습니다. 공급면적·전용률은 단지마다 달라 본문의 예시는 실제 단지 값이 아닙니다. 세금·청약 조건은 개인의 주택 수·지역·시점에 따라 달라지므로 계약 전에는 관할 지자체와 입주자모집공고문으로 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '평수 계산법',
+    '84㎡ 몇 평',
+    '59㎡ 몇 평',
+    '1평 몇 제곱미터',
+    '전용면적 공급면적 차이',
+    '85㎡ 국민주택 규모',
+    '농어촌특별세 85㎡',
+    '평수 계산기',
+  ],
+  relatedGuides: ['apartment-acquisition-tax-2026', 'jeonse-conversion-rate-2026', 'brokerage-fee-2026'],
+  related: ['pyeong', 'acquisition-tax', 'brokerage-fee'],
+  faq: [
+    {
+      q: '84㎡는 몇 평인가요?',
+      a: `84㎡는 <strong>${pyNum(pySqm(84).pyeong)}평</strong>입니다. 84 × 0.3025 = 25.41입니다. 흔히 "34평형"이라고 부르는 것은 공급면적 112㎡(33.88평) 기준이고, 등기부등본에 적히는 전용면적은 84㎡(25.41평)입니다.`,
+    },
+    {
+      q: '59㎡, 74㎡, 101㎡는 각각 몇 평인가요?',
+      a: `59㎡는 <strong>${pyNum(pySqm(59).pyeong)}평</strong>, 74㎡는 ${pyNum(pySqm(74).pyeong)}평, 101㎡는 ${pyNum(pySqm(101).pyeong)}평입니다. 계산기에 ㎡를 넣으면 같은 값이 나오고, ÷3.3으로 어림해도 0.03~0.06평 차이입니다.`,
+    },
+    {
+      q: '1평은 정확히 몇 제곱미터인가요?',
+      a: '400/121㎡, 즉 3.305785…㎡입니다. 1평은 6자 × 6자이고 1자가 10/33m라서 (60/33)² = 400/121㎡가 됩니다. 반대로 1㎡는 121/400평으로 딱 떨어지는 0.3025평입니다.',
+    },
+    {
+      q: '평에 3.3을 곱하는 어림법은 얼마나 틀리나요?',
+      a: `3.3㎡는 0.99825평이라 1평보다 0.175% 작습니다. 34평은 3.3을 곱하면 112.20㎡지만 정확한 값은 ${pyNum(pyPyeong(34).sqm)}㎡로 0.20㎡ 차이이고, 60평은 198.00㎡와 ${pyNum(pyPyeong(60).sqm)}㎡로 0.35㎡ 차이입니다. ㎡를 평으로 볼 때도 84 ÷ 3.3 = 25.45평으로 정확한 값 25.41평보다 0.04평 큽니다. 집 크기를 가늠할 때는 충분하지만 85㎡ 경계를 다툴 때는 0.3025를 곱하거나 3.3058로 나누세요.`,
+    },
+    {
+      q: '전용면적과 공급면적은 무엇이 다른가요?',
+      a: '주거전용면적은 현관문 안쪽의 우리 세대만 쓰는 면적(외벽 내부선 기준)이고, 공급면적은 여기에 복도·계단·현관 같은 주거공용면적을 더한 관행 용어입니다. 전용 84㎡ 단지의 공급면적이 112㎡라면 전용률은 75.0%이고, 이 단지를 흔히 "34평형"이라고 부릅니다. 계약면적은 공급면적에 지하층·관리사무소 같은 그 밖의 공용면적까지 더한 분양계약서상의 면적입니다.',
+    },
+    {
+      q: '84㎡와 86㎡는 취득세가 얼마나 다른가요?',
+      a: `농어촌특별세에서 갈립니다. 6억원 아파트면 84㎡·85㎡는 취득세 6,000,000원 + 지방교육세 600,000원으로 총 6,600,000원이고, 86㎡는 여기에 농어촌특별세 1,200,000원(취득가액의 0.2%)이 붙어 7,800,000원입니다. 7억원이면 12,835,900원과 14,235,900원으로 차이가 1,400,000원입니다. 85㎡까지가 비과세이고 85.01㎡부터 과세입니다.`,
+    },
+    {
+      q: '85㎡ 이하 국민주택 규모는 어디에 쓰이나요?',
+      a: '주택법 제2조 제6호가 주거전용면적 1호 또는 1세대당 85㎡ 이하를 국민주택규모로 정의합니다(수도권을 제외한 도시지역이 아닌 읍·면 지역은 100㎡ 이하). 85㎡가 25.71평이므로 84㎡·85㎡는 해당하고 86㎡는 넘습니다. 이 기준으로 취득세 농어촌특별세가 면제되고(농어촌특별세법 제4조 제11호), 청약 가점제 비율이 갈립니다.',
+    },
+    {
+      q: '아파트 광고에 평만 쓰면 어떻게 되나요?',
+      a: '계량에 관한 법률 제6조 제2항이 비법정단위를 계량이나 광고에 쓰지 못하게 하고, 제76조 제2항 제1호에 따라 200만원 이하의 과태료를 부과합니다. 시행령 별표 28의 부과기준은 1차 60만원, 2차 120만원, 3차 200만원입니다. "84㎡(25.4평)"처럼 ㎡를 앞에 쓰고 평을 병기하는 것은 제6조 제3항의 표시요건을 갖추면 허용됩니다.',
+    },
+    {
+      q: '26평은 몇 제곱미터이고, 85㎡를 넘나요?',
+      a: `26평은 <strong>${pyNum(pyPyeong(26).sqm)}㎡</strong>로 85㎡를 0.95㎡ 넘습니다. 25평은 ${pyNum(pyPyeong(25).sqm)}㎡로 85㎡ 아래입니다. 평으로 말하던 습관이 남아 있어 "26평"을 85㎡ 이하로 착각하기 쉬운데, 85㎡는 25.71평입니다.`,
+    },
+  ],
+  body: () => {
+    const s59 = pySqm(59);
+    const s74 = pySqm(74);
+    const s84 = pySqm(84);
+    const s85 = pySqm(85);
+    const s86 = pySqm(86);
+    const s101 = pySqm(101);
+    const p26 = pyPyeong(26);
+    const p34 = pyPyeong(34);
+    const p33 = pyPyeong(33);
+    const p60 = pyPyeong(60);
+    const acq6_84 = computeAcquisitionTax({ price: 600_000_000, area: 84 });
+    const acq6_86 = computeAcquisitionTax({ price: 600_000_000, area: 86 });
+    const acq7_84 = computeAcquisitionTax({ price: 700_000_000, area: 84 });
+    const acq7_86 = computeAcquisitionTax({ price: 700_000_000, area: 86 });
+    const rate84110 = (84 / 110) * 100;
+    const rate84112 = (84 / 112) * 100;
+    const gong112 = pySqm(112);
+    const gong110 = pySqm(110);
+    const gong114 = pySqm(114);
+    const perM2 = 3000 / 3.3; // 3.3㎡당 3,000만원 → 1㎡당(만원)
+    const perPyeong = perM2 * PYEONG_TO_SQM; // 1평당(만원)
+    const price8 = 800_000_000;
+    const perSqmWon = price8 / 84; // 8억원 · 전용 84㎡ → ㎡당 가격(원)
+    const per33 = perSqmWon * 3.3; // 3.3㎡당(원)
+    const perPyWon = perSqmWon * PYEONG_TO_SQM; // 1평당(원)
+    const bang84 = perPyeong * 10_000 * s84.pyeong; // 3.3㎡당 3,000만원 × 84㎡(25.41평)
+    return `
+<p class="lead">84㎡는 <strong>${pyNum(s84.pyeong)}평</strong>, 59㎡는 <strong>${pyNum(s59.pyeong)}평</strong>입니다. ㎡를 평으로 바꿀 때는 0.3025를 곱하고(84 × 0.3025 = 25.41), 평을 ㎡로 바꿀 때는 3.3058을 곱합니다. 1평은 400/121㎡로 정확히 3.305785…㎡이고 1㎡는 0.3025평입니다. 이 글은 <a href="${UP}pyeong/">평수 계산기</a>와 같은 코드로 ㎡↔평을 계산하고, "34평형"이 전용면적이 아니라 공급면적에서 나온 말이라는 점, 85㎡를 넘느냐에 따라 갈리는 취득세 농어촌특별세와 청약 가점제, 아파트 광고에 평을 쓰면 받는 과태료까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#answer">84㎡는 몇 평? — ㎡→평 대조표</a></li>
+    <li><a href="#origin">1평은 왜 400/121㎡인가</a></li>
+    <li><a href="#calc">평↔㎡ 계산법과 3.3 어림의 오차</a></li>
+    <li><a href="#names">전용면적·공급면적·계약면적 — "34평형"의 정체</a></li>
+    <li><a href="#tax">85㎡ 경계 — 국민주택 규모와 농어촌특별세</a></li>
+    <li><a href="#apply">청약 — 85㎡·60㎡에서 가점제 비율</a></li>
+    <li><a href="#ad">광고의 '평' — 계량에 관한 법률</a></li>
+    <li><a href="#checklist">계약 전 면적 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="answer">1. 84㎡는 몇 평? — ㎡→평 대조표</h2>
+<p>가장 빠른 방법은 ㎡에 0.3025를 곱하는 것입니다. 0.3025는 1㎡를 평으로 바꾼 값(121/400)이라 딱 떨어집니다. 84 × 0.3025 = ${pyNum(s84.pyeong)}평, 59 × 0.3025 = 17.8475로 ${pyNum(s59.pyeong)}평입니다. 같은 방법으로 74㎡는 ${pyNum(s74.pyeong)}평, 101㎡는 ${pyNum(s101.pyeong)}평입니다.</p>
+${pyeongSqmTable()}
+<p>표의 '평' 열은 계산기에 ㎡를 넣어 나온 값(소수 둘째 자리 반올림)이고, '÷3.3' 열은 흔히 쓰는 어림법입니다. 84㎡를 3.3으로 나누면 25.45평으로 정확한 값보다 0.04평 큽니다. 144㎡까지 가도 차이는 0.08평이라 집 크기를 가늠할 때는 3.3으로 나눠도 충분합니다.</p>
+<p>다만 <strong>85㎡와 84㎡의 차이는 0.3평(1㎡)</strong>뿐이지만, 이 1㎡를 넘느냐에 따라 취득세 농어촌특별세가 붙고 청약 가점제 비율이 달라집니다(5·6절). 경계를 다투는 면적이라면 0.3025를 곱해 정확히 확인하세요. <a href="${UP}pyeong/">평수 계산기</a>에 값을 넣으면 평과 ㎡를 한 번에 보여 줍니다.</p>
+
+<h2 id="origin">2. 1평은 왜 400/121㎡인가</h2>
+<p>1평은 한 변이 6자인 정사각형의 넓이, 즉 6자 × 6자입니다. 1자는 10/33m(약 0.30303m)이므로 1평은 (60/33)² = 400/121㎡ = 3.305785…㎡가 됩니다. 한국표준과학연구원과 국가기술표준원도 같은 값으로 환산합니다.</p>
+<p>평은 중국에서 시작해 일본을 거쳐 1909년 도량형법이 개정될 때 우리나라에 들어온 일본식 척관법 단위입니다. 1961년 계량법이 미터법을 법정단위로 채택했고, 토지·건물은 1983년 1월 1일부터 토지대장과 등기부등본이 모두 ㎡로 정비됐습니다. 2007년 7월 1일부터는 평을 계량이나 광고에 쓰는 것 자체가 금지됐습니다(7절).</p>
+<p>지금 평은 법정단위가 아니므로 계약서·등기부·공고문에는 ㎡만 적힙니다. 우리가 "몇 평"이라고 말할 때는 ㎡를 0.3025로 곱해 읽는 관행일 뿐입니다. <strong>㎡ → 평은 ×0.3025, 평 → ㎡는 ×3.3058(더 정확히 3.305785)</strong>, 이 두 가지만 기억하면 됩니다.</p>
+
+<h2 id="calc">3. 평↔㎡ 계산법과 3.3 어림의 오차</h2>
+<p>평을 ㎡로 바꿀 때는 3.3058을 곱합니다. 시세나 분양가를 말할 때 쓰는 '3.3㎡당 가격'의 3.3㎡는 0.99825평이라 1평보다 0.175% 작습니다. 3.3㎡당 3,000만원이면 1㎡당으로는 ${num(Math.round(perM2 * 10) / 10)}만원, 1평당으로는 ${num(Math.round(perPyeong * 10) / 10)}만원입니다.</p>
+${pyeongToSqmTable()}
+<p>3.3을 곱한 값은 정확한 값보다 34평에서 0.20㎡, 60평에서 0.35㎡ 작습니다. 큰 면적일수록 오차가 쌓이지만 비율은 늘 약 0.175%입니다. 26평은 ${pyNum(p26.sqm)}㎡로 국민주택 규모 상한인 85㎡를 0.95㎡ 넘고, 25평은 ${pyNum(pyPyeong(25).sqm)}㎡로 85㎡ 아래입니다.</p>
+<p>반대로 ㎡를 평으로 볼 때는 0.3025를 곱하거나 3.3058로 나눕니다. 84㎡를 3.3058로 나누면 ${pyNum(s84.pyeong)}평으로 0.3025를 곱한 값과 같습니다. 계산 결과는 소수 둘째 자리에서 반올림하므로, 끝자리 0.01 차이는 반올림에서 생기는 값으로 보면 됩니다.</p>
+<p>시세를 비교할 때 쓰는 '평당 가격'도 환산이 필요합니다. ㎡당 가격에 3.3을 곱하면 3.3㎡당 가격, 3.3058을 곱하면 1평당 가격이 됩니다. 8억원짜리 전용 84㎡ 아파트라면 ㎡당 ${won(Math.round(perSqmWon))}, 3.3㎡당 ${num(Math.round(per33 / 10_000))}만원, 1평당 ${num(Math.round(perPyWon / 10_000))}만원입니다. 반대로 3.3㎡당 3,000만원인 단지의 전용 84㎡(25.41평) 분양가는 1평당 ${num(Math.round(perPyeong))}만원을 곱해 약 ${eokwon(Math.round(bang84))}입니다. 같은 평당가라도 면적이 크면 총액이 그만큼 커집니다.</p>
+
+<h2 id="names">4. 전용면적·공급면적·계약면적 — "34평형"의 정체</h2>
+<p>아파트 면적 이름은 여섯 가지인데 법이 정의한 것은 셋뿐입니다. 주택법 시행규칙 제2조(2026년 12월 30일 시행)는 공동주택의 주거전용면적을 <strong>외벽의 내부선을 기준으로 잰 면적에서 2세대 이상이 함께 쓰는 공용면적을 뺀 것</strong>으로 정합니다. 이때 바닥면적에서 주거전용면적을 빼고 남는 외벽면적은 공용면적에 더합니다.</p>
+${pyeongNameTable()}
+<p>공급면적과 계약면적은 법 조문에 없는 관행 용어입니다. <strong>공급면적 = 주거전용면적 + 주거공용면적</strong>, <strong>계약면적 = 공급면적 + 그 밖의 공용면적</strong>입니다. 분양계약서에는 계약면적과 공급면적이, 등기부등본과 국토교통부 실거래가 공개시스템에는 주거전용면적이 적힙니다. 입주자모집공고도 면적을 주거전용면적으로 표시하고 주거공용면적과 그 밖의 공용면적을 따로 적습니다(주택공급에 관한 규칙 제21조).</p>
+<p>그래서 "34평형"이라는 말은 전용면적 34평이 아니라 공급면적이 34평 안팎이라는 뜻입니다. 전용 84㎡(${pyNum(s84.pyeong)}평) 단지의 공급면적이 112㎡(${pyNum(gong112.pyeong)}평)라면 흔히 34평형으로 부릅니다. 같은 84㎡라도 공급면적이 110㎡면 ${pyNum(gong110.pyeong)}평형, 114㎡면 ${pyNum(gong114.pyeong)}평형이 됩니다.</p>
+${pyeongRateTable()}
+<p>전용률은 주거전용면적 ÷ 공급면적이고, 표의 예시에서는 75.0~77.0%입니다. 전용률이 높을수록 같은 공급면적에서 실제로 쓰는 면적이 큽니다. 전용 84㎡·공급 110㎡면 ${rate84110.toFixed(1)}%로, 공급 112㎡인 단지(${rate84112.toFixed(1)}%)보다 전용률이 높습니다. 분양 광고의 '34평'만 보고 계약하면 전용면적이 ${pyNum(s84.pyeong)}평뿐이라는 사실을 놓치기 쉬우니, 계약서에서 <strong>주거전용면적</strong>을 먼저 확인하세요.</p>
+<p>발코니는 건축법상 바닥면적에 산입되지 않는 서비스면적이라 전용면적에 들어가지 않는 것이 보통입니다. 발코니 확장은 전용면적을 늘리지 않지만 실제 생활 면적은 넓혀 줍니다.</p>
+
+<h2 id="tax">5. 85㎡ 경계 — 국민주택 규모와 농어촌특별세</h2>
+<p>주택법 제2조 제6호는 국민주택규모를 <strong>주거전용면적이 1호 또는 1세대당 85㎡ 이하</strong>인 주택으로 정의합니다(수도권을 제외한 도시지역이 아닌 읍·면 지역은 100㎡ 이하). 85㎡는 ${pyNum(s85.pyeong)}평, 84㎡는 ${pyNum(s84.pyeong)}평입니다.</p>
+<p>이 기준이 세금에서 갈리는 대표적인 곳이 취득세에 붙는 농어촌특별세입니다. 농어촌특별세법 제4조 제11호와 같은 법 시행령 제4조 제4항은 국민주택규모 이하 서민주택의 취득세에 농어촌특별세를 매기지 않습니다. 85㎡를 넘으면 취득가액의 0.2%(표준세율 2%로 본 취득세액의 10%)가 붙고, 다주택 중과로 세율이 8%면 0.6%, 12%면 1.0%입니다.</p>
+${pyeongAcqTable()}
+<p>같은 6억원 아파트라도 전용 84㎡·85㎡는 농어촌특별세가 0원이고 86㎡는 ${won(acq6_86.ruralTax)}이 붙어, 총액이 ${won(acq6_84.total)}에서 ${won(acq6_86.total)}이 됩니다. 7억원이면 ${won(acq7_84.total)}과 ${won(acq7_86.total)}으로 차이가 ${won(acq7_86.ruralTax)}입니다. 취득세율 자체는 면적과 무관하게 취득가액으로 정해지고(지방세법 제11조 제1항 제8호), 농어촌특별세만 85㎡를 기준으로 갈립니다.</p>
+<p>경계는 전용면적 ${pyNum(85)}㎡까지가 비과세이고 ${pyNum(85.01)}㎡부터 과세입니다. <a href="${UP}acquisition-tax/">취득세 계산기</a>에 전용면적을 넣을 때는 집합건축물대장의 전용면적을 그대로 쓰면 됩니다. 오래된 주택은 대장 면적과 실제 주거전용면적이 달라 과세관청이 사실관계로 판단하는 경우도 있습니다(2013년 세제과-7549). 재산세와 종합부동산세는 면적이 아니라 공시가격을 기준으로 매깁니다.</p>
+${pyeongBoundaryTable()}
+<p>자주 하는 실수가 셋 있습니다. 첫째, 광고의 "34평형"을 전용면적 34평(112㎡)으로 읽는 것 — 전용면적은 84㎡(25.41평)입니다. 둘째, ㎡를 3.3으로 나눈 어림값을 그대로 계약서에 옮기는 것 — 85㎡ 경계처럼 1㎡가 중요한 곳에서는 0.04평 차이가 과세를 가릅니다. 셋째, 평으로 적힌 옛 등기·문서를 그대로 비교하는 것 — 1983년 이후 등기부등본은 ㎡라서, 두 문서를 나란히 볼 때는 한 단위로 바꿔 놓고 봐야 합니다.</p>
+
+<h2 id="apply">6. 청약 — 85㎡·60㎡에서 가점제 비율이 달라진다</h2>
+<p>청약도 전용면적으로 갈립니다. 주택공급에 관한 규칙 제28조(2026년 11월 24일 시행, 국토교통부령 제1635호)는 민영주택 일반공급에서 85㎡ 이하와 85㎡ 초과의 입주자 선정 방식을 다르게 정합니다. 85㎡ 이하는 경쟁이 있으면 일정 비율을 가점제로 먼저 뽑고 나머지를 추첨하며, 85㎡ 초과는 추첨이 원칙입니다.</p>
+${pyeongApplyTable()}
+<p>60㎡ 이하는 가점제 비율이 40%, 60㎡ 초과~85㎡ 이하는 70%입니다(수도권 공공택지·투기과열지구·청약과열지역 기준. 그 밖의 지역은 40% 이하 범위에서 시장·군수·구청장이 공고). 85㎡ 초과는 추첨이 원칙이고 투기과열지구 80%, 청약과열지역 50%, 수도권 공공택지 80% 이하에서만 가점제를 적용합니다. 어느 쪽이든 1주택을 소유한 세대는 가점제 대상에서 빠집니다(같은 조 제6항).</p>
+<p>가점이 낮다면 85㎡를 넘기는 면적이 추첨 기회를 넓혀 주고, 가점이 높다면 85㎡ 이하 가운데 가점제 비율이 70%인 60㎡ 초과~85㎡ 이하가 유리합니다. 85㎡와 84㎡는 ${pyNum(s85.pyeong - s84.pyeong)}평 차이지만 청약에서는 다른 칸에 들어갑니다.</p>
+
+<h2 id="ad">7. 광고의 '평' — 계량에 관한 법률</h2>
+<p>평은 법정단위가 아닙니다. 계량에 관한 법률 제6조 제2항(2026년 3월 3일 시행, 법률 제21151호)은 누구든지 비법정단위를 계량이나 광고에 쓰지 못하게 합니다. 국가기술표준원은 평, 돈, 근, 자, 마지기 등을 비법정단위로 안내합니다. 평 단위 사용은 2007년 7월 1일부터 금지됐고, 2010년 6월부터는 신문 광고에도 과태료가 부과됐습니다.</p>
+<p>다만 같은 조 제3항은 산업통상부령이 정한 표시요건을 갖추면 <strong>법정단위와 함께</strong> 비법정단위를 표시할 수 있게 합니다. 그래서 "84㎡(25.4평)"처럼 ㎡를 앞에 쓰고 평을 괄호로 병기하는 것은 허용되지만, "25평"처럼 평만 단독으로 쓰는 것은 위반입니다.</p>
+<p>과태료는 같습니다. 제76조 제2항 제1호는 비법정단위를 계량이나 광고에 사용한 자에게 200만원 이하의 과태료를 매기고, 시행령 별표 28의 부과기준은 1차 60만원, 2차 120만원, 3차 200만원입니다(상한은 2024년 1월 개정으로 100만원에서 200만원으로 올랐고, 부과기준은 2025년 10월 1일 개정 기준입니다). 중개대상물 확인·설명서와 등기부등본 같은 공식 문서의 면적은 ㎡로만 적습니다.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>평수 계산기는 1평 = 400/121㎡(3.305785…㎡)로 계산하고 결과를 소수 둘째 자리에서 반올림합니다. ㎡를 넣으면 평을, 평을 넣으면 ㎡를 돌려주며, 면적 환산만 합니다. 취득세 농어촌특별세·청약 가점·중개보수는 반영하지 않으므로 <a href="${UP}acquisition-tax/">취득세 계산기</a>(전용면적 85㎡ 초과 여부 입력)와 <a href="${UP}brokerage-fee/">부동산 중개수수료 계산기</a>에서 따로 확인하세요.</p>
+</div>
+
+<h2 id="checklist">8. 계약 전 면적 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>84㎡는 ${pyNum(s84.pyeong)}평</strong>
+    <p>㎡에 0.3025를 곱하면 평입니다. "34평형"은 공급면적 112㎡(${pyNum(gong112.pyeong)}평)를 말하고, 전용면적은 84㎡(${pyNum(s84.pyeong)}평)입니다.</p>
+  </li>
+  <li>
+    <strong>계약서의 ㎡가 어느 면적인지 확인</strong>
+    <p>등기부등본·실거래가는 주거전용면적, 분양계약서는 계약면적·공급면적, 입주자모집공고는 주거전용면적 기준입니다.</p>
+  </li>
+  <li>
+    <strong>전용률 보기</strong>
+    <p>전용 84㎡·공급 112㎡면 ${rate84112.toFixed(1)}%, 공급 110㎡면 ${rate84110.toFixed(1)}%. 전용률이 높을수록 같은 공급면적에서 쓰는 면적이 큽니다.</p>
+  </li>
+  <li>
+    <strong>85㎡ 경계 확인</strong>
+    <p>85㎡까지 국민주택 규모로 농어촌특별세 비과세. 6억 86㎡는 ${won(acq6_86.ruralTax)}, 7억 86㎡는 ${won(acq7_86.ruralTax)}을 더 냅니다.</p>
+  </li>
+  <li>
+    <strong>청약은 85㎡·60㎡에서 갈림</strong>
+    <p>85㎡ 이하는 가점제 40~70%, 85㎡ 초과는 추첨이 원칙. 1주택 소유 세대는 가점제에서 제외됩니다.</p>
+  </li>
+  <li>
+    <strong>3.3 어림은 0.175% 오차</strong>
+    <p>34평은 112.20㎡와 ${pyNum(p34.sqm)}㎡, 33평은 108.90㎡와 ${pyNum(p33.sqm)}㎡. 85㎡ 경계에서는 0.3025·3.3058로 정확히 계산합니다.</p>
+  </li>
+  <li>
+    <strong>광고의 평 단독 표시는 위반</strong>
+    <p>㎡를 앞세우고 평은 병기만. 비법정단위를 광고에 쓰면 200만원 이하 과태료(1차 60만원)입니다.</p>
+  </li>
+  <li>
+    <strong>면적과 세금은 따로 봅니다</strong>
+    <p>취득세율은 취득가액, 재산세·종합부동산세는 공시가격 기준. 면적은 농어촌특별세·청약·국민주택 규모에서 갈립니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>평수 계산하기</strong>
+    <p>㎡를 넣으면 평으로, 평을 넣으면 ㎡로 바꿔 줍니다. 1평 = 400/121㎡, 소수 둘째 자리까지.</p>
+  </div>
+  <a class="btn" href="${UP}pyeong/">평수 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}pyeong/">평수 계산기</a>
+  <a href="${UP}acquisition-tax/">부동산 취득세 계산기</a>
+  <a href="${UP}brokerage-fee/">부동산 중개수수료 계산기</a>
+  <a href="${UP}guides/apartment-acquisition-tax-2026/">아파트 취득세 계산과 생애최초 감면</a>
+  <a href="${UP}guides/jeonse-conversion-rate-2026/">전월세 전환율 5.25%, 월세 얼마?</a>
+  <a href="${UP}guides/brokerage-fee-2026/">부동산 중개수수료 계산, 복비 상한요율</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -10110,6 +10542,7 @@ export const GUIDES = [
   minimumWageGuide,
   loanInterestGuide,
   stockAverageGuide,
+  pyeongGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이
