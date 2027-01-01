@@ -38,6 +38,7 @@ import { computeVat } from './calcs/vat.js';
 import { computeDeposit } from './calcs/deposit.js';
 import { computeJeonse, toDeposit } from './calcs/jeonse.js';
 import { computePyeong } from './calcs/pyeong.js';
+import { computePropertyTax } from './calcs/property-tax.js';
 import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
@@ -59,6 +60,7 @@ import {
   PENSION_CREDIT_META,
   BROKERAGE_FEE,
   PYEONG_TO_SQM,
+  PROPERTY_TAX,
 } from './data/rates.js';
 
 /** 가이드 페이지는 /guides/<slug>/ 에 놓이므로 사이트 루트까지 두 단계 올라간다. */
@@ -10512,6 +10514,398 @@ ${pyeongApplyTable()}
   },
 };
 
+/* ─────────────────────── 재산세 가이드 28편 — 2027-01-01 ─────────────────────── */
+
+/** 표 1의 공시가격 행 — 사람들이 실제로 찾는 1억 단위. */
+const PT_2026_PRICES = [
+  200_000_000, 300_000_000, 400_000_000, 500_000_000, 600_000_000, 700_000_000, 800_000_000, 900_000_000,
+];
+/** 2027년 시나리오 B — 공정시장가액비율 60% + 1세대 1주택 특례세율(공시가격 9억원 이하). 엔진 상수·세율표를 그대로 쓴다. */
+function propertyTaxAt60(publishedPrice) {
+  const taxBase = Math.round(publishedPrice * PROPERTY_TAX.fairMarketRatio.multiHome);
+  const brackets =
+    publishedPrice <= PROPERTY_TAX.specialRateLimit ? PROPERTY_TAX.specialBrackets : PROPERTY_TAX.standardBrackets;
+  const baseTax = progressiveTax(taxBase, brackets);
+  const urbanTax = Math.round(taxBase * PROPERTY_TAX.urbanRate);
+  const localEducationTax = Math.round(baseTax * PROPERTY_TAX.localEducationRate);
+  return { taxBase, baseTax, urbanTax, localEducationTax, total: baseTax + urbanTax + localEducationTax };
+}
+const PT_2026_5 = computePropertyTax({ publishedPrice: 500_000_000, singleHome: true, urbanArea: true });
+const PT_2026_9 = computePropertyTax({ publishedPrice: 900_000_000, singleHome: true, urbanArea: true });
+const PT_2026_9PLUS = computePropertyTax({ publishedPrice: 900_000_001, singleHome: true, urbanArea: true });
+const PT_RATE = (r) => `${(r * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+/** 구간의 시작 금액 = 직전 구간 상한까지의 세액. progressiveTax 로 경계 세액을 그대로 구한다. */
+const ptBracketBase = (brackets, i) => (i === 0 ? 0 : progressiveTax(brackets[i - 1].upTo, brackets));
+const ptBracketText = (brackets, i) => {
+  const b = brackets[i];
+  const base = ptBracketBase(brackets, i);
+  return base === 0
+    ? `과세표준 × ${PT_RATE(b.rate)}`
+    : `${comma(base)}원 + 초과분 × ${PT_RATE(b.rate)}`;
+};
+
+/** 표 1 — 공시가격별 2026년 재산세(1세대 1주택·도시지역). computePropertyTax 직접 호출. */
+function propertyTax2026Table() {
+  const rows = PT_2026_PRICES.map((price) => {
+    const r = computePropertyTax({ publishedPrice: price, singleHome: true, urbanArea: true });
+    const hl = price === 500_000_000 || price === 900_000_000;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${eokwon(price)}</td>
+    <td class="val">${pct(r.fairRatio, 0)}</td>
+    <td class="val">${num(r.taxBase)}</td>
+    <td class="val">${num(r.baseTax)}</td>
+    <td class="val">${num(r.urbanTax)}</td>
+    <td class="val">${num(r.localEducationTax)}</td>
+    <td class="val"><strong>${num(r.total)}</strong></td>
+    <td class="val">${num(r.firstHalf)}</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공시가격</th><th>공정시장가액비율</th><th>과세표준</th><th>재산세 본세</th><th>도시지역분</th><th>지방교육세</th><th>연간 총액</th><th>7·9월 각각</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">1세대 1주택(공시가격 9억원 이하 특례세율)·도시지역 기준. 모든 금액은 <a href="${UP}property-tax/">재산세 계산기</a>의 computePropertyTax 를 그대로 호출한 값(원 단위 반올림)입니다. 연간 총액 = 본세 + 도시지역분(과세표준×0.14%) + 지방교육세(본세×20%).</p>`;
+}
+
+/** 표 2 — 과세표준 구간별 세율표(표준·특례). PROPERTY_TAX 세율표에서 식을 만든다. */
+function propertyTaxBracketTable() {
+  const rows = PROPERTY_TAX.standardBrackets
+    .map((b, i) => {
+      const s = PROPERTY_TAX.specialBrackets[i];
+      const range =
+        i === 0
+          ? '6,000만원 이하'
+          : i === 1
+            ? '6,000만원 초과 ~ 1억 5,000만원 이하'
+            : i === 2
+              ? '1억 5,000만원 초과 ~ 3억원 이하'
+              : '3억원 초과';
+      return `<tr>
+    <td class="val">${range}</td>
+    <td class="val">${ptBracketText(PROPERTY_TAX.standardBrackets, i)}</td>
+    <td class="val"><strong>${ptBracketText(PROPERTY_TAX.specialBrackets, i)}</strong></td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>과세표준</th><th>표준세율 (지방세법 제111조)</th><th>1세대 1주택 특례세율 (제111조의2)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">특례세율은 공시가격(시가표준액) 9억원 이하 1세대 1주택에만 적용합니다. 네 구간 모두 표준세율보다 0.05%포인트 낮습니다. '초과분'은 그 구간의 하한을 넘는 과세표준입니다.</p>`;
+}
+
+/** 표 3 — 같은 공시가격에서 1세대 1주택과 다주택·법인 비교. */
+function propertyTaxSingleVsMultiTable() {
+  const prices = [300_000_000, 500_000_000, 600_000_000, 900_000_000, 1_200_000_000];
+  const rows = prices
+    .map((price) => {
+      const a = computePropertyTax({ publishedPrice: price, singleHome: true });
+      const b = computePropertyTax({ publishedPrice: price, singleHome: false });
+      const hl = price === 900_000_000;
+      return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${eokwon(price)}</td>
+    <td class="val">${pct(a.fairRatio, 0)} · ${a.usedSpecialRate ? '특례세율' : '표준세율'}</td>
+    <td class="val"><strong>${num(a.total)}</strong></td>
+    <td class="val">${num(b.total)}</td>
+    <td class="val">${num(b.total - a.total)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공시가격</th><th>1세대 1주택 비율·세율</th><th>1세대 1주택 총액</th><th>다주택·법인 (60%·표준세율)</th><th>차이</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">computePropertyTax 의 singleHome 값만 바꿔 계산한 값입니다. 공시가격 12억원 1주택은 공정시장가액비율 45% 특례는 받지만(9억원 초과 주택도 포함), 세율 특례는 9억원 이하만 받아 표준세율(0.4%)이 적용됩니다.</p>`;
+}
+
+/** 표 4 — 2027년 세 시나리오. 공시가격이 2026년과 같다고 놓고 비교. */
+function propertyTax2027Table() {
+  const prices = [300_000_000, 500_000_000, 600_000_000, 900_000_000, 1_200_000_000];
+  const rows = prices
+    .map((price) => {
+      const y2026 = computePropertyTax({ publishedPrice: price, singleHome: true });
+      const b = propertyTaxAt60(price);
+      const c = computePropertyTax({ publishedPrice: price, singleHome: false });
+      const hl = price === 900_000_000;
+      return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${eokwon(price)}</td>
+    <td class="val">${num(y2026.total)}</td>
+    <td class="val"><strong>${num(b.total)}</strong></td>
+    <td class="val">${num(c.total)}</td>
+    <td class="val">${num(b.total - y2026.total)}</td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>공시가격</th><th>2026년 (43~45% + 특례세율)</th><th>2027년 B — 비율 60% + 특례세율</th><th>2027년 C — 비율 60% + 표준세율</th><th>B − 2026년</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">공시가격은 2026년과 같다고 놓고 계산했습니다. 2027년 A(시행령이 2026년처럼 43~45%를 유지하고 특례세율이 연장된 경우)는 2026년 열과 같은 금액입니다. B는 2027년 1월 1일 현행 시행령 문구대로 60%가 적용되고 12월 31일 통과한 특례세율 연장이 반영된 경우, C는 특례세율 연장 전(60%+표준세율)으로 비교용입니다. 공시가격 변동·세부담상한·과세표준상한·조례 감면은 반영하지 않았습니다.</p>`;
+}
+
+/** 표 5 — 세부담상한·과세표준상한. PROPERTY_TAX.burdenCap 값 사용. */
+function propertyTaxCapTable() {
+  const capRows = PROPERTY_TAX.burdenCap
+    .map((b) => {
+      const range =
+        b.upTo === 300_000_000 ? '공시가격 3억원 이하' : b.upTo === 600_000_000 ? '6억원 이하' : '6억원 초과';
+      return `<tr>
+    <td class="val">세부담상한</td>
+    <td class="val">${range}</td>
+    <td class="val"><strong>직전 연도 세액의 ${Math.round(b.cap * 100)}%</strong></td>
+  </tr>`;
+    })
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>제도</th><th>기준</th><th>2027년 적용</th></tr></thead>
+  <tbody>
+${capRows}
+<tr>
+    <td class="val">과세표준상한</td>
+    <td class="val">2024년 시행 (제110조 제3항)</td>
+    <td class="val"><strong>직전 연도 공시가격 × 올해 비율 + 올해 과세표준 × 5%</strong></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">세부담상한은 지방세법 제122조, 과세표준상한은 같은 법 제110조 제3항과 시행령 제109조의2(비율 100분의 5)에 따른 값입니다. 두 상한 모두 계산기에 반영하지 않았습니다.</p>`;
+}
+
+/** 표 6 — 2027년 재산세 달력. */
+function propertyTaxCalendarTable() {
+  const rows = [
+    ['2027년 1월 4일', '표준단독주택·표준지 공시가격(안) 의견 제출 마감', '국토교통부 — 2026.12.16부터 열람'],
+    ['2027년 1월 22일', '표준단독주택·표준지 공시가격 공시', '표준주택(안) 전국 평균 +2.83%, 표준지 +3.64%'],
+    ['2027년 4월 30일', '공동주택·개별단독주택·개별토지 공시가격 공시', '아파트 재산세의 기준이 되는 공시가격'],
+    ['2027년 4~6월', '지방세법 시행령 개정 — 2027년 공정시장가액비율', '2026.5.29 · 2025.5.27 · 2024.5.28 개정 사례'],
+    ['2027년 6월 1일', '과세기준일 — 이날 소유자가 1년치 재산세를 낸다', '지방세법 제114조'],
+    ['2027년 7월 16~31일', '주택분 재산세 1기분(1/2) 납부', '연세액 20만원 이하는 7월에 한꺼번에'],
+    ['2027년 9월 16~30일', '주택분 재산세 2기분(1/2) 납부', '지방세법 제115조'],
+  ];
+  const html = rows
+    .map(([d, t, n], i) => `<tr${i === 4 ? ' class="hl"' : ''}>
+    <td class="val">${d}</td>
+    <td class="val">${t}</td>
+    <td class="note">${n}</td>
+  </tr>`)
+    .join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>시기</th><th>할 일</th><th>비고</th></tr></thead>
+  <tbody>
+${html}
+  </tbody>
+</table>
+</div>
+<p class="table-note">납부는 위택스·스마트위택스, 서울은 이택스·STAX에서 할 수 있습니다.</p>`;
+}
+
+const propertyTaxGuide = {
+  slug: 'property-tax-calculation-2027',
+  category: '세금·부동산',
+  h1: '재산세 계산법 — 공시가격 5억이면 얼마?',
+  title: '재산세 계산법 2027 — 공시가격 5억·9억 재산세와 1주택 특례 3년 연장, 공정시장가액비율',
+  description:
+    '공시가격 5억원 1세대 1주택 재산세는 2026년 기준 연 620,000원(본세 260,000원+도시지역분 308,000원+지방교육세 52,000원)입니다. 공시가격 × 공정시장가액비율 × 세율의 4단계와 9억원 경계, 2026년 12월 31일 국회를 통과한 1세대 1주택 특례세율 3년 연장과 시행령에 남은 2027년 공정시장가액비율, 세부담상한·과세표준상한, 7·9월 납부와 납부유예, 2027년 종합부동산세까지 계산기와 같은 코드로 정리했습니다.',
+  summary: '공시가격 5억 1주택 재산세 62만원. 비율·세율 계산과 2027년 특례 연장, 7·9월 납부까지.',
+  disclaimer:
+    '이 글의 세금 기준은 2027년 1월 1일 확인 기준이며, 지방세법 제110조·제111조·제111조의2·제112조·제114조·제115조·제118조의2·제122조·제151조, 같은 법 시행령 제109조·제109조의2·제110조의2(2026년 12월 3일 시행, 대통령령 제36878호), 2026년 12월 31일 국회 본회의를 통과한 지방세법 일부개정안(1세대 1주택 재산세 세율 특례 2029년 12월 31일까지 연장, 납부유예 소득요건 완화), 종합부동산세법(법률 제22153호, 2026년 12월 22일 공포, 2027년 1월 1일 시행), 국토교통부의 2026년 11월 20일·12월 15일 보도자료를 기준으로 확인했습니다. 2027년 공정시장가액비율은 시행령 개정 여부에 따라 달라지고, 조례 가감·감면·상한은 단지와 지자체에 따라 다르므로 실제 고지서와 위택스로 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '재산세 계산법',
+    '재산세 계산기',
+    '2027 재산세',
+    '1세대 1주택 재산세 특례',
+    '공정시장가액비율',
+    '공시가격 9억 재산세',
+    '재산세 7월 9월',
+    '재산세 납부유예',
+  ],
+  relatedGuides: ['apartment-acquisition-tax-2026', 'one-house-capital-gains-exemption-2026', 'pyeong-sqm-conversion-2026'],
+  related: ['property-tax', 'acquisition-tax', 'pyeong'],
+  faq: [
+    {
+      q: '재산세는 언제 내나요?',
+      a: '과세기준일은 매년 6월 1일이고, 주택분은 7월 16~31일에 1기분(1/2), 9월 16~30일에 2기분(1/2)을 냅니다(지방세법 제114조·제115조). 연세액이 20만원 이하면 조례로 정하는 바에 따라 7월에 한꺼번에 부과됩니다. 6월 1일 현재 소유자가 그해 재산세 전액을 냅니다.',
+    },
+    {
+      q: '재산세 계산 방법은?',
+      a: `공시가격(시가표준액) × 공정시장가액비율 = 과세표준, 과세표준 × 세율 = 재산세 본세입니다. 여기에 도시지역분(과세표준 × 0.14%)과 지방교육세(본세 × 20%)를 더합니다. 5억원 1주택이면 5억 × 44% = ${won(PT_2026_5.taxBase)}, 본세 ${won(PT_2026_5.baseTax)}, 도시지역분 ${won(PT_2026_5.urbanTax)}, 지방교육세 ${won(PT_2026_5.localEducationTax)}, 합계 ${won(PT_2026_5.total)}입니다.`,
+    },
+    {
+      q: '공시가격 5억원 1주택 재산세는 얼마인가요?',
+      a: `2026년 기준 <strong>연 ${won(PT_2026_5.total)}</strong>입니다. 본세 ${won(PT_2026_5.baseTax)} + 도시지역분 ${won(PT_2026_5.urbanTax)} + 지방교육세 ${won(PT_2026_5.localEducationTax)}이고, 7월과 9월에 ${won(PT_2026_5.firstHalf)}씩 냅니다. 2027년에 공시가격이 그대로이고 시행령이 개정되지 않아 비율이 60%가 되면 ${won(propertyTaxAt60(500_000_000).total)}으로 오릅니다.`,
+    },
+    {
+      q: '공시가격 9억원 1주택 재산세는 얼마인가요?',
+      a: `2026년 기준 <strong>연 ${won(PT_2026_9.total)}</strong>입니다(본세 ${won(PT_2026_9.baseTax)} + 도시지역분 ${won(PT_2026_9.urbanTax)} + 지방교육세 ${won(PT_2026_9.localEducationTax)}). 공시가격 9억원은 특례세율의 마지막 칸입니다. 9억원을 1원이라도 넘으면 표준세율이 적용돼 ${won(PT_2026_9PLUS.total)}으로 ${won(PT_2026_9PLUS.total - PT_2026_9.total)} 오릅니다.`,
+    },
+    {
+      q: '2027년 1세대 1주택 재산세 특례는 유지되나요?',
+      a: '유지됩니다. 2026년 12월 31일 국회 본회의에서 지방세법 개정안이 가결돼 1세대 1주택 재산세 세율 특례의 적용기한이 2026년 12월 28일에서 2029년 12월 31일까지 3년 연장됐습니다(재석 155명 전원 찬성). 다만 공시가격에 곱하는 공정시장가액비율 43~45%는 시행령 사항이라 따로 봐야 합니다.',
+    },
+    {
+      q: '2027년 공정시장가액비율은 어떻게 되나요?',
+      a: '2027년 1월 1일 현재 시행령 제109조는 1주택 43~45% 특례를 "2026년도에 납세의무가 성립하는 재산세"로 한정해 두었습니다. 연도를 2027년도로 고치는 개정이 없으면 2027년 6월 1일 성립분에는 주택 60%가 적용됩니다. 이 비율은 2026년 5월 29일, 2025년 5월 27일, 2024년 5월 28일처럼 최근 몇 해 5월 개정으로 정해졌으니 2027년 4~6월 시행령을 확인하세요.',
+    },
+    {
+      q: '다주택자·법인은 얼마나 더 내나요?',
+      a: `1세대 1주택 특례가 없어 공정시장가액비율 60%와 표준세율을 적용합니다. 5억원이면 ${won(computePropertyTax({ publishedPrice: 500_000_000, singleHome: false }).total)}, 9억원이면 ${won(computePropertyTax({ publishedPrice: 900_000_000, singleHome: false }).total)}으로, 1주택(${won(PT_2026_5.total)}·${won(PT_2026_9.total)})보다 각각 ${won(computePropertyTax({ publishedPrice: 500_000_000, singleHome: false }).total - PT_2026_5.total)}·${won(computePropertyTax({ publishedPrice: 900_000_000, singleHome: false }).total - PT_2026_9.total)} 많습니다.`,
+    },
+    {
+      q: '도시지역분과 지방교육세는 무엇인가요?',
+      a: '도시지역분은 지방세법 제112조에 따라 도시지역의 주택에 과세표준 × 0.14%로 매기고, 조례로 0.23%까지 정할 수 있습니다. 지방교육세는 재산세 본세의 20%입니다(지방세법 제151조 제1항 제6호). 도시지역분은 지방교육세 대상이 아닙니다. 5억원 1주택은 본세 260,000원보다 도시지역분 308,000원이 더 큽니다.',
+    },
+    {
+      q: '세부담상한·과세표준상한은 어떻게 적용되나요?',
+      a: '세부담상한은 직전 연도 재산세액의 105%(공시가격 3억원 이하)·110%(6억원 이하)·130%(6억원 초과)를 넘지 못하게 하는 제도이고, 과세표준상한은 직전 연도 공시가격 × 올해 공정시장가액비율 + 올해 과세표준 × 5%를 넘지 못하게 하는 제도입니다(2024년 시행). 공시가격이 전년보다 약 5.3% 넘게 오르면 과세표준상한이 걸립니다. 계산기는 전년도 값을 모르므로 두 상한을 반영하지 않습니다.',
+    },
+  ],
+  body: () => {
+    const pt5 = PT_2026_5;
+    const pt9 = PT_2026_9;
+    const pt9plus = PT_2026_9PLUS;
+    const pt9b = propertyTaxAt60(900_000_000);
+    const pt12 = computePropertyTax({ publishedPrice: 1_200_000_000, singleHome: true });
+    const pt12multi = computePropertyTax({ publishedPrice: 1_200_000_000, singleHome: false });
+    return `
+<p class="lead">공시가격 5억원인 1세대 1주택(도시지역)의 재산세는 2026년 기준 <strong>연 ${won(pt5.total)}</strong>입니다. 재산세 본세 ${won(pt5.baseTax)}에 도시지역분 ${won(pt5.urbanTax)}과 지방교육세 ${won(pt5.localEducationTax)}까지 더한 금액을 7월과 9월에 ${won(pt5.firstHalf)}씩 나눠 냅니다. 계산은 공시가격 × 공정시장가액비율 = 과세표준, 과세표준 × 세율 = 본세의 세 단계입니다. 이 글은 <a href="${UP}property-tax/">재산세 계산기</a>와 같은 코드로 공시가격별 재산세를 계산하고, 2026년 12월 31일 국회를 통과한 1세대 1주택 특례세율 3년 연장과 아직 시행령에 남은 2027년 공정시장가액비율, 세부담상한·과세표준상한, 7월·9월 납부와 납부유예, 2027년부터 바뀌는 종합부동산세까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#answer">공시가격 5억 1주택 — 연 62만원, 7·9월 31만원씩</a></li>
+    <li><a href="#formula">재산세 계산 4단계 — 공시가격·비율·세율·부가세목</a></li>
+    <li><a href="#single">1세대 1주택 — 두 개의 문턱(9억원·43~45%)</a></li>
+    <li><a href="#y2027">2027년 재산세 — 특례세율 3년 연장, 비율은 시행령 대기</a></li>
+    <li><a href="#cap">상한제 2개 — 세부담상한과 과세표준상한</a></li>
+    <li><a href="#dates">6월 1일이 전부 — 납부 일정과 납부유예</a></li>
+    <li><a href="#jongbuse">재산세와 종합부동산세 — 2027년부터 달라지는 것</a></li>
+    <li><a href="#checklist">재산세 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="answer">1. 공시가격 5억 1주택 — 연 62만원, 7·9월 31만원씩</h2>
+<p>재산세 고지서에는 세 줄이 찍힙니다. 재산세 본세, 도시지역분, 지방교육세입니다. 공시가격 5억원인 1세대 1주택이 도시지역에 있으면 2026년 기준 본세 ${won(pt5.baseTax)}, 도시지역분 ${won(pt5.urbanTax)}, 지방교육세 ${won(pt5.localEducationTax)}까지 합하면 합계 <strong>${won(pt5.total)}</strong>입니다. 흔히 "재산세 26만원"이라고 말할 때의 26만원은 본세뿐이고, 고지서의 총액은 도시지역분까지 더한 62만원입니다.</p>
+${propertyTax2026Table()}
+<p>표는 <a href="${UP}property-tax/">재산세 계산기</a>를 그대로 돌려 나온 값입니다. 공시가격 5억원의 공정시장가액비율은 44%, 과세표준은 ${won(pt5.taxBase)}이고, 특례세율 구간(1억 5,000만원 초과~3억원 이하)의 본세는 ${won(pt5.baseTax)}입니다. 여기에 과세표준의 0.14%인 도시지역분 ${won(pt5.urbanTax)}과 본세의 20%인 지방교육세 ${won(pt5.localEducationTax)}까지 더합니다. 5억원 구간에서는 본세보다 도시지역분이 더 큽니다.</p>
+<p>도시지역분은 과세표준에, 지방교육세는 본세에 붙기 때문에 세목마다 기준이 다릅니다. 공시가격이 9억원이면 총액은 ${won(pt9.total)}이고 7월과 9월에 ${won(pt9.firstHalf)}씩 냅니다. 공시가격 2억~3억원대에서는 총액이 18만~30만원 수준입니다.</p>
+
+<h2 id="formula">2. 재산세 계산 4단계 — 공시가격·비율·세율·부가세목</h2>
+<p>재산세는 실거래가가 아니라 <strong>공시가격(시가표준액)</strong>에서 출발합니다. 아파트는 공동주택가격, 단독주택은 개별주택가격, 토지는 개별공시지가입니다(지방세법 제4조, 시행령 제2조). 2027년 공동주택 공시가격은 2027년 4월 30일 공시됩니다(국토교통부 2026년 11월 20일 공시 추진방안).</p>
+<p>① 공시가격에 <strong>공정시장가액비율</strong>을 곱해 과세표준을 만듭니다. 주택은 60%가 기본이고, 2026년에는 1세대 1주택에 한해 공시가격 3억원 이하 43%, 3억원 초과 6억원 이하 44%, 6억원 초과 45%가 적용됐습니다(시행령 제109조). ② 과세표준에 누진세율을 곱해 본세를 계산합니다(아래 표 2). ③ 본세에 <strong>도시지역분</strong>(과세표준 × 0.14%)과 <strong>지방교육세</strong>(본세 × 20%)를 더합니다. ④ 여기서 세부담상한·과세표준상한과 지방세특례제한법 감면을 반영합니다.</p>
+${propertyTaxBracketTable()}
+<p>예를 들어 5억원 1세대 1주택은 ① 5억 × 44% = ${won(pt5.taxBase)} → ② ${won(pt5.taxBase)} 구간(120,000원 + 1억 5,000만원 초과분 7,000만원 × 0.2%) = ${won(pt5.baseTax)} → ③ 도시지역분 ${won(pt5.taxBase)} × 0.14% = ${won(pt5.urbanTax)}, 지방교육세 ${won(pt5.baseTax)} × 20% = ${won(pt5.localEducationTax)} → 합계 ${won(pt5.total)}입니다. 같은 방식으로 9억원은 과세표준 ${won(pt9.taxBase)}(45%), 본세 ${won(pt9.baseTax)}(420,000원 + 1억 500만원 × 0.35%), 도시지역분 ${won(pt9.urbanTax)}, 지방교육세 ${won(pt9.localEducationTax)}까지 합하면 합계 ${won(pt9.total)}입니다.</p>
+<p>두 가지 조례 변수가 있습니다. 지방자치단체는 조례로 표준세율의 50% 범위에서 재산세율을 가감할 수 있고(지방세법 제111조 제3항), 도시지역분도 0.23%를 넘지 않는 범위에서 다르게 정할 수 있습니다(제112조 제2항). 계산기는 조례 가감이 없는 표준 상태를 계산합니다.</p>
+
+<h2 id="single">3. 1세대 1주택 — 두 개의 문턱(9억원·43~45%)</h2>
+<p>1세대 1주택 감면은 하나가 아니라 두 개이고, 문턱이 서로 다릅니다. <strong>세율 특례</strong>(지방세법 제111조의2)는 공시가격 9억원 이하 주택에만 적용해 과세표준 구간마다 세율을 0.05%포인트 낮춥니다(0.05~0.35%). <strong>공정시장가액비율 특례</strong>(시행령 제109조)는 1세대 1주택이면 공시가격 9억원을 넘어도 45%를 받을 수 있습니다. 그래서 9억원을 넘는 1주택은 비율 특례만 받고 세율은 표준세율을 냅니다.</p>
+${propertyTaxSingleVsMultiTable()}
+<p>공시가격 12억원 1주택을 보면 비율은 45%(특례)인데 세율은 표준(3억원 초과 0.4%)이라 총액이 ${won(pt12.total)}입니다. 같은 집을 다주택자나 법인이 갖고 있으면 비율 60%·표준세율로 ${won(pt12multi.total)}입니다. 반면 9억원 1주택은 비율 45%와 특례세율을 모두 받아 ${won(pt9.total)}이고, 9억원을 1원이라도 넘기면 표준세율로 바뀌어 ${won(pt9plus.total)}이 됩니다. 경계에서는 1원 차이가 ${won(pt9plus.total - pt9.total)}을 가릅니다.</p>
+<p>1세대 1주택은 과세기준일(6월 1일) 현재 세대별 주민등록표에 함께 기재된 가족(동거인 제외)이 국내에 주택을 1채만 소유한 경우입니다(시행령 제110조의2). 배우자, 미혼인 19세 미만 자녀, 부모는 주민등록표에 따로 있어도 1세대에 속한 것으로 봅니다. 반대로 65세 이상 직계존속을 모시려고 합가했거나 세대 전원이 90일 이상 출국한 경우에는 별도 세대로 봅니다. 공유지분이나 부속토지만 있어도 1채로 세고, 같은 세대가 공동으로 소유한 1채는 1채로 봅니다. 신탁된 주택은 위탁자의 주택 수에 더합니다(법 제111조의2 제2항).</p>
+<p>1세대 1주택으로 인정해 주는 예외도 있습니다. 상속개시일부터 5년이 지나지 않은 상속주택, 혼인일부터 5년이 지나지 않은 혼인 전 주택, 일시적 2주택, 인구감소지역 등에서 2024년 1월 4일부터 2026년 12월 31일 사이 취득한 주택 등입니다(시행령 제110조의2 제1항). 또 지방자치단체가 조례로 정한 세율 가감이 특례세율보다 세금을 더 깎아 주면 특례를 적용하지 않고(법 제111조의2 제3항), 지방세특례제한법 감면과는 겹치지 않고 더 유리한 하나만 씁니다(같은 조 제4항).</p>
+
+<h2 id="y2027">4. 2027년 재산세 — 특례세율 3년 연장, 비율은 시행령 대기</h2>
+<p>2026년 12월 31일 국회 본회의에서 지방세법 개정안(대안)이 가결됐습니다(재석 155명 전원 찬성). 2026년 12월 28일까지 성립한 납세의무에만 유효했던 1세대 1주택 재산세 세율 특례의 적용기한이 <strong>2029년 12월 31일까지 3년 연장</strong>됐습니다. 같은 개정안에는 1세대 1주택 재산세 납부유예의 소득요건을 총급여 7천만원에서 8천만원으로, 종합소득금액 6천만원에서 7천만원으로 올리는 내용도 들어 있습니다.</p>
+<p>그런데 세율 특례가 살아나도 2027년 재산세가 2026년과 같다는 뜻은 아닙니다. 공시가격에 곱하는 <strong>공정시장가액비율 43~45%는 시행령 사항</strong>이고, 시행령 제109조는 이 비율을 "2026년도에 납세의무가 성립하는 재산세"로 한정해 두었습니다. 2027년 1월 1일 현재 "2027년도"로 연도를 고치는 개정은 없었으므로, 문언대로면 2027년 6월 1일 성립분에는 주택 기본값인 60%가 적용됩니다. 이 비율은 2026년 5월 29일, 2025년 5월 27일, 2024년 5월 28일, 2023년 6월 30일처럼 최근 몇 해 5~6월 시행령 개정으로 정해져 왔습니다.</p>
+${propertyTax2027Table()}
+<p>공시가격 9억원 1주택을 기준으로 2026년 ${won(pt9.total)}에서, 시행령이 그대로 60%가 되면 ${won(pt9b.total)}(+${won(pt9b.total - pt9.total)}, +${pct(pt9b.total / pt9.total - 1)})로 오릅니다. 12월 31일 개정이 없어 특례세율까지 사라졌다면 ${won(computePropertyTax({ publishedPrice: 900_000_000, singleHome: false }).total)}까지 올랐을 금액입니다. 시행령이 2026년처럼 43~45%를 유지하면 표의 '2026년' 열과 같은 금액이니, 2027년 4~6월 시행령 개정 내용만 확인하면 됩니다.</p>
+<p>기준이 되는 공시가격도 2027년에 새로 나옵니다. 국토교통부는 2026년 12월 15일 2027년 1월 1일 기준 표준지(60만 필지) 3.64%, 표준주택(25만 호) 2.83% 상승한 공시가격안을 내놓고 2027년 1월 4일까지 의견을 받습니다. 이 숫자는 단독주택 표본인 표준주택과 표준지의 값이고, 아파트가 속한 공동주택과 개별단독주택·개별토지 공시가격은 4월 30일 공시됩니다. 시세반영률은 공동주택 69.0%, 표준단독주택 53.6%, 표준토지 65.5%로 2026년과 같습니다(국토교통부 2026년 11월 20일).</p>
+
+<h2 id="cap">5. 상한제 2개 — 세부담상한과 과세표준상한</h2>
+<p>고지서 금액이 계산보다 적게 나왔다면 상한이 걸린 것입니다. <strong>세부담상한</strong>은 직전 연도 재산세액 상당액의 일정 비율을 넘지 못하게 막습니다. <strong>과세표준상한</strong>은 2024년에 새로 생긴 제도로, 직전 연도 공시가격에 올해 공정시장가액비율을 곱한 금액에 올해 과세표준의 5%를 더한 값을 넘지 못하게 합니다(법 제110조 제3항, 시행령 제109조의2).</p>
+${propertyTaxCapTable()}
+<p>과세표준상한을 식으로 풀어 보면 공시가격이 전년보다 약 5.3% 넘게 오를 때 걸립니다. 바꿔 말하면 그 정도를 넘는 급등이 아니면 상한이 작동하지 않는다는 뜻입니다. 계산기는 전년도 세액과 공시가격을 모르므로 두 상한을 반영하지 않았습니다. 2026년 고지서를 갖고 있다면 그 금액과 비교해 보세요.</p>
+
+<h2 id="dates">6. 6월 1일이 전부 — 납부 일정과 납부유예</h2>
+<p>재산세는 과세기준일인 6월 1일에 그 주택을 소유한 사람이 1년치를 전부 냅니다(지방세법 제114조). 5월 31일에 팔았으면 매수자가, 6월 2일에 팔았으면 매도자가 냅니다. 5월 말과 6월 초의 잔금일이 수십만 원을 가르는 이유입니다. 주택분은 7월 16~31일에 절반, 9월 16~30일에 나머지 절반을 냅니다. 연세액이 20만원 이하면 7월에 한꺼번에 부과됩니다(제115조).</p>
+${propertyTaxCalendarTable()}
+<p>납부가 어려우면 <strong>납부유예</strong>를 신청할 수 있습니다(지방세법 제118조의2). 1세대 1주택 소유자로서 과세기준일 현재 만 60세 이상이거나 해당 주택을 5년 이상 보유했고, 직전 과세기간 총급여 8천만원 이하(또는 종합소득금액 7천만원 이하)이며, 납부세액이 100만원을 넘고 지방세·국세 체납이 없는 경우에 담보를 제공하면 납부기한 만료 3일 전까지 신청할 수 있습니다. 2026년 12월 31일 개정으로 소득요건이 종전 총급여 7천만원·종합소득금액 6천만원에서 완화됐습니다. 납부가 늦으면 납부지연가산세 3%에, 45만원 이상이면 기한이 지난 날부터 1개월마다 0.66%(최대 60개월)가 붙습니다(지방세기본법 제55조·제56조).</p>
+<p>납부는 위택스, 스마트위택스, 서울 이택스·STAX, 자동이체, 가상계좌로 합니다. 고지 금액은 위택스나 해당 시·군·구 세무 부서에서 본인 공시가격으로 확인하면 됩니다.</p>
+
+<h2 id="jongbuse">7. 재산세와 종합부동산세 — 2027년부터 달라지는 것</h2>
+<p>재산세는 지방자치단체가 매기는 지방세이고, 종합부동산세는 국세입니다. 공시가격이 높으면 종부세가 재산세에 더해 부과됩니다. 다만 종부세는 낼 세액에서 그 주택에 부과된 재산세액을 빼기 때문에(종합부동산세법 제9조 제3항) 두 세금을 합쳐 보면 고지서에 얼마가 찍히는지 이 구조를 알아야 합니다.</p>
+<p>2026년 12월 22일 공포된 종합부동산세법 개정(법률 제22153호, 2027년 1월 1일 시행)으로 종부세가 달라졌습니다. 1세대 1주택 기본공제가 거주하는 경우 <strong>14억원</strong>, 거주하지 않는 경우 <strong>12억원</strong>으로 나뉘었고(부부공동명의 1주택은 9억원·6억원), 1세대 1주택·부부공동명의·법인이 아닌 경우에는 4억원에 5억원 중 거주주택가액 비율을 곱한 금액을 더해 공제합니다. 공정시장가액비율의 법정 하한은 60%에서 70%로 올라갔고, 2028년부터는 주택 수에 따라 차등하던 세율을 폐지하고 주택 가액 기준 단일세율로 바꿉니다. 1세대 1주택자 세액공제도 보유기간이 아니라 거주기간 기준으로 바뀝니다.</p>
+<p>재산세 계산기는 재산세만 계산하고 종부세는 계산하지 않습니다. 계산기 안내문에는 종부세 기준이 "1주택 공시가격 12억원(다주택 합산 9억원)"으로 적혀 있는데, 2027년부터는 1세대 1주택 실거주 14억원·비거주 12억원이 기본공제이므로 그 점만 취해서 보세요.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>재산세 계산기는 2026년 기준 공정시장가액비율(1세대 1주택 43~45%, 그 밖 60%)과 세율표(표준·특례)를 쓰고, 도시지역분 0.14%와 지방교육세 20%를 더합니다. 조례에 따른 세율·도시지역분 가감, 지방세특례제한법 감면, 세부담상한·과세표준상한은 반영하지 않았습니다. 2027년 시행령 비율과 종합부동산세도 계산하지 않으므로, 2027년 값은 본문 4절 표에서 같은 상수로 따로 계산해 실었습니다. 취득·보유·양도 세금을 한눈에 보려면 <a href="${UP}acquisition-tax/">취득세 계산기</a>와 <a href="${UP}guides/one-house-capital-gains-exemption-2026/">1세대 1주택 양도세 비과세</a>를 함께 보세요.</p>
+</div>
+
+<h2 id="checklist">8. 재산세 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>6월 1일 소유자가 납세의무자</strong>
+    <p>5월 31일 매도는 매수자가, 6월 2일 매도는 매도자가 1년치를 전부 냅니다. 5월 말~6월 초 잔금일을 확인하세요.</p>
+  </li>
+  <li>
+    <strong>공시가격부터 확인 — 실거래가가 아니다</strong>
+    <p>아파트 공시가격은 2027년 4월 30일 공시됩니다. 부동산공시가격알리미에서 본인 가격을 확인하세요.</p>
+  </li>
+  <li>
+    <strong>1세대 1주택 여부</strong>
+    <p>6월 1일 기준 세대별 주민등록표가 기준입니다. 배우자·미혼 19세 미만 자녀·부모는 따로 살아도 합산합니다.</p>
+  </li>
+  <li>
+    <strong>9억원 문턱 — 1원 차이로 세율이 바뀐다</strong>
+    <p>9억원까지 특례세율, 넘으면 표준세율입니다. 총액이 ${won(pt9.total)}에서 ${won(pt9plus.total)}으로 ${won(pt9plus.total - pt9.total)} 오릅니다.</p>
+  </li>
+  <li>
+    <strong>비율 특례는 9억원 초과도 받는다</strong>
+    <p>12억원 1주택은 비율 45% 특례, 세율은 표준 0.4%로 ${won(pt12.total)}입니다. 2027년 시행령이 43~45%를 유지하는지 4~6월에 확인하세요.</p>
+  </li>
+  <li>
+    <strong>7월·9월에 절반씩</strong>
+    <p>7월 16~31일과 9월 16~30일. 연세액 20만원 이하면 7월에 한꺼번에 부과됩니다. 위택스·이택스에서 낼 수 있습니다.</p>
+  </li>
+  <li>
+    <strong>상한 두 개를 기억</strong>
+    <p>세부담상한 105%·110%·130%, 과세표준상한 5%. 2026년 고지서와 비교해 금액이 줄었다면 상한이 걸린 것입니다.</p>
+  </li>
+  <li>
+    <strong>납부유예는 납부기한 3일 전까지</strong>
+    <p>만 60세 이상 또는 5년 이상 보유, 총급여 8천만원·종소 7천만원 이하, 납부세액 100만원 초과, 체납 없음이 조건입니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>재산세 계산하기</strong>
+    <p>공시가격을 넣으면 공정시장가액비율·세율·도시지역분·지방교육세를 한 줄씩 보여 줍니다. 1세대 1주택 특례세율까지.</p>
+  </div>
+  <a class="btn" href="${UP}property-tax/">재산세 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}property-tax/">재산세 계산기</a>
+  <a href="${UP}acquisition-tax/">부동산 취득세 계산기</a>
+  <a href="${UP}pyeong/">평수 계산기</a>
+  <a href="${UP}guides/apartment-acquisition-tax-2026/">아파트 취득세 계산과 생애최초 감면</a>
+  <a href="${UP}guides/one-house-capital-gains-exemption-2026/">1세대 1주택 양도세 비과세 조건</a>
+  <a href="${UP}guides/pyeong-sqm-conversion-2026/">평수 계산법 — 84㎡·59㎡는 몇 평?</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -10543,6 +10937,7 @@ export const GUIDES = [
   loanInterestGuide,
   stockAverageGuide,
   pyeongGuide,
+  propertyTaxGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이

@@ -651,11 +651,11 @@ function guideCard(g, { linkBase = '', imgBase = '', badge = '' } = {}) {
 </a>`;
 }
 
-/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 27편은 /guides/ 에서 본다. */
+/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 28편은 /guides/ 에서 본다. */
 const HOME_GUIDE_PICKS = [
+  { slug: 'property-tax-calculation-2027', badge: '최신' },
   { slug: 'pyeong-sqm-conversion-2026', badge: '최신' },
   { slug: 'stock-average-averaging-down-2026', badge: '최신' },
-  { slug: 'loan-interest-repayment-2026', badge: '최신' },
   { slug: 'salary-take-home-pay-2026', badge: '인기' },
   { slug: 'year-end-tax-refund-checklist-2026', badge: '인기' },
   { slug: 'dividend-tax-financial-income-2026', badge: '인기' },
@@ -1678,6 +1678,12 @@ function editorialPage() {
 }
 
 const SITE_UPDATES = [
+  {
+    date: '2027-01-01',
+    items: [
+      '실속 가이드 28편 「재산세 계산법 — 공시가격 5억이면 얼마?」를 발행했습니다. 공시가격 × 공정시장가액비율 × 세율로 계산하는 4단계와 공시가격 2억~9억원별 재산세 표(본세·도시지역분 0.14%·지방교육세 20%), 9억원 경계(1원 차이 243,000원), 2026년 12월 31일 국회를 통과한 1세대 1주택 특례세율 3년 연장과 시행령에 남은 2027년 공정시장가액비율(60%) 시나리오, 세부담상한·과세표준상한, 7월·9월 납부와 납부유예, 2027년 종합부동산세 개정을 계산기와 같은 코드로 정리했습니다.',
+    ],
+  },
   {
     date: '2026-12-31',
     items: [
