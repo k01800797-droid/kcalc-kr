@@ -39,6 +39,7 @@ import { computeDeposit } from './calcs/deposit.js';
 import { computeJeonse, toDeposit } from './calcs/jeonse.js';
 import { computePyeong } from './calcs/pyeong.js';
 import { computePropertyTax } from './calcs/property-tax.js';
+import { computeDiscount } from './calcs/discount.js';
 import { progressiveTax, earnedIncomeTaxCredit } from './lib/tax.js';
 import {
   MINIMUM_WAGE,
@@ -10906,6 +10907,516 @@ ${propertyTaxCalendarTable()}
   },
 };
 
+/* ─────────────────────── 중복 할인 가이드 29편 — 2027-01-02 ─────────────────────── */
+
+/**
+ * 중복 할인 가이드 — 표와 예시 숫자는 전부 computeDiscount(할인율 계산기)와 computeVat(부가세 계산기)을
+ * 직접 호출해 뽑는다. 계산기가 다루지 않는 세 가지(쿠폰을 먼저 빼는 순서, 배송비를 더한 실질 할인율,
+ * 적립률·묶음 판매의 실질 할인율)만 같은 원 단위 반올림 규칙으로 헬퍼에서 따로 계산한다.
+ */
+
+/** 표 1의 '자주 보는 조합' — 정가 100,000원 기준. */
+const DISC_COMBOS = [
+  [30, 0],
+  [30, 10],
+  [30, 20],
+  [30, 30],
+  [20, 10],
+  [40, 10],
+  [50, 10],
+  [50, 50],
+];
+/** 표 2의 행(먼저 적용하는 할인)과 열(추가 할인). */
+const DISC_RATES = [10, 20, 30, 40, 50];
+const DISC_EXTRAS = [5, 10, 20, 30, 50];
+/** 표 3 — 100,000원에 30% 할인을 먼저 적용한 뒤 빼는 정액 쿠폰. */
+const DISC_COUPONS = [0, 3_000, 5_000, 10_000, 20_000];
+/** 표 4 — 5,000원 정액 쿠폰의 정가별 실질 할인율. */
+const DISC_COUPON_PRICES = [20_000, 30_000, 50_000, 100_000, 200_000];
+/** 표 5 — 정가 50,000원일 때 판매가별 할인율 역산. */
+const DISC_SALES = [45_000, 40_000, 35_000, 30_000, 25_000, 20_000];
+/** 표 6 — 적립률별 실질 할인율. */
+const DISC_POINTS = [1, 3, 5, 10, 15, 20, 30, 50];
+/** 표 8 — 배송비 3,000원을 더했을 때. [정가, 할인율, 추가 할인율]. */
+const DISC_SHIPPING = [
+  [20_000, 10, 0],
+  [20_000, 30, 0],
+  [30_000, 10, 0],
+  [30_000, 30, 0],
+  [50_000, 10, 0],
+  [50_000, 30, 0],
+  [50_000, 30, 10],
+  [100_000, 30, 10],
+];
+/** 배송비 가정 — 표에서 쓰는 하나의 값. */
+const DISC_SHIPPING_FEE = 3_000;
+
+/**
+ * 쿠폰을 먼저 뺀 뒤 비율 할인을 적용하는 순서.
+ * 쇼핑몰에 따라 이 순서로 계산하므로 비교용으로 같은 원 단위 반올림 규칙을 그대로 따랐다.
+ */
+function discountCouponFirst({ original, rate = 0, coupon = 0 }) {
+  const base = Math.max(0, original);
+  const afterCoupon = Math.max(0, base - Math.max(0, coupon));
+  return Math.max(0, Math.round(afterCoupon * (1 - (rate || 0) / 100)));
+}
+
+/** 할인율을 여러 개 곱하는 식 — 정가 × (1−r₁) × (1−r₂) × … . 비율 할인만 있을 때 computeDiscount와 같은 값이 나온다. */
+function discountChain(original, rates) {
+  const left = rates.reduce((acc, r) => acc * (1 - (r || 0) / 100), 1);
+  const finalPrice = Math.max(0, Math.round(original * left));
+  return { finalPrice, effectiveRate: original > 0 ? 1 - finalPrice / original : 0 };
+}
+
+/** 적립률 p%의 실질 할인율 — 10,000원을 내고 1,000원을 적립받으면 9.09%다. p/(100+p). */
+const discountPointRate = (p) => p / (100 + p);
+
+/** 'n개 사면 1개 더' — 실질 할인율은 1/(n+1). 1+1이면 50%다. */
+const discountBundleRate = (buyN) => 1 / (buyN + 1);
+
+/** 배송비를 더한 실제 지출 기준 실질 할인율. 상품 결제액은 computeDiscount 그대로다. */
+function discountWithShipping({ original, rate = 0, extraRate = 0, coupon = 0, shipping = 0 }) {
+  const r = computeDiscount({ mode: 'rate', original, rate, extraRate, coupon });
+  const paid = r.finalPrice + shipping;
+  return { ...r, paid, effectiveWithShipping: original > 0 ? 1 - paid / original : 0 };
+}
+
+/** 표 1 — 정가 100,000원에 자주 보는 할인 조합. computeDiscount 직접 호출. */
+function discountComboTable() {
+  const rows = DISC_COMBOS.map(([rate, extra]) => {
+    const r = computeDiscount({ mode: 'rate', original: 100_000, rate, extraRate: extra });
+    const hl = rate === 30 && extra === 10;
+    const naive = Math.round(r.naiveSum * 100);
+    const label = extra === 0 ? `${rate}%` : `${rate}% → 추가 ${extra}%`;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${label}</td>
+    <td class="val">${naive}%</td>
+    <td class="val"><strong>${num(r.finalPrice)}원</strong></td>
+    <td class="val"><strong>${pct(r.effectiveRate)}</strong></td>
+    <td class="val">${naive - Math.round(r.effectiveRate * 100)}%p</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>할인 조합</th><th>그냥 더하면</th><th>최종 가격</th><th>실질 할인율</th><th>차이</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원 기준. <a href="${UP}discount/">할인율 계산기</a>의 computeDiscount 를 그대로 호출한 값(원 단위 반올림)입니다. '그냥 더하면'은 두 할인율을 단순히 더한 값(naiveSum)이고, '차이'는 그 값과 실제 할인율의 차이입니다.</p>`;
+}
+
+/** 표 2 — 먼저 적용하는 할인 × 추가 할인의 실질 할인율(정가 100,000원). */
+function discountMatrixTable() {
+  const head = DISC_EXTRAS.map((e) => `<th>추가 ${e}%</th>`).join('');
+  const rows = DISC_RATES.map((rate) => {
+    const cells = DISC_EXTRAS.map((extra) => {
+      const r = computeDiscount({ mode: 'rate', original: 100_000, rate, extraRate: extra });
+      return `<td class="val"><strong>${pct(r.effectiveRate)}</strong><br><span class="table-note">${num(r.finalPrice)}원</span></td>`;
+    }).join('\n    ');
+    return `<tr>
+    <td class="val"><strong>${rate}%</strong></td>
+    ${cells}
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>먼저 ↓ · 추가 →</th>${head}</tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원. 칸의 굵은 숫자가 실질 할인율, 아래 작은 숫자가 최종 가격입니다. 모든 칸이 computeDiscount({ original: 100000, rate, extraRate }) 호출값입니다. 비율 할인 두 개는 순서를 바꿔도 같은 칸이 되므로 왼쪽 줄과 위 칸을 뒤집어도 같은 숫자입니다(30%+10%와 10%+30%는 모두 37.0%).</p>`;
+}
+
+/** 표 3 — 비율 할인 뒤 정액 쿠폰(계산기 순서)과 쿠폰 먼저의 비교. */
+function discountCouponTable() {
+  const original = 100_000;
+  const rate = 30;
+  const rows = DISC_COUPONS.map((coupon) => {
+    const r = computeDiscount({ mode: 'rate', original, rate, extraRate: 0, coupon });
+    const first = discountCouponFirst({ original, rate, coupon });
+    const firstRate = 1 - first / original;
+    const hl = coupon === 5_000;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${num(coupon)}원</td>
+    <td class="val"><strong>${num(r.finalPrice)}원</strong></td>
+    <td class="val">${pct(r.effectiveRate)}</td>
+    <td class="val">${num(first)}원</td>
+    <td class="val">${pct(firstRate)}</td>
+    <td class="val">${num(first - r.finalPrice)}원</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정액 쿠폰</th><th>비율 할인 먼저 (계산기)</th><th>실질 할인율</th><th>쿠폰 먼저</th><th>실질 할인율</th><th>차이</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원에 30% 할인을 먼저 적용하는 조건입니다. '비율 할인 먼저'는 할인율 계산기의 computeDiscount 값을 그대로 쓴 것이고, '쿠폰 먼저'는 (정가 − 쿠폰) × 70%를 같은 원 단위 반올림으로 계산한 비교용 값입니다.</p>`;
+}
+
+/** 표 4 — 정액 쿠폰의 정가별 실질 할인율. computeDiscount(coupon) 직접 호출. */
+function discountCouponSizeTable() {
+  const coupon = 5_000;
+  const rows = DISC_COUPON_PRICES.map((price) => {
+    const r = computeDiscount({ mode: 'rate', original: price, rate: 0, extraRate: 0, coupon });
+    const hl = price === 20_000 || price === 200_000;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${num(price)}원</td>
+    <td class="val">${num(r.finalPrice)}원</td>
+    <td class="val"><strong>${pct(r.effectiveRate)}</strong></td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>쿠폰 5,000원 적용 후</th><th>실질 할인율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">비율 할인 없이 정액 쿠폰 5,000원만 적용한 값입니다. 쿠폰 금액이 같으면 정가가 낮을수록 할인율이 커집니다.</p>`;
+}
+
+/** 표 5 — 판매가를 알 때 할인율 역산(계산기의 '판매가 → 할인율' 모드). */
+function discountReverseTable() {
+  const original = 50_000;
+  const rows = DISC_SALES.map((sale) => {
+    const r = computeDiscount({ mode: 'price', original, sale });
+    const hl = sale === 35_000;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${num(original)}원</td>
+    <td class="val">${num(r.finalPrice)}원</td>
+    <td class="val">${num(r.discountAmount)}원</td>
+    <td class="val"><strong>${pct(r.effectiveRate)}</strong></td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>판매가</th><th>할인 금액</th><th>할인율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 50,000원. <a href="${UP}discount/">할인율 계산기</a>에서 계산 방향을 '판매가를 알 때 → 할인율'로 고른 값(computeDiscount mode: 'price')입니다. 할인율 = (정가 − 판매가) ÷ 정가.</p>`;
+}
+
+/** 표 6 — 적립률의 실질 할인율. 적립은 소비자에게 돌아오는 가치가 결제액보다 크므로 할인율이 더 작다. */
+function discountPointTable() {
+  const rows = DISC_POINTS.map((p) => {
+    const hl = p === 10;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${p}%</td>
+    <td class="val">${num(10_000 * (p / 100))}원</td>
+    <td class="val"><strong>${pct(discountPointRate(p), 2)}</strong></td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>적립률</th><th>10,000원 결제 시 적립</th><th>실질 할인율</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">적립 포인트를 현금처럼 1원당 1원으로 다 쓴다고 놓은 값입니다. 10,000원을 내고 1,000원을 적립받으면 11,000원어치를 받은 셈이라 1,000 ÷ 11,000 = 9.09%입니다. 적립률 ÷ (100 + 적립률)로 계산합니다.</p>`;
+}
+
+/** 표 7 — 부가세가 붙은 가격에서 할인. 합계금액에서 공급가액·부가세를 역산(computeVat)한다. */
+function discountVatTable() {
+  const original = 110_000;
+  const combos = [
+    [10, 0],
+    [30, 0],
+    [30, 10],
+    [50, 10],
+  ];
+  const rows = combos.map(([rate, extra]) => {
+    const r = computeDiscount({ mode: 'rate', original, rate, extraRate: extra });
+    const v = vatTotal(r.finalPrice);
+    const hl = rate === 30 && extra === 10;
+    const label = extra === 0 ? `${rate}%` : `${rate}% → 추가 ${extra}%`;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${label}</td>
+    <td class="val">${num(r.finalPrice)}원</td>
+    <td class="val">${pct(r.effectiveRate)}</td>
+    <td class="val">${num(v.supply)}원</td>
+    <td class="val">${num(v.vat)}원</td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>할인</th><th>할인 후 결제액</th><th>실질 할인율</th><th>공급가액</th><th>부가가치세</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">부가세 포함 정가 110,000원(공급가액 100,000원 + 부가가치세 10,000원) 기준입니다. 할인 후 결제액은 computeDiscount, 공급가액·부가가치세는 <a href="${UP}vat/">부가세 계산기</a>의 computeVat(mode: 'total')로 합계금액에서 역산한 값입니다.</p>`;
+}
+
+/** 표 8 — 배송비 3,000원을 더했을 때의 실질 할인율. */
+function discountShippingTable() {
+  const rows = DISC_SHIPPING.map(([original, rate, extra]) => {
+    const r = discountWithShipping({
+      original,
+      rate,
+      extraRate: extra,
+      shipping: DISC_SHIPPING_FEE,
+    });
+    const hl = (original === 30_000 && rate === 10 && extra === 0) || (original === 20_000 && rate === 10);
+    const label = extra === 0 ? `${rate}%` : `${rate}% → 추가 ${extra}%`;
+    return `<tr${hl ? ' class="hl"' : ''}>
+    <td class="val">${num(original)}원</td>
+    <td class="val">${label}</td>
+    <td class="val">${num(r.finalPrice)}원</td>
+    <td class="val">${num(r.paid)}원</td>
+    <td class="val">${pct(r.effectiveRate)}</td>
+    <td class="val"><strong>${pct(r.effectiveWithShipping)}</strong></td>
+  </tr>`;
+  }).join('\n');
+  return `<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>할인</th><th>상품 결제액</th><th>배송비 포함 결제액</th><th>실질 할인율 (상품만)</th><th>실질 할인율 (배송비 포함)</th></tr></thead>
+  <tbody>
+${rows}
+  </tbody>
+</table>
+</div>
+<p class="table-note">배송비를 3,000원으로 놓고 계산한 예시입니다. 상품 결제액은 computeDiscount 값이고, 배송비 포함 실질 할인율은 1 − (상품 결제액 + 배송비) ÷ 정가로 따로 계산했습니다. 할인율이 0%보다 작으면 할인받고도 정가보다 더 낸 것입니다.</p>`;
+}
+
+const discountGuide = {
+  slug: 'double-discount-calculation-2027',
+  category: '생활·쇼핑',
+  h1: '중복 할인 계산법 — 30%+10%는 37%',
+  title: '중복 할인 계산법 — 30%+10%는 40%가 아니라 37%, 쿠폰·적립·부가세·광고 할인율',
+  description:
+    '정가 100,000원에 30% 할인을 받고 추가 10% 쿠폰을 붙이면 63,000원, 실질 할인율은 40%가 아니라 37%입니다. 중복 할인은 더하지 않고 곱한다는 것과 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산, 적립 10%가 9.09%인 이유, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시광고법·전자상거래법)까지 계산기와 같은 코드로 정리했습니다.',
+  summary: '30% 할인 뒤 추가 10%는 40%가 아니라 37%입니다. 쿠폰·적립·부가세까지 같은 코드로 계산합니다.',
+  disclaimer:
+    '이 글의 숫자는 2027년 1월 2일 확인 기준이며, 할인율 계산기(computeDiscount)와 부가세 계산기(computeVat)를 그대로 호출해 계산했습니다. 법령·기준은 부가가치세법 제30조(세율 10%)·제29조 제5항 제1호(에누리액, 2027년 1월 1일 시행, 법률 제22149호), 표시·광고의 공정화에 관한 법률 제3조와 공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」(공정거래위원회고시 제2019-11호), 전자상거래 등에서의 소비자보호에 관한 법률 제21조의2(2025년 2월 14일 시행, 법률 제20302호)와 공정거래위원회 「전자상거래 등에서의 소비자보호 지침」(공정거래위원회고시 제2025-8호), 공정거래위원회·한국소비자원의 2026년 5월 19일 보도자료를 기준으로 확인했습니다. 쿠폰·할인의 실제 적용 순서와 조건은 쇼핑몰마다 다르므로 결제 화면의 최종 금액을 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.',
+  keywords: [
+    '중복 할인 계산',
+    '할인율 계산법',
+    '30% 할인 추가 10%',
+    '이중 할인 계산',
+    '쿠폰 할인 계산',
+    '할인율 구하는 공식',
+    '적립 할인율',
+    '할인율 계산기',
+  ],
+  relatedGuides: ['vat-second-period-final-return-2027', 'deposit-interest-tax-2026', 'loan-interest-repayment-2026'],
+  related: ['discount', 'vat'],
+  faq: [
+    {
+      q: '30% 할인에 추가 10%면 40% 할인인가요?',
+      a: `아닙니다. <strong>37%</strong>입니다. 정가 100,000원이면 30%를 먼저 깎아 ${num(70_000)}원이 되고, 그 가격에 10%를 다시 깎아 ${num(computeDiscount({ mode: 'rate', original: 100_000, rate: 30, extraRate: 10 }).finalPrice)}원을 냅니다. 깎인 금액 ${num(computeDiscount({ mode: 'rate', original: 100_000, rate: 30, extraRate: 10 }).discountAmount)}원은 정가의 37%입니다. 두 번째 할인은 정가가 아니라 이미 할인된 가격에 붙기 때문에 40%보다 3%p(3,000원) 작습니다.`,
+    },
+    {
+      q: '50% 할인에 추가 50%면 공짜인가요?',
+      a: `<strong>공짜가 아니라 75% 할인</strong>입니다. 100,000원이 50,000원이 되고, 다시 절반이 되어 ${num(computeDiscount({ mode: 'rate', original: 100_000, rate: 50, extraRate: 50 }).finalPrice)}원을 냅니다. 1 − 0.5 × 0.5 = 0.75입니다. 할인율이 100% 미만인 할인을 아무리 겹쳐도 가격은 0원이 되지 않습니다.`,
+    },
+    {
+      q: '할인율 구하는 공식은?',
+      a: '할인율 = (정가 − 판매가) ÷ 정가 × 100입니다. 정가 50,000원인 상품을 35,000원에 판다면 (50,000 − 35,000) ÷ 50,000 = 30%입니다. 할인이 두 번 겹치면 실질 할인율 = 1 − (1 − r₁) × (1 − r₂)이고, r₁·r₂가 퍼센트라면 소수로 바꿔 곱합니다. 30%와 10%면 1 − 0.7 × 0.9 = 1 − 0.63 = 0.37, 즉 37%입니다.',
+    },
+    {
+      q: '할인율과 쿠폰 중 뭐가 먼저 적용되나요?',
+      a: `쇼핑몰마다 다르지만 대부분은 비율 할인을 먼저 적용하고 정액 쿠폰을 나중에 뺍니다. 이 순서가 소비자에게 유리합니다. 정가 100,000원에 30% 할인, 5,000원 쿠폰이라면 비율 할인 먼저일 때 ${num(computeDiscount({ mode: 'rate', original: 100_000, rate: 30, coupon: 5_000 }).finalPrice)}원(실질 ${pct(computeDiscount({ mode: 'rate', original: 100_000, rate: 30, coupon: 5_000 }).effectiveRate)})이고, 쿠폰을 먼저 빼면 ${num(discountCouponFirst({ original: 100_000, rate: 30, coupon: 5_000 }))}원(${pct(1 - discountCouponFirst({ original: 100_000, rate: 30, coupon: 5_000 }) / 100_000)})으로 ${num(discountCouponFirst({ original: 100_000, rate: 30, coupon: 5_000 }) - computeDiscount({ mode: 'rate', original: 100_000, rate: 30, coupon: 5_000 }).finalPrice)}원 차이입니다.`,
+    },
+    {
+      q: '적립 10%는 할인 몇 %와 같나요?',
+      a: `할인 <strong>${pct(discountPointRate(10), 2)}</strong>와 같습니다. 10,000원짜리를 10% 할인받으면 9,000원을 내고 10,000원어치를 받습니다(할인율 10%). 10% 적립은 10,000원을 내고 포인트 1,000원을 돌려받아 11,000원어치를 받는 셈이라 1,000 ÷ 11,000 = 9.09%입니다. 적립률이 20%면 ${pct(discountPointRate(20), 2)}, 30%면 ${pct(discountPointRate(30), 2)}입니다.`,
+    },
+    {
+      q: '1+1 행사는 몇 % 할인인가요?',
+      a: `같은 가격의 상품을 하나 더 주는 1+1은 <strong>50% 할인</strong>입니다. 2개 값(10,000원)으로 2개(20,000원어치)를 받기 때문입니다. 2+1이면 ${pct(discountBundleRate(2), 2)}, 3+1이면 ${pct(discountBundleRate(3), 1)}, 4+1이면 ${pct(discountBundleRate(4), 0)}입니다. 개수가 늘수록 할인율은 빠르게 줄어듭니다.`,
+    },
+    {
+      q: '부가세 포함 가격에서 할인하면 부가세는 어떻게 되나요?',
+      a: `할인만큼 부가가치세도 줄어듭니다. 부가세 포함 110,000원(공급가액 100,000원 + 부가가치세 10,000원)을 10% 할인하면 ${num(computeDiscount({ mode: 'rate', original: 110_000, rate: 10 }).finalPrice)}원이고, 공급가액 ${num(vatTotal(computeDiscount({ mode: 'rate', original: 110_000, rate: 10 }).finalPrice).supply)}원 + 부가가치세 ${num(vatTotal(computeDiscount({ mode: 'rate', original: 110_000, rate: 10 }).finalPrice).vat)}원입니다. 할인액(에누리액)은 공급가액에 넣지 않기 때문입니다(부가가치세법 제29조 제5항 제1호).`,
+    },
+    {
+      q: '"80% 할인" 광고가 과장인지 어떻게 아나요?',
+      a: '할인율의 기준이 되는 정가(종전거래가격)가 실제로 최근 상당기간(과거 20일 정도) 그 가격에 판매된 적이 있는 가격이어야 합니다. 특별한 사유 없이 20일 이상 실제 거래한 적이 없는 가격을 종전거래가격으로 삼아 할인율을 표시하면 부당한 표시·광고입니다(공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」). 판매가와 정가를 놓고 (정가 − 판매가) ÷ 정가를 직접 계산해 보면 광고된 할인율이 맞는지 확인할 수 있습니다.',
+    },
+    {
+      q: '정가와 판매가만 알 때 할인율은 얼마인가요?',
+      a: `(정가 − 판매가) ÷ 정가로 계산합니다. 정가 50,000원인 상품을 35,000원에 팔면 (50,000 − 35,000) ÷ 50,000 = ${pct(computeDiscount({ mode: 'price', original: 50_000, sale: 35_000 }).effectiveRate, 0)}입니다. 정가 100,000원인 상품이 79,000원이면 ${pct(computeDiscount({ mode: 'price', original: 100_000, sale: 79_000 }).effectiveRate, 0)}, 66,000원이면 ${pct(computeDiscount({ mode: 'price', original: 100_000, sale: 66_000 }).effectiveRate, 0)}입니다.`,
+    },
+  ],
+  body: () => {
+    const c3010 = computeDiscount({ mode: 'rate', original: 100_000, rate: 30, extraRate: 10 });
+    const c3010rev = computeDiscount({ mode: 'rate', original: 100_000, rate: 10, extraRate: 30 });
+    const c5050 = computeDiscount({ mode: 'rate', original: 100_000, rate: 50, extraRate: 50 });
+    const c3030 = computeDiscount({ mode: 'rate', original: 100_000, rate: 30, extraRate: 30 });
+    const c2010 = computeDiscount({ mode: 'rate', original: 100_000, rate: 20, extraRate: 10 });
+    const chain2510 = discountChain(100_000, [20, 30, 10]);
+    const c30 = computeDiscount({ mode: 'rate', original: 100_000, rate: 30 });
+    const cCoupon5k = computeDiscount({ mode: 'rate', original: 100_000, rate: 30, coupon: 5_000 });
+    const cCoupon5kFirst = discountCouponFirst({ original: 100_000, rate: 30, coupon: 5_000 });
+    const cCoupon20k = computeDiscount({ mode: 'rate', original: 100_000, rate: 30, coupon: 20_000 });
+    const cCoupon20kFirst = discountCouponFirst({ original: 100_000, rate: 30, coupon: 20_000 });
+    const c20k = computeDiscount({ mode: 'rate', original: 20_000, rate: 30 });
+    const c100k10 = computeDiscount({ mode: 'rate', original: 100_000, rate: 10 });
+    const rev35 = computeDiscount({ mode: 'price', original: 50_000, sale: 35_000 });
+    const rev790 = computeDiscount({ mode: 'price', original: 100_000, sale: 79_000 });
+    const rev660 = computeDiscount({ mode: 'price', original: 100_000, sale: 66_000 });
+    const ship30k10 = discountWithShipping({ original: 30_000, rate: 10, shipping: DISC_SHIPPING_FEE });
+    const ship20k10 = discountWithShipping({ original: 20_000, rate: 10, shipping: DISC_SHIPPING_FEE });
+    const ship50k3010 = discountWithShipping({ original: 50_000, rate: 30, extraRate: 10, shipping: DISC_SHIPPING_FEE });
+    const ship100k3010 = discountWithShipping({ original: 100_000, rate: 30, extraRate: 10, shipping: DISC_SHIPPING_FEE });
+    const vat110 = vatSupply(100_000);
+    const vatShop = computeDiscount({ mode: 'rate', original: vat110.total, rate: 10 });
+    const vatShop3010 = computeDiscount({ mode: 'rate', original: vat110.total, rate: 30, extraRate: 10 });
+    const vatDef = vatTotal(vatShop3010.finalPrice);
+    const vat10 = vatTotal(vatShop.finalPrice);
+    const p20kCoupon = computeDiscount({ mode: 'rate', original: 20_000, rate: 0, extraRate: 0, coupon: 5_000 });
+    const pts5 = Math.round(c3010.finalPrice * 0.05);
+    const pts10 = Math.round(c3010.finalPrice * 0.1);
+    const effWith5 = 1 - (c3010.finalPrice - pts5) / 100_000;
+    const effWith10 = 1 - (c3010.finalPrice - pts10) / 100_000;
+    const adEx = computeDiscount({ mode: 'price', original: 59_000, sale: 29_500 });
+    const tenHalves = 1 - 0.5 ** 10;
+    return `
+<p class="lead">정가 100,000원짜리 상품에 <strong>30% 할인</strong>을 받고 결제 직전에 <strong>추가 10% 쿠폰</strong>을 붙이면 얼마를 낼까요. 40%가 빠진 60,000원이 아니라 <strong>${num(c3010.finalPrice)}원</strong>입니다. 두 번째 10%는 정가가 아니라 이미 30% 깎인 70,000원에 붙기 때문이고, 실제 할인율은 40%가 아니라 <strong>${pct(c3010.effectiveRate, 0)}</strong>입니다. 이 글은 <a href="${UP}discount/">할인율 계산기</a>와 같은 코드로 중복 할인·정액 쿠폰·적립·부가세·배송비를 계산하고, "80% 할인" 광고의 정가가 어떤 기준이어야 하는지(표시·광고의 공정화에 관한 법률)까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#answer">답부터 — 100,000원에 30%+10%는 63,000원</a></li>
+    <li><a href="#why">왜 더하기가 아니라 곱하기인가</a></li>
+    <li><a href="#matrix">중복 할인 한눈에 — 실질 할인율 25칸 표</a></li>
+    <li><a href="#coupon">정액 쿠폰 — 순서가 결과를 바꾼다</a></li>
+    <li><a href="#reverse">판매가만 알 때 — 할인율 역산</a></li>
+    <li><a href="#point">적립·포인트·1+1 — 표기가 같아도 효과는 다르다</a></li>
+    <li><a href="#hidden">숨은 비용 — 부가세와 배송비</a></li>
+    <li><a href="#ad">"80% 할인" — 그 정가는 얼마나 오래 그 가격이었나</a></li>
+    <li><a href="#checklist">결제 전 할인율 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="answer">1. 답부터 — 100,000원에 30%+10%는 ${num(c3010.finalPrice)}원</h2>
+<p>마트와 쇼핑몰에서 가장 흔한 문구가 "30% 할인, 추가 10% 쿠폰"입니다. 두 숫자를 더해 40% 할인이라고 생각하기 쉽지만, 두 번째 10%는 정가 100,000원이 아니라 30%가 빠진 70,000원에 붙습니다. 70,000원의 10%는 7,000원이니 낼 돈은 ${num(c3010.finalPrice)}원, 깎인 금액은 ${num(c3010.discountAmount)}원으로 정가의 ${pct(c3010.effectiveRate, 0)}입니다. 더한 값 40%보다 3%p, 금액으로 ${num(30_000 + 10_000 - c3010.discountAmount)}원이 작습니다.</p>
+${discountComboTable()}
+<p>표는 <a href="${UP}discount/">할인율 계산기</a>를 그대로 돌려 나온 값입니다. 30%에 추가 30%를 붙이면 60%가 아니라 ${pct(c3030.effectiveRate, 0)}이고, 50%에 추가 50%를 붙이면 100%가 아니라 ${pct(c5050.effectiveRate, 0)}입니다. 반대로 20%에 추가 10%는 ${pct(c2010.effectiveRate, 0)}로 더한 값(30%)보다 2%p 작습니다. 할인율이 작을수록 어긋남도 작아서, 10%끼리 겹치면 ${pct(computeDiscount({ mode: 'rate', original: 100_000, rate: 10, extraRate: 10 }).effectiveRate, 0)}로 차이가 1%p뿐입니다.</p>
+<p>주의할 점은 표의 '실질 할인율'이 <strong>정가 대비 실제로 깎인 비율</strong>이라는 것입니다. 30% 할인 뒤 추가 10%를 받았다고 해서 "총 40% 할인받았다"고 말하면 실제보다 ${num(30_000 + 10_000 - c3010.discountAmount)}원을 더 깎은 것처럼 과장하는 셈입니다. 쇼핑몰의 할인율 표기가 이 계산과 맞는지 보려면 판매가를 정가로 나눠 확인하면 됩니다(8절).</p>
+
+<h2 id="why">2. 왜 더하기가 아니라 곱하기인가</h2>
+<p>이유는 간단합니다. 할인은 "남은 가격의 비율"로 붙기 때문입니다. 정가를 100으로 놓으면 첫 할인 뒤에는 70이 남고, 두 번째 할인은 그 70의 10%인 7을 깎습니다. 남는 것은 63입니다. 식으로 쓰면 <strong>최종 가격 = 정가 × (1 − r₁) × (1 − r₂)</strong>이고, 실질 할인율은 1에서 이 곱을 뺀 값입니다. 1 − 0.7 × 0.9 = 0.37, 즉 37%입니다.</p>
+<p>곱셈은 순서를 바꿔도 같습니다. 10%를 먼저 깎고 30%를 나중에 깎아도 ${num(c3010rev.finalPrice)}원으로 같습니다. 할인이 세 개면 식에 항을 하나 더 붙입니다. 정가 100,000원에 20%, 30%, 10%가 차례로 붙으면 100,000 × 0.8 × 0.7 × 0.9 = ${num(chain2510.finalPrice)}원이고 실질 할인율은 ${pct(chain2510.effectiveRate)}입니다(남은 금액 50,400원을 그대로 할인율로 읽어 50.4%라고 하기 쉬운데, 할인율은 100 − 50.4 = 49.6%입니다). 반면 정액 쿠폰은 곱셈이 아니라 뺄셈이라 순서를 바꾸면 결과가 달라집니다(4절).</p>
+<p>겹쳐도 0원이 되지 않는다는 점도 기억하세요. 50% 할인을 열 번 겹치면 1 − 0.5<sup>10</sup> = ${pct(tenHalves, 2)}로 100%에 거의 닿지만, 할인율이 100%에 닿지 않는 한 남는 금액은 있습니다. "50% + 50% = 100%"라는 문구는 그래서 틀린 말이고, ${num(c5050.finalPrice)}원을 냅니다.</p>
+
+<h2 id="matrix">3. 중복 할인 한눈에 — 실질 할인율 ${DISC_RATES.length * DISC_EXTRAS.length}칸 표</h2>
+<p>매번 식을 세우기 번거롭다면 아래 표를 보면 됩니다. 왼쪽 줄이 먼저 적용하는 할인, 위 칸이 추가 할인입니다. 굵은 숫자가 실질 할인율, 작은 숫자가 정가 100,000원 기준 최종 가격입니다.</p>
+${discountMatrixTable()}
+<p>표에서 읽을 것이 세 가지 있습니다. 첫째, 30%에 50%를 겹치면 ${pct(computeDiscount({ mode: 'rate', original: 100_000, rate: 30, extraRate: 50 }).effectiveRate)}이고 50%에 50%를 겹치면 ${pct(c5050.effectiveRate)}입니다. 둘째, 표의 어느 칸도 행과 열 두 숫자의 합(예: 30%+20%=50%)에 닿지 않습니다. 셋째, 비율 할인 두 개는 순서를 바꿔도 같은 값이라(30%+10%는 왼쪽 30% 줄과 10% 칸이든 10% 줄과 30% 칸이든 ${pct(c3010.effectiveRate)}) 대각선을 기준으로 값이 대칭입니다.</p>
+<p>할인이 하나면 그냥 그 비율입니다. 계산기 기본값(정가 50,000원, 30%)처럼 한 번만 깎으면 ${num(computeDiscount({ mode: 'rate', original: 50_000, rate: 30 }).finalPrice)}원, 할인율 30.0%입니다. 추가 할인율에 0을 넣으면 이 경우입니다.</p>
+
+<h2 id="coupon">4. 정액 쿠폰 — 순서가 결과를 바꾼다</h2>
+<p>비율 할인 두 개는 순서를 바꿔도 같지만, <strong>정액 쿠폰은 다릅니다</strong>. 쿠폰을 먼저 빼면 그만큼 비율 할인을 받을 금액이 줄어들기 때문입니다. 할인율 계산기는 쇼핑몰에서 가장 흔한 순서대로 <strong>비율 할인을 먼저 곱하고, 정액 쿠폰을 마지막에 뺍니다</strong>. 정가 100,000원에 30% 할인, 5,000원 쿠폰이면 ${num(c30.finalPrice)}원에서 5,000원을 빼 ${num(cCoupon5k.finalPrice)}원(실질 ${pct(cCoupon5k.effectiveRate)})입니다. 쿠폰을 먼저 빼면 (100,000 − 5,000) × 70% = ${num(cCoupon5kFirst)}원(${pct(1 - cCoupon5kFirst / 100_000)})으로 ${num(cCoupon5kFirst - cCoupon5k.finalPrice)}원을 더 냅니다.</p>
+${discountCouponTable()}
+<p>쿠폰이 클수록 차이도 커집니다. 20,000원 쿠폰이면 비율 할인 먼저일 때 ${num(cCoupon20k.finalPrice)}원, 쿠폰 먼저일 때 ${num(cCoupon20kFirst)}원으로 ${num(cCoupon20kFirst - cCoupon20k.finalPrice)}원 차이입니다. 차이를 계산하면 늘 쿠폰 금액의 30%(쿠폰 5,000원→${num(cCoupon5kFirst - cCoupon5k.finalPrice)}원, 20,000원→${num(cCoupon20kFirst - cCoupon20k.finalPrice)}원)입니다. 어느 쪽을 쓰는지는 쇼핑몰이 정하는 것이라 소비자가 고를 수 없으므로, 쿠폰이 큰 결제일수록 결제 화면의 최종 금액을 직접 확인하세요.</p>
+<p>정액 쿠폰은 금액이 글자 그대로라 <strong>정가가 낮을수록 할인율이 커집니다</strong>. 5,000원 쿠폰 하나라도 20,000원 상품에서는 ${pct(p20kCoupon.effectiveRate, 0)}이지만 200,000원 상품에서는 ${pct(computeDiscount({ mode: 'rate', original: 200_000, rate: 0, coupon: 5_000 }).effectiveRate, 1)}입니다.</p>
+${discountCouponSizeTable()}
+<p>조건도 함께 봐야 합니다. "5만원 이상 구매 시 5,000원" 쿠폰은 장바구니가 50,000원을 넘어야 쓸 수 있습니다. 못 채우면 할인율은 0%이고, 안 사던 상품을 더해 겨우 기준을 넘기면 할인받은 만큼 지출이 늘어 실질 할인율은 오히려 줄어듭니다.</p>
+
+<h2 id="reverse">5. 판매가만 알 때 — 할인율 역산</h2>
+<p>가격표에 판매가만 찍혀 있고 할인율이 안 보일 때는 <strong>할인율 = (정가 − 판매가) ÷ 정가</strong>로 거꾸로 구합니다. 할인율 계산기에서 계산 방향을 '판매가를 알 때 → 할인율'로 바꾸면 정가와 판매가만 넣어 같은 값을 얻을 수 있습니다.</p>
+${discountReverseTable()}
+<p>정가 50,000원을 35,000원에 팔면 ${pct(rev35.effectiveRate, 0)}(할인 금액 ${num(rev35.discountAmount)}원)입니다. 정가 100,000원 상품이 79,000원이면 ${pct(rev790.effectiveRate, 0)}, 66,000원이면 ${pct(rev660.effectiveRate, 0)}입니다. 표의 값은 원 단위에서 반올림하므로 99원 같은 끝자리가 남으면 할인율이 소수 둘째 자리에서 끊깁니다.</p>
+<p>할인율보다 <strong>금액</strong>이 클 때가 있습니다. 20,000원짜리 30% 할인은 ${num(c20k.discountAmount)}원, 100,000원짜리 10% 할인은 ${num(c100k10.discountAmount)}원입니다. 할인율은 30%와 10%인데 손에 남는 돈은 10% 쪽이 ${num(c100k10.discountAmount - c20k.discountAmount)}원 더 많습니다. 어떤 상품이 더 이득인지 따질 때는 할인율과 함께 깎이는 금액을 보세요.</p>
+<p>파는 사람이라면 반대 계산이 필요합니다. 정가 50,000원, 원가 30,000원인 상품은 <strong>할인율이 40%를 넘는 순간 한 푼도 남지 않습니다</strong>(50,000 × 0.6 = 30,000원). 원가가 40,000원이면 손익분기 할인율은 20%, 원가가 25,000원이면 50%입니다. 할인율의 상한은 정가가 아니라 원가가 정합니다.</p>
+
+<h2 id="point">6. 적립·포인트·1+1 — 표기가 같아도 효과는 다르다</h2>
+<p>"10% 적립"과 "10% 할인"은 같은 10%가 아닙니다. 10,000원짜리를 10% 할인받으면 9,000원을 내고 10,000원어치를 받습니다. 10% 적립은 10,000원을 내고 포인트 1,000원을 돌려받으니 11,000원어치를 받는 셈입니다. 그래서 적립률의 실질 할인율은 1,000 ÷ 11,000 = ${pct(discountPointRate(10), 2)}입니다.</p>
+${discountPointTable()}
+<p>같은 방식으로 묶음 판매도 계산합니다. 같은 값에 하나를 더 주는 <strong>1+1은 50% 할인</strong>이지만, 2+1은 ${pct(discountBundleRate(2), 2)}, 3+1은 ${pct(discountBundleRate(3), 1)}, 4+1은 ${pct(discountBundleRate(4), 0)}, 5+1은 ${pct(discountBundleRate(5), 1)}입니다. "하나 더"라는 문구는 그대로인데 개수가 늘수록 할인율은 반토막 아래로 내려갑니다.</p>
+<p>할인과 적립이 겹치면 효과는 더 커집니다. 정가 100,000원에 30%+10% 할인을 받아 ${num(c3010.finalPrice)}원을 냈는데 그 결제액의 5%를 포인트로 돌려받는다면 ${num(pts5)}원이 쌓여 실제 부담은 ${num(c3010.finalPrice - pts5)}원, 실질 할인율은 ${pct(effWith5, 2)}로 올라갑니다. 10% 적립이면 ${num(pts10)}원이 쌓여 ${pct(effWith10, 2)}입니다. 반대로 카드 할인은 "전월 실적 30만원 이상" 같은 조건을 못 채우면 0원이 되고 월 할인 한도에서 잘리기도 하니, 조건과 한도까지 확인하고 나서 할인율에 넣어야 합니다.</p>
+
+<h2 id="hidden">7. 숨은 비용 — 부가세와 배송비</h2>
+<p>우리가 쇼핑몰에서 보는 가격은 대부분 부가가치세가 포함된 가격입니다. 부가가치세율은 10%(부가가치세법 제30조)이고, 부가세 포함 110,000원은 공급가액 ${num(vat110.supply)}원 + 부가가치세 ${num(vat110.vat)}원입니다. 여기에 할인을 붙이면 할인액(에누리액)만큼 공급가액이 줄고 부가세도 함께 줄어듭니다. 부가가치세법 제29조 제5항 제1호가 에누리액을 공급가액에 넣지 않기 때문입니다.</p>
+${discountVatTable()}
+<p>부가세 포함 110,000원을 10% 할인하면 ${num(vatShop.finalPrice)}원이고, 그 안은 공급가액 ${num(vat10.supply)}원 + 부가가치세 ${num(vat10.vat)}원입니다. 30%+10%면 ${num(vatShop3010.finalPrice)}원 = 공급가액 ${num(vatDef.supply)}원 + 부가가치세 ${num(vatDef.vat)}원입니다. 부가세 별도로 적힌 사업자 간 가격이라면 이야기가 달라집니다. "110,000원(부가세 별도)"는 공급가액이 110,000원이라는 뜻이라 결제액은 ${num(computeVat({ mode: 'supply', amount: 110_000 }).total)}원입니다. 부가세 포함인지 별도인지는 <a href="${UP}vat/">부가세 계산기</a>로 금액을 나눠 확인할 수 있습니다.</p>
+<p>배송비는 할인율을 조용히 깎는 또 다른 비용입니다. 정가 30,000원 상품을 10% 할인받아 ${num(ship30k10.finalPrice)}원에 사면서 배송비 3,000원을 내면 총 ${num(ship30k10.paid)}원으로 정가 그대로입니다. 할인율 10%가 <strong>${pct(ship30k10.effectiveWithShipping, 0)}</strong>가 됩니다. 정가 20,000원 상품 10% 할인에 배송비 3,000원이면 ${num(ship20k10.paid)}원으로 정가보다 ${num(ship20k10.paid - 20_000)}원 더 냅니다(${pct(ship20k10.effectiveWithShipping, 0)}).</p>
+${discountShippingTable()}
+<p>정가 50,000원대에서는 30%+10% 할인(${pct(ship50k3010.effectiveRate)})도 배송비 3,000원을 더하면 ${pct(ship50k3010.effectiveWithShipping, 0)}, 정가 100,000원에서 30%+10%면 ${pct(ship100k3010.effectiveRate)}에서 ${pct(ship100k3010.effectiveWithShipping, 0)}로 내려갑니다. 금액이 클수록 배송비의 영향은 작아집니다. "무료배송 기준 3만원"을 채우려고 2만원짜리를 3만원으로 늘려 담는 것도 같은 함정입니다. 늘어난 1만원이 할인액보다 크면 손해입니다.</p>
+
+<h2 id="ad">8. "80% 할인" — 그 정가는 얼마나 오래 그 가격이었나</h2>
+<p>광고의 할인율은 계산을 떠나 기준을 먼저 봐야 합니다. 표시·광고의 공정화에 관한 법률 제3조 제1항은 소비자를 속이거나 잘못 알게 할 우려가 있는 거짓·과장 표시·광고를 금지하고, 공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」(공정거래위원회고시 제2019-11호)는 할인율에 대해 구체적인 기준을 둡니다.</p>
+<p>기준이 되는 가격(종전거래가격)은 그 사업자가 같은 상품을 <strong>최근 상당기간(과거 20일 정도) 동안 실제로 판매하던 가격</strong>이고, 그 기간에 거래 가격이 바뀌었다면 가장 낮았던 가격입니다. 허위의 종전거래가격을 기준으로 할인율을 계산해 표시하는 행위, 특별한 사유 없이 <strong>20일 이상 실제 거래한 적이 없는 가격</strong>을 종전거래가격으로 삼아 인하율을 과장하는 행위, 실제로 할인율이 높은 상품은 일부뿐인데 대부분이 높은 할인율로 파는 것처럼 과장하는 행위가 모두 부당한 표시·광고입니다.</p>
+<p>실제 조사에서도 이 기준이 문제 됐습니다. 공정거래위원회와 한국소비자원이 2026년 5월 19일 내놓은 온라인 쇼핑몰 가격 할인 표시 실태조사에 따르면, 설 선물세트 800개 상품 가운데 12.8%(102개)가 할인 기간에 정가를 올려 할인율을 과장했고 2.0%(16개)는 정가를 행사 전의 2배 이상, 최대 3배 이상 부풀렸습니다. 시간제한 할인 535개 상품 중 20.2%(108개)는 행사가 끝난 뒤에도 가격이 같거나 오히려 내려갔습니다. 2022년부터 2025년까지 4년간 1372소비자상담센터에 접수된 온라인 쇼핑몰 가격 할인 광고 관련 상담은 모두 606건이었습니다.</p>
+<p>가격을 보여 주는 방식에도 규칙이 있습니다. 전자상거래 등에서의 소비자보호에 관한 법률 제21조의2(2025년 2월 14일 시행)는 사업자가 상품 가격을 알리는 <strong>첫 화면</strong>에 소비자가 구매를 위해 반드시 내야 하는 총금액을 표시하도록 합니다. 공정거래위원회 지침은 첫 화면을 검색 결과 화면·상품 목록 화면·쇼핑몰 첫 화면으로 보고, 총금액에 세금·수수료는 물론 배송비·설치비까지 넣도록 예시합니다. 제휴 카드나 멤버십 가입 같은 조건을 갖춰야 받는 할인은 첫 화면에 할인 전 가격을 적고 상품 상세 화면에 조건을 밝혀야 합니다. 그래서 "회원 80% 할인" 같은 문구는 조건을 못 채우는 사람에게는 0원짜리 할인입니다.</p>
+<p>광고의 할인율이 맞는지는 직접 검산할 수 있습니다. 정가 59,000원짜리를 29,500원에 판다면 (59,000 − 29,500) ÷ 59,000 = ${pct(adEx.effectiveRate, 0)}입니다. 그 정가가 정말 최근 20일 넘게 붙어 있던 가격이었는지가 관건입니다.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>할인율 계산기는 정가·할인율·추가 할인율을 차례로 곱하고, 정액 쿠폰은 그 뒤에 뺍니다. 모든 결과는 원 단위에서 반올림합니다. 비율 할인 두 개는 순서를 바꿔도 같지만, 정액 쿠폰은 순서에 따라 달라지므로(4절 표) 쇼핑몰이 쿠폰을 먼저 뺀다면 금액이 조금 더 커집니다. 배송비·카드 청구할인·적립 포인트·부가가치세는 계산기에 넣지 않았으므로 이 글에서 같은 상수로 따로 계산해 표로 실었습니다. 판매가 모드에서는 정가와 판매가로 할인율만 계산합니다.</p>
+</div>
+
+<h2 id="checklist">9. 결제 전 할인율 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>30%+10%는 37%</strong>
+    <p>정가 100,000원이면 ${num(c3010.finalPrice)}원입니다. 40%로 계산한 60,000원보다 ${num(c3010.finalPrice - 60_000)}원 더 냅니다.</p>
+  </li>
+  <li>
+    <strong>할인은 더하지 말고 곱한다</strong>
+    <p>실질 할인율 = 1 − (1 − r₁)(1 − r₂). 50%+50%는 75%, 30%+30%는 ${pct(c3030.effectiveRate, 0)}입니다.</p>
+  </li>
+  <li>
+    <strong>정액 쿠폰은 비율 할인 뒤에</strong>
+    <p>30% 할인 + 5,000원 쿠폰이 ${num(cCoupon5k.finalPrice)}원. 쿠폰을 먼저 빼는 쇼핑몰이면 ${num(cCoupon5kFirst)}원으로 ${num(cCoupon5kFirst - cCoupon5k.finalPrice)}원 더 냅니다.</p>
+  </li>
+  <li>
+    <strong>정액 쿠폰은 정가가 낮을수록 이득</strong>
+    <p>5,000원 쿠폰이 20,000원 상품에서는 ${pct(p20kCoupon.effectiveRate, 0)}, 200,000원 상품에서는 ${pct(computeDiscount({ mode: 'rate', original: 200_000, rate: 0, coupon: 5_000 }).effectiveRate, 1)}입니다. 최소 주문금액을 채우려고 더 담지 않습니다.</p>
+  </li>
+  <li>
+    <strong>적립·1+1은 할인율로 바꿔서 비교</strong>
+    <p>적립 10%는 ${pct(discountPointRate(10), 2)}, 1+1은 50%, 2+1은 ${pct(discountBundleRate(2), 2)}, 3+1은 ${pct(discountBundleRate(3), 1)}입니다.</p>
+  </li>
+  <li>
+    <strong>부가세 포함인지 별도인지 확인</strong>
+    <p>부가세 포함 110,000원 10% 할인은 ${num(vatShop.finalPrice)}원(공급가액 ${num(vat10.supply)} + 부가세 ${num(vat10.vat)}). "부가세 별도"면 110,000원의 결제액이 ${num(computeVat({ mode: 'supply', amount: 110_000 }).total)}원입니다.</p>
+  </li>
+  <li>
+    <strong>배송비까지 더해 실질 할인율을 본다</strong>
+    <p>30,000원 10% 할인 + 배송비 3,000원은 실질 ${pct(ship30k10.effectiveWithShipping, 0)}. 20,000원 10% 할인 + 3,000원은 정가보다 ${num(ship20k10.paid - 20_000)}원 비쌉니다.</p>
+  </li>
+  <li>
+    <strong>광고 할인율은 종전거래가격(20일)으로 검산</strong>
+    <p>(정가 − 판매가) ÷ 정가. 20일 이상 실제 거래되지 않은 정가로 할인율을 적으면 과장 광고입니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>할인율 계산하기</strong>
+    <p>정가와 할인율·추가 할인율·정액 쿠폰을 넣으면 최종 가격과 실질 할인율을 한 줄씩 보여 줍니다. 판매가로 할인율을 거꾸로 구할 수도 있습니다.</p>
+  </div>
+  <a class="btn" href="${UP}discount/">할인율 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="${UP}discount/">할인율 계산기</a>
+  <a href="${UP}vat/">부가세 계산기</a>
+  <a href="${UP}guides/vat-second-period-final-return-2027/">부가세 확정신고 1월 25일, 얼마 내나</a>
+  <a href="${UP}guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세 15.4%</a>
+  <a href="${UP}guides/loan-interest-repayment-2026/">대출 이자 계산, 3가지 상환 방식 비교</a>
+</div>
+`;
+  },
+};
+
 /** @typedef {{slug:string,category:string,h1:string,title:string,description:string,summary:string,keywords:string[],related:string[],faq:{q:string,a:string}[],body:()=>string}} Guide */
 
 /** @type {Guide[]} */
@@ -10938,6 +11449,7 @@ export const GUIDES = [
   stockAverageGuide,
   pyeongGuide,
   propertyTaxGuide,
+  discountGuide,
 ].map((g) => ({
   ...g,
   // 발행·수정일은 글마다 따로 적지 않는다. 요율을 확인한 날(SITE.updated)과 글이

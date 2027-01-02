@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중복 할인 계산법 — 30%+10%는 40%가 아니라 37%, 쿠폰·적립·부가세·광고 할인율</title>
+<meta name="description" content="정가 100,000원에 30% 할인을 받고 추가 10% 쿠폰을 붙이면 63,000원, 실질 할인율은 40%가 아니라 37%입니다. 중복 할인은 더하지 않고 곱한다는 것과 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산, 적립 10%가 9.09%인 이유, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시광고법·전자상거래법)까지 계산기와 같은 코드로 정리했습니다.">
+<link rel="canonical" href="https://silsoocalc.com/guides/double-discount-calculation-2027/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="실속계산기">
+<meta property="og:title" content="중복 할인 계산법 — 30%+10%는 40%가 아니라 37%, 쿠폰·적립·부가세·광고 할인율">
+<meta property="og:description" content="정가 100,000원에 30% 할인을 받고 추가 10% 쿠폰을 붙이면 63,000원, 실질 할인율은 40%가 아니라 37%입니다. 중복 할인은 더하지 않고 곱한다는 것과 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산, 적립 10%가 9.09%인 이유, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시광고법·전자상거래법)까지 계산기와 같은 코드로 정리했습니다.">
+<meta property="og:url" content="https://silsoocalc.com/guides/double-discount-calculation-2027/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://silsoocalc.com/og/double-discount-calculation-2027.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="중복 할인 계산법 — 30%+10%는 40%가 아니라 37%, 쿠폰·적립·부가세·광고 할인율">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="중복 할인 계산법 — 30%+10%는 40%가 아니라 37%, 쿠폰·적립·부가세·광고 할인율">
+<meta name="twitter:description" content="정가 100,000원에 30% 할인을 받고 추가 10% 쿠폰을 붙이면 63,000원, 실질 할인율은 40%가 아니라 37%입니다. 중복 할인은 더하지 않고 곱한다는 것과 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산, 적립 10%가 9.09%인 이유, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시광고법·전자상거래법)까지 계산기와 같은 코드로 정리했습니다.">
+<meta name="twitter:image" content="https://silsoocalc.com/og/double-discount-calculation-2027.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%25230071e3%22%2F%3E%3Ctext%20y%3D%2272%22%20x%3D%2250%22%20text-anchor%3D%22middle%22%20font-size%3D%2258%22%20font-family%3D%22system-ui%22%20fill%3D%22white%22%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../../style.css?v=f54cf17c5b">
+<meta name="naver-site-verification" content="7f581fbb85ee2e4ec38d14ebd750bd2da44102f3">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"중복 할인 계산법 — 30%+10%는 37%","description":"정가 100,000원에 30% 할인을 받고 추가 10% 쿠폰을 붙이면 63,000원, 실질 할인율은 40%가 아니라 37%입니다. 중복 할인은 더하지 않고 곱한다는 것과 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산, 적립 10%가 9.09%인 이유, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시광고법·전자상거래법)까지 계산기와 같은 코드로 정리했습니다.","url":"https://silsoocalc.com/guides/double-discount-calculation-2027/","mainEntityOfPage":{"@type":"WebPage","@id":"https://silsoocalc.com/guides/double-discount-calculation-2027/"},"datePublished":"2027-01-02","dateModified":"2027-01-02","inLanguage":"ko-KR","articleSection":"생활·쇼핑","keywords":"중복 할인 계산, 할인율 계산법, 30% 할인 추가 10%, 이중 할인 계산, 쿠폰 할인 계산, 할인율 구하는 공식, 적립 할인율, 할인율 계산기","image":"https://silsoocalc.com/og/double-discount-calculation-2027.png","author":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"},"publisher":{"@type":"Organization","name":"실속계산기","url":"https://silsoocalc.com/"},"isAccessibleForFree":true},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://silsoocalc.com/"},{"@type":"ListItem","position":2,"name":"실속 가이드","item":"https://silsoocalc.com/guides/"},{"@type":"ListItem","position":3,"name":"중복 할인 계산법 — 30%+10%는 37%","item":"https://silsoocalc.com/guides/double-discount-calculation-2027/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"30% 할인에 추가 10%면 40% 할인인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 37%입니다. 정가 100,000원이면 30%를 먼저 깎아 70,000원이 되고, 그 가격에 10%를 다시 깎아 63,000원을 냅니다. 깎인 금액 37,000원은 정가의 37%입니다. 두 번째 할인은 정가가 아니라 이미 할인된 가격에 붙기 때문에 40%보다 3%p(3,000원) 작습니다."}},{"@type":"Question","name":"50% 할인에 추가 50%면 공짜인가요?","acceptedAnswer":{"@type":"Answer","text":"공짜가 아니라 75% 할인입니다. 100,000원이 50,000원이 되고, 다시 절반이 되어 25,000원을 냅니다. 1 − 0.5 × 0.5 = 0.75입니다. 할인율이 100% 미만인 할인을 아무리 겹쳐도 가격은 0원이 되지 않습니다."}},{"@type":"Question","name":"할인율 구하는 공식은?","acceptedAnswer":{"@type":"Answer","text":"할인율 = (정가 − 판매가) ÷ 정가 × 100입니다. 정가 50,000원인 상품을 35,000원에 판다면 (50,000 − 35,000) ÷ 50,000 = 30%입니다. 할인이 두 번 겹치면 실질 할인율 = 1 − (1 − r₁) × (1 − r₂)이고, r₁·r₂가 퍼센트라면 소수로 바꿔 곱합니다. 30%와 10%면 1 − 0.7 × 0.9 = 1 − 0.63 = 0.37, 즉 37%입니다."}},{"@type":"Question","name":"할인율과 쿠폰 중 뭐가 먼저 적용되나요?","acceptedAnswer":{"@type":"Answer","text":"쇼핑몰마다 다르지만 대부분은 비율 할인을 먼저 적용하고 정액 쿠폰을 나중에 뺍니다. 이 순서가 소비자에게 유리합니다. 정가 100,000원에 30% 할인, 5,000원 쿠폰이라면 비율 할인 먼저일 때 65,000원(실질 35.0%)이고, 쿠폰을 먼저 빼면 66,500원(33.5%)으로 1,500원 차이입니다."}},{"@type":"Question","name":"적립 10%는 할인 몇 %와 같나요?","acceptedAnswer":{"@type":"Answer","text":"할인 9.09%와 같습니다. 10,000원짜리를 10% 할인받으면 9,000원을 내고 10,000원어치를 받습니다(할인율 10%). 10% 적립은 10,000원을 내고 포인트 1,000원을 돌려받아 11,000원어치를 받는 셈이라 1,000 ÷ 11,000 = 9.09%입니다. 적립률이 20%면 16.67%, 30%면 23.08%입니다."}},{"@type":"Question","name":"1+1 행사는 몇 % 할인인가요?","acceptedAnswer":{"@type":"Answer","text":"같은 가격의 상품을 하나 더 주는 1+1은 50% 할인입니다. 2개 값(10,000원)으로 2개(20,000원어치)를 받기 때문입니다. 2+1이면 33.33%, 3+1이면 25.0%, 4+1이면 20%입니다. 개수가 늘수록 할인율은 빠르게 줄어듭니다."}},{"@type":"Question","name":"부가세 포함 가격에서 할인하면 부가세는 어떻게 되나요?","acceptedAnswer":{"@type":"Answer","text":"할인만큼 부가가치세도 줄어듭니다. 부가세 포함 110,000원(공급가액 100,000원 + 부가가치세 10,000원)을 10% 할인하면 99,000원이고, 공급가액 90,000원 + 부가가치세 9,000원입니다. 할인액(에누리액)은 공급가액에 넣지 않기 때문입니다(부가가치세법 제29조 제5항 제1호)."}},{"@type":"Question","name":"\"80% 할인\" 광고가 과장인지 어떻게 아나요?","acceptedAnswer":{"@type":"Answer","text":"할인율의 기준이 되는 정가(종전거래가격)가 실제로 최근 상당기간(과거 20일 정도) 그 가격에 판매된 적이 있는 가격이어야 합니다. 특별한 사유 없이 20일 이상 실제 거래한 적이 없는 가격을 종전거래가격으로 삼아 할인율을 표시하면 부당한 표시·광고입니다(공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」). 판매가와 정가를 놓고 (정가 − 판매가) ÷ 정가를 직접 계산해 보면 광고된 할인율이 맞는지 확인할 수 있습니다."}},{"@type":"Question","name":"정가와 판매가만 알 때 할인율은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"(정가 − 판매가) ÷ 정가로 계산합니다. 정가 50,000원인 상품을 35,000원에 팔면 (50,000 − 35,000) ÷ 50,000 = 30%입니다. 정가 100,000원인 상품이 79,000원이면 21%, 66,000원이면 34%입니다."}}]}]</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4938403972568444" crossorigin="anonymous"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CSTXCW6DB1"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-CSTXCW6DB1');</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">실속<span class="dot">.</span>계산기</a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <div class="nav-item">
+      <a class="nav-top" href="../../#cat-pay">급여</a>
+      <div class="nav-menu" role="group" aria-label="급여·노동 계산기">
+        <div class="nav-menu-title">급여·노동 · 12종</div>
+        <a href="../../salary/">연봉 실수령액</a>
+        <a href="../../bonus/">성과급 · 인센티브 실수령액</a>
+        <a href="../../year-end/">연말정산 환급금</a>
+        <a href="../../reverse-salary/">실수령액 역산</a>
+        <a href="../../minimum-wage/">최저임금 · 주휴수당</a>
+        <a href="../../part-time-pay/">주휴수당 포함 알바 급여</a>
+        <a href="../../overtime/">시간외수당</a>
+        <a href="../../four-insurance/">4대보험</a>
+        <a href="../../severance/">퇴직금</a>
+        <a href="../../retirement-tax/">퇴직소득세</a>
+        <a href="../../unemployment/">실업급여</a>
+        <a href="../../annual-leave/">연차수당</a>
+      </div>
+    </div>
+      <div class="nav-item">
+      <a class="nav-top" href="../../#cat-finance">금융</a>
+      <div class="nav-menu" role="group" aria-label="금융 계산기">
+        <div class="nav-menu-title">금융 · 6종</div>
+        <a href="../../loan/">대출 이자</a>
+        <a href="../../dsr/">DSR 대출한도</a>
+        <a href="../../deposit/">예금 · 적금 이자</a>
+        <a href="../../stock-average/">주식 평단가 · 물타기</a>
+        <a href="../../overseas-stock-tax/">해외주식 양도소득세</a>
+        <a href="../../dividend/">배당금 실수령액</a>
+      </div>
+    </div>
+      <div class="nav-item">
+      <a class="nav-top" href="../../#cat-realestate">부동산</a>
+      <div class="nav-menu" role="group" aria-label="부동산 계산기">
+        <div class="nav-menu-title">부동산 · 5종</div>
+        <a href="../../acquisition-tax/">부동산 취득세</a>
+        <a href="../../property-tax/">재산세</a>
+        <a href="../../jeonse/">전월세 전환</a>
+        <a href="../../brokerage-fee/">부동산 중개수수료(복비)</a>
+        <a href="../../pyeong/">평수</a>
+      </div>
+    </div>
+      <div class="nav-item">
+      <a class="nav-top" href="../../#cat-tax">세금</a>
+      <div class="nav-menu" role="group" aria-label="세금 계산기">
+        <div class="nav-menu-title">세금 · 7종</div>
+        <a href="../../transfer-tax/">부동산 양도소득세</a>
+        <a href="../../gift-tax/">증여세</a>
+        <a href="../../inheritance-tax/">상속세</a>
+        <a href="../../car-tax/">자동차세</a>
+        <a href="../../vat/">부가세</a>
+        <a href="../../pension-tax/">연금저축 · IRP 세액공제</a>
+        <a href="../../freelancer-tax/">프리랜서 3.3% 실수령 · 환급</a>
+      </div>
+    </div>
+      <div class="nav-item">
+      <a class="nav-top" href="../../#cat-life">생활</a>
+      <div class="nav-menu" role="group" aria-label="생활 계산기">
+        <div class="nav-menu-title">생활 · 1종</div>
+        <a href="../../discount/">할인율</a>
+      </div>
+    </div>
+      <a href="../../guides/">실속 가이드</a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap article-wrap">
+  <header class="guide-head">
+    <nav class="breadcrumb"><a href="../../">홈</a> › <a href="../">실속 가이드</a> › 생활·쇼핑</nav>
+    <p class="guide-kicker">생활·쇼핑</p>
+    <h1>중복 할인 계산법 — 30%+10%는 37%</h1>
+    <p class="guide-meta"><span>2027-01-02 발행</span><span>읽는 시간 약 17분</span><span>2026년 기준</span></p>
+    <figure class="guide-cover">
+      <img src="../../og/double-discount-calculation-2027.png" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async" alt="중복 할인 계산법 — 30%+10%는 37% 대표 이미지">
+    </figure>
+  </header>
+
+  <article class="article">
+
+<p class="lead">정가 100,000원짜리 상품에 <strong>30% 할인</strong>을 받고 결제 직전에 <strong>추가 10% 쿠폰</strong>을 붙이면 얼마를 낼까요. 40%가 빠진 60,000원이 아니라 <strong>63,000원</strong>입니다. 두 번째 10%는 정가가 아니라 이미 30% 깎인 70,000원에 붙기 때문이고, 실제 할인율은 40%가 아니라 <strong>37%</strong>입니다. 이 글은 <a href="../../discount/">할인율 계산기</a>와 같은 코드로 중복 할인·정액 쿠폰·적립·부가세·배송비를 계산하고, "80% 할인" 광고의 정가가 어떤 기준이어야 하는지(표시·광고의 공정화에 관한 법률)까지 정리했습니다.</p>
+
+<nav class="toc" aria-label="목차">
+  <strong>이 글에서 다루는 것</strong>
+  <ol>
+    <li><a href="#answer">답부터 — 100,000원에 30%+10%는 63,000원</a></li>
+    <li><a href="#why">왜 더하기가 아니라 곱하기인가</a></li>
+    <li><a href="#matrix">중복 할인 한눈에 — 실질 할인율 25칸 표</a></li>
+    <li><a href="#coupon">정액 쿠폰 — 순서가 결과를 바꾼다</a></li>
+    <li><a href="#reverse">판매가만 알 때 — 할인율 역산</a></li>
+    <li><a href="#point">적립·포인트·1+1 — 표기가 같아도 효과는 다르다</a></li>
+    <li><a href="#hidden">숨은 비용 — 부가세와 배송비</a></li>
+    <li><a href="#ad">"80% 할인" — 그 정가는 얼마나 오래 그 가격이었나</a></li>
+    <li><a href="#checklist">결제 전 할인율 체크리스트</a></li>
+  </ol>
+</nav>
+
+<h2 id="answer">1. 답부터 — 100,000원에 30%+10%는 63,000원</h2>
+<p>마트와 쇼핑몰에서 가장 흔한 문구가 "30% 할인, 추가 10% 쿠폰"입니다. 두 숫자를 더해 40% 할인이라고 생각하기 쉽지만, 두 번째 10%는 정가 100,000원이 아니라 30%가 빠진 70,000원에 붙습니다. 70,000원의 10%는 7,000원이니 낼 돈은 63,000원, 깎인 금액은 37,000원으로 정가의 37%입니다. 더한 값 40%보다 3%p, 금액으로 3,000원이 작습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>할인 조합</th><th>그냥 더하면</th><th>최종 가격</th><th>실질 할인율</th><th>차이</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val">30%</td>
+    <td class="val">30%</td>
+    <td class="val"><strong>70,000원</strong></td>
+    <td class="val"><strong>30.0%</strong></td>
+    <td class="val">0%p</td>
+  </tr>
+<tr class="hl">
+    <td class="val">30% → 추가 10%</td>
+    <td class="val">40%</td>
+    <td class="val"><strong>63,000원</strong></td>
+    <td class="val"><strong>37.0%</strong></td>
+    <td class="val">3%p</td>
+  </tr>
+<tr>
+    <td class="val">30% → 추가 20%</td>
+    <td class="val">50%</td>
+    <td class="val"><strong>56,000원</strong></td>
+    <td class="val"><strong>44.0%</strong></td>
+    <td class="val">6%p</td>
+  </tr>
+<tr>
+    <td class="val">30% → 추가 30%</td>
+    <td class="val">60%</td>
+    <td class="val"><strong>49,000원</strong></td>
+    <td class="val"><strong>51.0%</strong></td>
+    <td class="val">9%p</td>
+  </tr>
+<tr>
+    <td class="val">20% → 추가 10%</td>
+    <td class="val">30%</td>
+    <td class="val"><strong>72,000원</strong></td>
+    <td class="val"><strong>28.0%</strong></td>
+    <td class="val">2%p</td>
+  </tr>
+<tr>
+    <td class="val">40% → 추가 10%</td>
+    <td class="val">50%</td>
+    <td class="val"><strong>54,000원</strong></td>
+    <td class="val"><strong>46.0%</strong></td>
+    <td class="val">4%p</td>
+  </tr>
+<tr>
+    <td class="val">50% → 추가 10%</td>
+    <td class="val">60%</td>
+    <td class="val"><strong>45,000원</strong></td>
+    <td class="val"><strong>55.0%</strong></td>
+    <td class="val">5%p</td>
+  </tr>
+<tr>
+    <td class="val">50% → 추가 50%</td>
+    <td class="val">100%</td>
+    <td class="val"><strong>25,000원</strong></td>
+    <td class="val"><strong>75.0%</strong></td>
+    <td class="val">25%p</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원 기준. <a href="../../discount/">할인율 계산기</a>의 computeDiscount 를 그대로 호출한 값(원 단위 반올림)입니다. '그냥 더하면'은 두 할인율을 단순히 더한 값(naiveSum)이고, '차이'는 그 값과 실제 할인율의 차이입니다.</p>
+<p>표는 <a href="../../discount/">할인율 계산기</a>를 그대로 돌려 나온 값입니다. 30%에 추가 30%를 붙이면 60%가 아니라 51%이고, 50%에 추가 50%를 붙이면 100%가 아니라 75%입니다. 반대로 20%에 추가 10%는 28%로 더한 값(30%)보다 2%p 작습니다. 할인율이 작을수록 어긋남도 작아서, 10%끼리 겹치면 19%로 차이가 1%p뿐입니다.</p>
+<p>주의할 점은 표의 '실질 할인율'이 <strong>정가 대비 실제로 깎인 비율</strong>이라는 것입니다. 30% 할인 뒤 추가 10%를 받았다고 해서 "총 40% 할인받았다"고 말하면 실제보다 3,000원을 더 깎은 것처럼 과장하는 셈입니다. 쇼핑몰의 할인율 표기가 이 계산과 맞는지 보려면 판매가를 정가로 나눠 확인하면 됩니다(8절).</p>
+
+<h2 id="why">2. 왜 더하기가 아니라 곱하기인가</h2>
+<p>이유는 간단합니다. 할인은 "남은 가격의 비율"로 붙기 때문입니다. 정가를 100으로 놓으면 첫 할인 뒤에는 70이 남고, 두 번째 할인은 그 70의 10%인 7을 깎습니다. 남는 것은 63입니다. 식으로 쓰면 <strong>최종 가격 = 정가 × (1 − r₁) × (1 − r₂)</strong>이고, 실질 할인율은 1에서 이 곱을 뺀 값입니다. 1 − 0.7 × 0.9 = 0.37, 즉 37%입니다.</p>
+<p>곱셈은 순서를 바꿔도 같습니다. 10%를 먼저 깎고 30%를 나중에 깎아도 63,000원으로 같습니다. 할인이 세 개면 식에 항을 하나 더 붙입니다. 정가 100,000원에 20%, 30%, 10%가 차례로 붙으면 100,000 × 0.8 × 0.7 × 0.9 = 50,400원이고 실질 할인율은 49.6%입니다(남은 금액 50,400원을 그대로 할인율로 읽어 50.4%라고 하기 쉬운데, 할인율은 100 − 50.4 = 49.6%입니다). 반면 정액 쿠폰은 곱셈이 아니라 뺄셈이라 순서를 바꾸면 결과가 달라집니다(4절).</p>
+<p>겹쳐도 0원이 되지 않는다는 점도 기억하세요. 50% 할인을 열 번 겹치면 1 − 0.5<sup>10</sup> = 99.90%로 100%에 거의 닿지만, 할인율이 100%에 닿지 않는 한 남는 금액은 있습니다. "50% + 50% = 100%"라는 문구는 그래서 틀린 말이고, 25,000원을 냅니다.</p>
+
+<h2 id="matrix">3. 중복 할인 한눈에 — 실질 할인율 25칸 표</h2>
+<p>매번 식을 세우기 번거롭다면 아래 표를 보면 됩니다. 왼쪽 줄이 먼저 적용하는 할인, 위 칸이 추가 할인입니다. 굵은 숫자가 실질 할인율, 작은 숫자가 정가 100,000원 기준 최종 가격입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>먼저 ↓ · 추가 →</th><th>추가 5%</th><th>추가 10%</th><th>추가 20%</th><th>추가 30%</th><th>추가 50%</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val"><strong>10%</strong></td>
+    <td class="val"><strong>14.5%</strong><br><span class="table-note">85,500원</span></td>
+    <td class="val"><strong>19.0%</strong><br><span class="table-note">81,000원</span></td>
+    <td class="val"><strong>28.0%</strong><br><span class="table-note">72,000원</span></td>
+    <td class="val"><strong>37.0%</strong><br><span class="table-note">63,000원</span></td>
+    <td class="val"><strong>55.0%</strong><br><span class="table-note">45,000원</span></td>
+  </tr>
+<tr>
+    <td class="val"><strong>20%</strong></td>
+    <td class="val"><strong>24.0%</strong><br><span class="table-note">76,000원</span></td>
+    <td class="val"><strong>28.0%</strong><br><span class="table-note">72,000원</span></td>
+    <td class="val"><strong>36.0%</strong><br><span class="table-note">64,000원</span></td>
+    <td class="val"><strong>44.0%</strong><br><span class="table-note">56,000원</span></td>
+    <td class="val"><strong>60.0%</strong><br><span class="table-note">40,000원</span></td>
+  </tr>
+<tr>
+    <td class="val"><strong>30%</strong></td>
+    <td class="val"><strong>33.5%</strong><br><span class="table-note">66,500원</span></td>
+    <td class="val"><strong>37.0%</strong><br><span class="table-note">63,000원</span></td>
+    <td class="val"><strong>44.0%</strong><br><span class="table-note">56,000원</span></td>
+    <td class="val"><strong>51.0%</strong><br><span class="table-note">49,000원</span></td>
+    <td class="val"><strong>65.0%</strong><br><span class="table-note">35,000원</span></td>
+  </tr>
+<tr>
+    <td class="val"><strong>40%</strong></td>
+    <td class="val"><strong>43.0%</strong><br><span class="table-note">57,000원</span></td>
+    <td class="val"><strong>46.0%</strong><br><span class="table-note">54,000원</span></td>
+    <td class="val"><strong>52.0%</strong><br><span class="table-note">48,000원</span></td>
+    <td class="val"><strong>58.0%</strong><br><span class="table-note">42,000원</span></td>
+    <td class="val"><strong>70.0%</strong><br><span class="table-note">30,000원</span></td>
+  </tr>
+<tr>
+    <td class="val"><strong>50%</strong></td>
+    <td class="val"><strong>52.5%</strong><br><span class="table-note">47,500원</span></td>
+    <td class="val"><strong>55.0%</strong><br><span class="table-note">45,000원</span></td>
+    <td class="val"><strong>60.0%</strong><br><span class="table-note">40,000원</span></td>
+    <td class="val"><strong>65.0%</strong><br><span class="table-note">35,000원</span></td>
+    <td class="val"><strong>75.0%</strong><br><span class="table-note">25,000원</span></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원. 칸의 굵은 숫자가 실질 할인율, 아래 작은 숫자가 최종 가격입니다. 모든 칸이 computeDiscount({ original: 100000, rate, extraRate }) 호출값입니다. 비율 할인 두 개는 순서를 바꿔도 같은 칸이 되므로 왼쪽 줄과 위 칸을 뒤집어도 같은 숫자입니다(30%+10%와 10%+30%는 모두 37.0%).</p>
+<p>표에서 읽을 것이 세 가지 있습니다. 첫째, 30%에 50%를 겹치면 65.0%이고 50%에 50%를 겹치면 75.0%입니다. 둘째, 표의 어느 칸도 행과 열 두 숫자의 합(예: 30%+20%=50%)에 닿지 않습니다. 셋째, 비율 할인 두 개는 순서를 바꿔도 같은 값이라(30%+10%는 왼쪽 30% 줄과 10% 칸이든 10% 줄과 30% 칸이든 37.0%) 대각선을 기준으로 값이 대칭입니다.</p>
+<p>할인이 하나면 그냥 그 비율입니다. 계산기 기본값(정가 50,000원, 30%)처럼 한 번만 깎으면 35,000원, 할인율 30.0%입니다. 추가 할인율에 0을 넣으면 이 경우입니다.</p>
+
+<h2 id="coupon">4. 정액 쿠폰 — 순서가 결과를 바꾼다</h2>
+<p>비율 할인 두 개는 순서를 바꿔도 같지만, <strong>정액 쿠폰은 다릅니다</strong>. 쿠폰을 먼저 빼면 그만큼 비율 할인을 받을 금액이 줄어들기 때문입니다. 할인율 계산기는 쇼핑몰에서 가장 흔한 순서대로 <strong>비율 할인을 먼저 곱하고, 정액 쿠폰을 마지막에 뺍니다</strong>. 정가 100,000원에 30% 할인, 5,000원 쿠폰이면 70,000원에서 5,000원을 빼 65,000원(실질 35.0%)입니다. 쿠폰을 먼저 빼면 (100,000 − 5,000) × 70% = 66,500원(33.5%)으로 1,500원을 더 냅니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정액 쿠폰</th><th>비율 할인 먼저 (계산기)</th><th>실질 할인율</th><th>쿠폰 먼저</th><th>실질 할인율</th><th>차이</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val">0원</td>
+    <td class="val"><strong>70,000원</strong></td>
+    <td class="val">30.0%</td>
+    <td class="val">70,000원</td>
+    <td class="val">30.0%</td>
+    <td class="val">0원</td>
+  </tr>
+<tr>
+    <td class="val">3,000원</td>
+    <td class="val"><strong>67,000원</strong></td>
+    <td class="val">33.0%</td>
+    <td class="val">67,900원</td>
+    <td class="val">32.1%</td>
+    <td class="val">900원</td>
+  </tr>
+<tr class="hl">
+    <td class="val">5,000원</td>
+    <td class="val"><strong>65,000원</strong></td>
+    <td class="val">35.0%</td>
+    <td class="val">66,500원</td>
+    <td class="val">33.5%</td>
+    <td class="val">1,500원</td>
+  </tr>
+<tr>
+    <td class="val">10,000원</td>
+    <td class="val"><strong>60,000원</strong></td>
+    <td class="val">40.0%</td>
+    <td class="val">63,000원</td>
+    <td class="val">37.0%</td>
+    <td class="val">3,000원</td>
+  </tr>
+<tr>
+    <td class="val">20,000원</td>
+    <td class="val"><strong>50,000원</strong></td>
+    <td class="val">50.0%</td>
+    <td class="val">56,000원</td>
+    <td class="val">44.0%</td>
+    <td class="val">6,000원</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 100,000원에 30% 할인을 먼저 적용하는 조건입니다. '비율 할인 먼저'는 할인율 계산기의 computeDiscount 값을 그대로 쓴 것이고, '쿠폰 먼저'는 (정가 − 쿠폰) × 70%를 같은 원 단위 반올림으로 계산한 비교용 값입니다.</p>
+<p>쿠폰이 클수록 차이도 커집니다. 20,000원 쿠폰이면 비율 할인 먼저일 때 50,000원, 쿠폰 먼저일 때 56,000원으로 6,000원 차이입니다. 차이를 계산하면 늘 쿠폰 금액의 30%(쿠폰 5,000원→1,500원, 20,000원→6,000원)입니다. 어느 쪽을 쓰는지는 쇼핑몰이 정하는 것이라 소비자가 고를 수 없으므로, 쿠폰이 큰 결제일수록 결제 화면의 최종 금액을 직접 확인하세요.</p>
+<p>정액 쿠폰은 금액이 글자 그대로라 <strong>정가가 낮을수록 할인율이 커집니다</strong>. 5,000원 쿠폰 하나라도 20,000원 상품에서는 25%이지만 200,000원 상품에서는 2.5%입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>쿠폰 5,000원 적용 후</th><th>실질 할인율</th></tr></thead>
+  <tbody>
+<tr class="hl">
+    <td class="val">20,000원</td>
+    <td class="val">15,000원</td>
+    <td class="val"><strong>25.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">30,000원</td>
+    <td class="val">25,000원</td>
+    <td class="val"><strong>16.7%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">45,000원</td>
+    <td class="val"><strong>10.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">100,000원</td>
+    <td class="val">95,000원</td>
+    <td class="val"><strong>5.0%</strong></td>
+  </tr>
+<tr class="hl">
+    <td class="val">200,000원</td>
+    <td class="val">195,000원</td>
+    <td class="val"><strong>2.5%</strong></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">비율 할인 없이 정액 쿠폰 5,000원만 적용한 값입니다. 쿠폰 금액이 같으면 정가가 낮을수록 할인율이 커집니다.</p>
+<p>조건도 함께 봐야 합니다. "5만원 이상 구매 시 5,000원" 쿠폰은 장바구니가 50,000원을 넘어야 쓸 수 있습니다. 못 채우면 할인율은 0%이고, 안 사던 상품을 더해 겨우 기준을 넘기면 할인받은 만큼 지출이 늘어 실질 할인율은 오히려 줄어듭니다.</p>
+
+<h2 id="reverse">5. 판매가만 알 때 — 할인율 역산</h2>
+<p>가격표에 판매가만 찍혀 있고 할인율이 안 보일 때는 <strong>할인율 = (정가 − 판매가) ÷ 정가</strong>로 거꾸로 구합니다. 할인율 계산기에서 계산 방향을 '판매가를 알 때 → 할인율'로 바꾸면 정가와 판매가만 넣어 같은 값을 얻을 수 있습니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>판매가</th><th>할인 금액</th><th>할인율</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">45,000원</td>
+    <td class="val">5,000원</td>
+    <td class="val"><strong>10.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">40,000원</td>
+    <td class="val">10,000원</td>
+    <td class="val"><strong>20.0%</strong></td>
+  </tr>
+<tr class="hl">
+    <td class="val">50,000원</td>
+    <td class="val">35,000원</td>
+    <td class="val">15,000원</td>
+    <td class="val"><strong>30.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">30,000원</td>
+    <td class="val">20,000원</td>
+    <td class="val"><strong>40.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">25,000원</td>
+    <td class="val">25,000원</td>
+    <td class="val"><strong>50.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">20,000원</td>
+    <td class="val">30,000원</td>
+    <td class="val"><strong>60.0%</strong></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">정가 50,000원. <a href="../../discount/">할인율 계산기</a>에서 계산 방향을 '판매가를 알 때 → 할인율'로 고른 값(computeDiscount mode: 'price')입니다. 할인율 = (정가 − 판매가) ÷ 정가.</p>
+<p>정가 50,000원을 35,000원에 팔면 30%(할인 금액 15,000원)입니다. 정가 100,000원 상품이 79,000원이면 21%, 66,000원이면 34%입니다. 표의 값은 원 단위에서 반올림하므로 99원 같은 끝자리가 남으면 할인율이 소수 둘째 자리에서 끊깁니다.</p>
+<p>할인율보다 <strong>금액</strong>이 클 때가 있습니다. 20,000원짜리 30% 할인은 6,000원, 100,000원짜리 10% 할인은 10,000원입니다. 할인율은 30%와 10%인데 손에 남는 돈은 10% 쪽이 4,000원 더 많습니다. 어떤 상품이 더 이득인지 따질 때는 할인율과 함께 깎이는 금액을 보세요.</p>
+<p>파는 사람이라면 반대 계산이 필요합니다. 정가 50,000원, 원가 30,000원인 상품은 <strong>할인율이 40%를 넘는 순간 한 푼도 남지 않습니다</strong>(50,000 × 0.6 = 30,000원). 원가가 40,000원이면 손익분기 할인율은 20%, 원가가 25,000원이면 50%입니다. 할인율의 상한은 정가가 아니라 원가가 정합니다.</p>
+
+<h2 id="point">6. 적립·포인트·1+1 — 표기가 같아도 효과는 다르다</h2>
+<p>"10% 적립"과 "10% 할인"은 같은 10%가 아닙니다. 10,000원짜리를 10% 할인받으면 9,000원을 내고 10,000원어치를 받습니다. 10% 적립은 10,000원을 내고 포인트 1,000원을 돌려받으니 11,000원어치를 받는 셈입니다. 그래서 적립률의 실질 할인율은 1,000 ÷ 11,000 = 9.09%입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>적립률</th><th>10,000원 결제 시 적립</th><th>실질 할인율</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val">1%</td>
+    <td class="val">100원</td>
+    <td class="val"><strong>0.99%</strong></td>
+  </tr>
+<tr>
+    <td class="val">3%</td>
+    <td class="val">300원</td>
+    <td class="val"><strong>2.91%</strong></td>
+  </tr>
+<tr>
+    <td class="val">5%</td>
+    <td class="val">500원</td>
+    <td class="val"><strong>4.76%</strong></td>
+  </tr>
+<tr class="hl">
+    <td class="val">10%</td>
+    <td class="val">1,000원</td>
+    <td class="val"><strong>9.09%</strong></td>
+  </tr>
+<tr>
+    <td class="val">15%</td>
+    <td class="val">1,500원</td>
+    <td class="val"><strong>13.04%</strong></td>
+  </tr>
+<tr>
+    <td class="val">20%</td>
+    <td class="val">2,000원</td>
+    <td class="val"><strong>16.67%</strong></td>
+  </tr>
+<tr>
+    <td class="val">30%</td>
+    <td class="val">3,000원</td>
+    <td class="val"><strong>23.08%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50%</td>
+    <td class="val">5,000원</td>
+    <td class="val"><strong>33.33%</strong></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">적립 포인트를 현금처럼 1원당 1원으로 다 쓴다고 놓은 값입니다. 10,000원을 내고 1,000원을 적립받으면 11,000원어치를 받은 셈이라 1,000 ÷ 11,000 = 9.09%입니다. 적립률 ÷ (100 + 적립률)로 계산합니다.</p>
+<p>같은 방식으로 묶음 판매도 계산합니다. 같은 값에 하나를 더 주는 <strong>1+1은 50% 할인</strong>이지만, 2+1은 33.33%, 3+1은 25.0%, 4+1은 20%, 5+1은 16.7%입니다. "하나 더"라는 문구는 그대로인데 개수가 늘수록 할인율은 반토막 아래로 내려갑니다.</p>
+<p>할인과 적립이 겹치면 효과는 더 커집니다. 정가 100,000원에 30%+10% 할인을 받아 63,000원을 냈는데 그 결제액의 5%를 포인트로 돌려받는다면 3,150원이 쌓여 실제 부담은 59,850원, 실질 할인율은 40.15%로 올라갑니다. 10% 적립이면 6,300원이 쌓여 43.30%입니다. 반대로 카드 할인은 "전월 실적 30만원 이상" 같은 조건을 못 채우면 0원이 되고 월 할인 한도에서 잘리기도 하니, 조건과 한도까지 확인하고 나서 할인율에 넣어야 합니다.</p>
+
+<h2 id="hidden">7. 숨은 비용 — 부가세와 배송비</h2>
+<p>우리가 쇼핑몰에서 보는 가격은 대부분 부가가치세가 포함된 가격입니다. 부가가치세율은 10%(부가가치세법 제30조)이고, 부가세 포함 110,000원은 공급가액 100,000원 + 부가가치세 10,000원입니다. 여기에 할인을 붙이면 할인액(에누리액)만큼 공급가액이 줄고 부가세도 함께 줄어듭니다. 부가가치세법 제29조 제5항 제1호가 에누리액을 공급가액에 넣지 않기 때문입니다.</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>할인</th><th>할인 후 결제액</th><th>실질 할인율</th><th>공급가액</th><th>부가가치세</th></tr></thead>
+  <tbody>
+<tr>
+    <td class="val">10%</td>
+    <td class="val">99,000원</td>
+    <td class="val">10.0%</td>
+    <td class="val">90,000원</td>
+    <td class="val">9,000원</td>
+  </tr>
+<tr>
+    <td class="val">30%</td>
+    <td class="val">77,000원</td>
+    <td class="val">30.0%</td>
+    <td class="val">70,000원</td>
+    <td class="val">7,000원</td>
+  </tr>
+<tr class="hl">
+    <td class="val">30% → 추가 10%</td>
+    <td class="val">69,300원</td>
+    <td class="val">37.0%</td>
+    <td class="val">63,000원</td>
+    <td class="val">6,300원</td>
+  </tr>
+<tr>
+    <td class="val">50% → 추가 10%</td>
+    <td class="val">49,500원</td>
+    <td class="val">55.0%</td>
+    <td class="val">45,000원</td>
+    <td class="val">4,500원</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">부가세 포함 정가 110,000원(공급가액 100,000원 + 부가가치세 10,000원) 기준입니다. 할인 후 결제액은 computeDiscount, 공급가액·부가가치세는 <a href="../../vat/">부가세 계산기</a>의 computeVat(mode: 'total')로 합계금액에서 역산한 값입니다.</p>
+<p>부가세 포함 110,000원을 10% 할인하면 99,000원이고, 그 안은 공급가액 90,000원 + 부가가치세 9,000원입니다. 30%+10%면 69,300원 = 공급가액 63,000원 + 부가가치세 6,300원입니다. 부가세 별도로 적힌 사업자 간 가격이라면 이야기가 달라집니다. "110,000원(부가세 별도)"는 공급가액이 110,000원이라는 뜻이라 결제액은 121,000원입니다. 부가세 포함인지 별도인지는 <a href="../../vat/">부가세 계산기</a>로 금액을 나눠 확인할 수 있습니다.</p>
+<p>배송비는 할인율을 조용히 깎는 또 다른 비용입니다. 정가 30,000원 상품을 10% 할인받아 27,000원에 사면서 배송비 3,000원을 내면 총 30,000원으로 정가 그대로입니다. 할인율 10%가 <strong>0%</strong>가 됩니다. 정가 20,000원 상품 10% 할인에 배송비 3,000원이면 21,000원으로 정가보다 1,000원 더 냅니다(-5%).</p>
+<div class="steps-wrap">
+<table class="steps">
+  <thead><tr><th>정가</th><th>할인</th><th>상품 결제액</th><th>배송비 포함 결제액</th><th>실질 할인율 (상품만)</th><th>실질 할인율 (배송비 포함)</th></tr></thead>
+  <tbody>
+<tr class="hl">
+    <td class="val">20,000원</td>
+    <td class="val">10%</td>
+    <td class="val">18,000원</td>
+    <td class="val">21,000원</td>
+    <td class="val">10.0%</td>
+    <td class="val"><strong>-5.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">20,000원</td>
+    <td class="val">30%</td>
+    <td class="val">14,000원</td>
+    <td class="val">17,000원</td>
+    <td class="val">30.0%</td>
+    <td class="val"><strong>15.0%</strong></td>
+  </tr>
+<tr class="hl">
+    <td class="val">30,000원</td>
+    <td class="val">10%</td>
+    <td class="val">27,000원</td>
+    <td class="val">30,000원</td>
+    <td class="val">10.0%</td>
+    <td class="val"><strong>0.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">30,000원</td>
+    <td class="val">30%</td>
+    <td class="val">21,000원</td>
+    <td class="val">24,000원</td>
+    <td class="val">30.0%</td>
+    <td class="val"><strong>20.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">10%</td>
+    <td class="val">45,000원</td>
+    <td class="val">48,000원</td>
+    <td class="val">10.0%</td>
+    <td class="val"><strong>4.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">30%</td>
+    <td class="val">35,000원</td>
+    <td class="val">38,000원</td>
+    <td class="val">30.0%</td>
+    <td class="val"><strong>24.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">50,000원</td>
+    <td class="val">30% → 추가 10%</td>
+    <td class="val">31,500원</td>
+    <td class="val">34,500원</td>
+    <td class="val">37.0%</td>
+    <td class="val"><strong>31.0%</strong></td>
+  </tr>
+<tr>
+    <td class="val">100,000원</td>
+    <td class="val">30% → 추가 10%</td>
+    <td class="val">63,000원</td>
+    <td class="val">66,000원</td>
+    <td class="val">37.0%</td>
+    <td class="val"><strong>34.0%</strong></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-note">배송비를 3,000원으로 놓고 계산한 예시입니다. 상품 결제액은 computeDiscount 값이고, 배송비 포함 실질 할인율은 1 − (상품 결제액 + 배송비) ÷ 정가로 따로 계산했습니다. 할인율이 0%보다 작으면 할인받고도 정가보다 더 낸 것입니다.</p>
+<p>정가 50,000원대에서는 30%+10% 할인(37.0%)도 배송비 3,000원을 더하면 31%, 정가 100,000원에서 30%+10%면 37.0%에서 34%로 내려갑니다. 금액이 클수록 배송비의 영향은 작아집니다. "무료배송 기준 3만원"을 채우려고 2만원짜리를 3만원으로 늘려 담는 것도 같은 함정입니다. 늘어난 1만원이 할인액보다 크면 손해입니다.</p>
+
+<h2 id="ad">8. "80% 할인" — 그 정가는 얼마나 오래 그 가격이었나</h2>
+<p>광고의 할인율은 계산을 떠나 기준을 먼저 봐야 합니다. 표시·광고의 공정화에 관한 법률 제3조 제1항은 소비자를 속이거나 잘못 알게 할 우려가 있는 거짓·과장 표시·광고를 금지하고, 공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」(공정거래위원회고시 제2019-11호)는 할인율에 대해 구체적인 기준을 둡니다.</p>
+<p>기준이 되는 가격(종전거래가격)은 그 사업자가 같은 상품을 <strong>최근 상당기간(과거 20일 정도) 동안 실제로 판매하던 가격</strong>이고, 그 기간에 거래 가격이 바뀌었다면 가장 낮았던 가격입니다. 허위의 종전거래가격을 기준으로 할인율을 계산해 표시하는 행위, 특별한 사유 없이 <strong>20일 이상 실제 거래한 적이 없는 가격</strong>을 종전거래가격으로 삼아 인하율을 과장하는 행위, 실제로 할인율이 높은 상품은 일부뿐인데 대부분이 높은 할인율로 파는 것처럼 과장하는 행위가 모두 부당한 표시·광고입니다.</p>
+<p>실제 조사에서도 이 기준이 문제 됐습니다. 공정거래위원회와 한국소비자원이 2026년 5월 19일 내놓은 온라인 쇼핑몰 가격 할인 표시 실태조사에 따르면, 설 선물세트 800개 상품 가운데 12.8%(102개)가 할인 기간에 정가를 올려 할인율을 과장했고 2.0%(16개)는 정가를 행사 전의 2배 이상, 최대 3배 이상 부풀렸습니다. 시간제한 할인 535개 상품 중 20.2%(108개)는 행사가 끝난 뒤에도 가격이 같거나 오히려 내려갔습니다. 2022년부터 2025년까지 4년간 1372소비자상담센터에 접수된 온라인 쇼핑몰 가격 할인 광고 관련 상담은 모두 606건이었습니다.</p>
+<p>가격을 보여 주는 방식에도 규칙이 있습니다. 전자상거래 등에서의 소비자보호에 관한 법률 제21조의2(2025년 2월 14일 시행)는 사업자가 상품 가격을 알리는 <strong>첫 화면</strong>에 소비자가 구매를 위해 반드시 내야 하는 총금액을 표시하도록 합니다. 공정거래위원회 지침은 첫 화면을 검색 결과 화면·상품 목록 화면·쇼핑몰 첫 화면으로 보고, 총금액에 세금·수수료는 물론 배송비·설치비까지 넣도록 예시합니다. 제휴 카드나 멤버십 가입 같은 조건을 갖춰야 받는 할인은 첫 화면에 할인 전 가격을 적고 상품 상세 화면에 조건을 밝혀야 합니다. 그래서 "회원 80% 할인" 같은 문구는 조건을 못 채우는 사람에게는 0원짜리 할인입니다.</p>
+<p>광고의 할인율이 맞는지는 직접 검산할 수 있습니다. 정가 59,000원짜리를 29,500원에 판다면 (59,000 − 29,500) ÷ 59,000 = 50%입니다. 그 정가가 정말 최근 20일 넘게 붙어 있던 가격이었는지가 관건입니다.</p>
+
+<div class="callout">
+  <strong>계산기가 가정하는 것</strong>
+  <p>할인율 계산기는 정가·할인율·추가 할인율을 차례로 곱하고, 정액 쿠폰은 그 뒤에 뺍니다. 모든 결과는 원 단위에서 반올림합니다. 비율 할인 두 개는 순서를 바꿔도 같지만, 정액 쿠폰은 순서에 따라 달라지므로(4절 표) 쇼핑몰이 쿠폰을 먼저 뺀다면 금액이 조금 더 커집니다. 배송비·카드 청구할인·적립 포인트·부가가치세는 계산기에 넣지 않았으므로 이 글에서 같은 상수로 따로 계산해 표로 실었습니다. 판매가 모드에서는 정가와 판매가로 할인율만 계산합니다.</p>
+</div>
+
+<h2 id="checklist">9. 결제 전 할인율 체크리스트</h2>
+<ol class="checklist">
+  <li>
+    <strong>30%+10%는 37%</strong>
+    <p>정가 100,000원이면 63,000원입니다. 40%로 계산한 60,000원보다 3,000원 더 냅니다.</p>
+  </li>
+  <li>
+    <strong>할인은 더하지 말고 곱한다</strong>
+    <p>실질 할인율 = 1 − (1 − r₁)(1 − r₂). 50%+50%는 75%, 30%+30%는 51%입니다.</p>
+  </li>
+  <li>
+    <strong>정액 쿠폰은 비율 할인 뒤에</strong>
+    <p>30% 할인 + 5,000원 쿠폰이 65,000원. 쿠폰을 먼저 빼는 쇼핑몰이면 66,500원으로 1,500원 더 냅니다.</p>
+  </li>
+  <li>
+    <strong>정액 쿠폰은 정가가 낮을수록 이득</strong>
+    <p>5,000원 쿠폰이 20,000원 상품에서는 25%, 200,000원 상품에서는 2.5%입니다. 최소 주문금액을 채우려고 더 담지 않습니다.</p>
+  </li>
+  <li>
+    <strong>적립·1+1은 할인율로 바꿔서 비교</strong>
+    <p>적립 10%는 9.09%, 1+1은 50%, 2+1은 33.33%, 3+1은 25.0%입니다.</p>
+  </li>
+  <li>
+    <strong>부가세 포함인지 별도인지 확인</strong>
+    <p>부가세 포함 110,000원 10% 할인은 99,000원(공급가액 90,000 + 부가세 9,000). "부가세 별도"면 110,000원의 결제액이 121,000원입니다.</p>
+  </li>
+  <li>
+    <strong>배송비까지 더해 실질 할인율을 본다</strong>
+    <p>30,000원 10% 할인 + 배송비 3,000원은 실질 0%. 20,000원 10% 할인 + 3,000원은 정가보다 1,000원 비쌉니다.</p>
+  </li>
+  <li>
+    <strong>광고 할인율은 종전거래가격(20일)으로 검산</strong>
+    <p>(정가 − 판매가) ÷ 정가. 20일 이상 실제 거래되지 않은 정가로 할인율을 적으면 과장 광고입니다.</p>
+  </li>
+</ol>
+
+<div class="guide-cta">
+  <div>
+    <strong>할인율 계산하기</strong>
+    <p>정가와 할인율·추가 할인율·정액 쿠폰을 넣으면 최종 가격과 실질 할인율을 한 줄씩 보여 줍니다. 판매가로 할인율을 거꾸로 구할 수도 있습니다.</p>
+  </div>
+  <a class="btn" href="../../discount/">할인율 계산기 →</a>
+</div>
+
+<h2>함께 보면 좋은 것</h2>
+<div class="related">
+  <a href="../../discount/">할인율 계산기</a>
+  <a href="../../vat/">부가세 계산기</a>
+  <a href="../../guides/vat-second-period-final-return-2027/">부가세 확정신고 1월 25일, 얼마 내나</a>
+  <a href="../../guides/deposit-interest-tax-2026/">예금·적금 이자와 이자소득세 15.4%</a>
+  <a href="../../guides/loan-interest-repayment-2026/">대출 이자 계산, 3가지 상환 방식 비교</a>
+</div>
+
+
+<h2 class="sec">자주 묻는 질문</h2>
+<div class="faq">
+<details><summary>30% 할인에 추가 10%면 40% 할인인가요?</summary><div class="a">아닙니다. <strong>37%</strong>입니다. 정가 100,000원이면 30%를 먼저 깎아 70,000원이 되고, 그 가격에 10%를 다시 깎아 63,000원을 냅니다. 깎인 금액 37,000원은 정가의 37%입니다. 두 번째 할인은 정가가 아니라 이미 할인된 가격에 붙기 때문에 40%보다 3%p(3,000원) 작습니다.</div></details>
+<details><summary>50% 할인에 추가 50%면 공짜인가요?</summary><div class="a"><strong>공짜가 아니라 75% 할인</strong>입니다. 100,000원이 50,000원이 되고, 다시 절반이 되어 25,000원을 냅니다. 1 − 0.5 × 0.5 = 0.75입니다. 할인율이 100% 미만인 할인을 아무리 겹쳐도 가격은 0원이 되지 않습니다.</div></details>
+<details><summary>할인율 구하는 공식은?</summary><div class="a">할인율 = (정가 − 판매가) ÷ 정가 × 100입니다. 정가 50,000원인 상품을 35,000원에 판다면 (50,000 − 35,000) ÷ 50,000 = 30%입니다. 할인이 두 번 겹치면 실질 할인율 = 1 − (1 − r₁) × (1 − r₂)이고, r₁·r₂가 퍼센트라면 소수로 바꿔 곱합니다. 30%와 10%면 1 − 0.7 × 0.9 = 1 − 0.63 = 0.37, 즉 37%입니다.</div></details>
+<details><summary>할인율과 쿠폰 중 뭐가 먼저 적용되나요?</summary><div class="a">쇼핑몰마다 다르지만 대부분은 비율 할인을 먼저 적용하고 정액 쿠폰을 나중에 뺍니다. 이 순서가 소비자에게 유리합니다. 정가 100,000원에 30% 할인, 5,000원 쿠폰이라면 비율 할인 먼저일 때 65,000원(실질 35.0%)이고, 쿠폰을 먼저 빼면 66,500원(33.5%)으로 1,500원 차이입니다.</div></details>
+<details><summary>적립 10%는 할인 몇 %와 같나요?</summary><div class="a">할인 <strong>9.09%</strong>와 같습니다. 10,000원짜리를 10% 할인받으면 9,000원을 내고 10,000원어치를 받습니다(할인율 10%). 10% 적립은 10,000원을 내고 포인트 1,000원을 돌려받아 11,000원어치를 받는 셈이라 1,000 ÷ 11,000 = 9.09%입니다. 적립률이 20%면 16.67%, 30%면 23.08%입니다.</div></details>
+<details><summary>1+1 행사는 몇 % 할인인가요?</summary><div class="a">같은 가격의 상품을 하나 더 주는 1+1은 <strong>50% 할인</strong>입니다. 2개 값(10,000원)으로 2개(20,000원어치)를 받기 때문입니다. 2+1이면 33.33%, 3+1이면 25.0%, 4+1이면 20%입니다. 개수가 늘수록 할인율은 빠르게 줄어듭니다.</div></details>
+<details><summary>부가세 포함 가격에서 할인하면 부가세는 어떻게 되나요?</summary><div class="a">할인만큼 부가가치세도 줄어듭니다. 부가세 포함 110,000원(공급가액 100,000원 + 부가가치세 10,000원)을 10% 할인하면 99,000원이고, 공급가액 90,000원 + 부가가치세 9,000원입니다. 할인액(에누리액)은 공급가액에 넣지 않기 때문입니다(부가가치세법 제29조 제5항 제1호).</div></details>
+<details><summary>&quot;80% 할인&quot; 광고가 과장인지 어떻게 아나요?</summary><div class="a">할인율의 기준이 되는 정가(종전거래가격)가 실제로 최근 상당기간(과거 20일 정도) 그 가격에 판매된 적이 있는 가격이어야 합니다. 특별한 사유 없이 20일 이상 실제 거래한 적이 없는 가격을 종전거래가격으로 삼아 할인율을 표시하면 부당한 표시·광고입니다(공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」). 판매가와 정가를 놓고 (정가 − 판매가) ÷ 정가를 직접 계산해 보면 광고된 할인율이 맞는지 확인할 수 있습니다.</div></details>
+<details><summary>정가와 판매가만 알 때 할인율은 얼마인가요?</summary><div class="a">(정가 − 판매가) ÷ 정가로 계산합니다. 정가 50,000원인 상품을 35,000원에 팔면 (50,000 − 35,000) ÷ 50,000 = 30%입니다. 정가 100,000원인 상품이 79,000원이면 21%, 66,000원이면 34%입니다.</div></details>
+</div>
+
+    <p class="disclaimer">이 글의 숫자는 2027년 1월 2일 확인 기준이며, 할인율 계산기(computeDiscount)와 부가세 계산기(computeVat)를 그대로 호출해 계산했습니다. 법령·기준은 부가가치세법 제30조(세율 10%)·제29조 제5항 제1호(에누리액, 2027년 1월 1일 시행, 법률 제22149호), 표시·광고의 공정화에 관한 법률 제3조와 공정거래위원회 「부당한 표시·광고행위의 유형 및 기준 지정고시」(공정거래위원회고시 제2019-11호), 전자상거래 등에서의 소비자보호에 관한 법률 제21조의2(2025년 2월 14일 시행, 법률 제20302호)와 공정거래위원회 「전자상거래 등에서의 소비자보호 지침」(공정거래위원회고시 제2025-8호), 공정거래위원회·한국소비자원의 2026년 5월 19일 보도자료를 기준으로 확인했습니다. 쿠폰·할인의 실제 적용 순서와 조건은 쇼핑몰마다 다르므로 결제 화면의 최종 금액을 확인하세요. 잘못된 부분을 발견하면 <a href="https://github.com/k01800797-droid/kcalc-kr/issues" target="_blank" rel="noopener">GitHub 이슈</a>로 알려주세요.</p>
+
+    <section class="article-related">
+      <h2 class="sec">이 글에서 쓰는 계산기</h2>
+      <div class="link-cards">
+        <a class="link-card" href="../../discount/"><span class="lc-kicker">계산기</span><span class="lc-title">할인율 계산기</span><span class="lc-go">바로 계산 →</span></a>
+        <a class="link-card" href="../../vat/"><span class="lc-kicker">계산기</span><span class="lc-title">부가세 계산기</span><span class="lc-go">바로 계산 →</span></a>
+        <a class="link-card" href="../"><span class="lc-kicker">가이드</span><span class="lc-title">실속 가이드 전체</span><span class="lc-go">목록 보기 →</span></a>
+      </div>
+    </section>
+
+    <section class="article-related">
+      <h2 class="sec">함께 읽으면 좋은 가이드</h2>
+      <div class="link-cards">
+        <a class="link-card" href="../vat-second-period-final-return-2027/"><span class="lc-kicker">가이드 · 세금</span><span class="lc-title">부가세 확정신고 1월 25일, 얼마 내나</span><span class="lc-go">읽어 보기 →</span></a>
+        <a class="link-card" href="../deposit-interest-tax-2026/"><span class="lc-kicker">가이드 · 금융</span><span class="lc-title">예금·적금 이자와 이자소득세 15.4%</span><span class="lc-go">읽어 보기 →</span></a>
+        <a class="link-card" href="../loan-interest-repayment-2026/"><span class="lc-kicker">가이드 · 금융</span><span class="lc-title">대출 이자 계산, 3가지 상환 방식 비교</span><span class="lc-go">읽어 보기 →</span></a>
+      </div>
+    </section>
+
+    <nav class="guide-nav" aria-label="가이드 이동">
+      <a href="../">← 가이드 목록</a>
+      <a href="../property-tax-calculation-2027/">← 재산세 계산법 — 공시가격 5억이면 얼마?</a>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h3>급여·노동</h3>
+        <ul>
+          <li><a href="../../salary/">연봉 실수령액</a></li>
+          <li><a href="../../bonus/">성과급 · 인센티브 실수령액</a></li>
+          <li><a href="../../year-end/">연말정산 환급금</a></li>
+          <li><a href="../../reverse-salary/">실수령액 역산</a></li>
+          <li><a href="../../minimum-wage/">최저임금 · 주휴수당</a></li>
+          <li><a href="../../part-time-pay/">주휴수당 포함 알바 급여</a></li>
+          <li><a href="../../overtime/">시간외수당</a></li>
+          <li><a href="../../four-insurance/">4대보험</a></li>
+          <li><a href="../../severance/">퇴직금</a></li>
+          <li><a href="../../retirement-tax/">퇴직소득세</a></li>
+          <li><a href="../../unemployment/">실업급여</a></li>
+          <li><a href="../../annual-leave/">연차수당</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>금융</h3>
+        <ul>
+          <li><a href="../../loan/">대출 이자</a></li>
+          <li><a href="../../dsr/">DSR 대출한도</a></li>
+          <li><a href="../../deposit/">예금 · 적금 이자</a></li>
+          <li><a href="../../stock-average/">주식 평단가 · 물타기</a></li>
+          <li><a href="../../overseas-stock-tax/">해외주식 양도소득세</a></li>
+          <li><a href="../../dividend/">배당금 실수령액</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>부동산</h3>
+        <ul>
+          <li><a href="../../acquisition-tax/">부동산 취득세</a></li>
+          <li><a href="../../property-tax/">재산세</a></li>
+          <li><a href="../../jeonse/">전월세 전환</a></li>
+          <li><a href="../../brokerage-fee/">부동산 중개수수료(복비)</a></li>
+          <li><a href="../../pyeong/">평수</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>세금</h3>
+        <ul>
+          <li><a href="../../transfer-tax/">부동산 양도소득세</a></li>
+          <li><a href="../../gift-tax/">증여세</a></li>
+          <li><a href="../../inheritance-tax/">상속세</a></li>
+          <li><a href="../../car-tax/">자동차세</a></li>
+          <li><a href="../../vat/">부가세</a></li>
+          <li><a href="../../pension-tax/">연금저축 · IRP 세액공제</a></li>
+          <li><a href="../../freelancer-tax/">프리랜서 3.3% 실수령 · 환급</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>생활</h3>
+        <ul>
+          <li><a href="../../discount/">할인율</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>서비스</h3>
+        <ul>
+          <li><a href="../../guides/">실속 가이드</a></li>
+          <li><a href="../../salary-table/">연봉별 실수령액표</a></li>
+          <li><a href="../../rates/">2026년 요율 총정리</a></li>
+          <li><a href="../../about/">계산 근거와 한계</a></li>
+          <li><a href="../../editorial/">운영·편집 원칙</a></li>
+          <li><a href="../../updates/">업데이트 내역</a></li>
+          <li><a href="../../contact/">문의하기</a></li>
+          <li><a href="../../privacy/">개인정보처리방침</a></li>
+          <li><a href="../../license/">라이선스와 출처</a></li>
+          <li><a href="https://github.com/k01800797-droid/kcalc-kr" target="_blank" rel="noopener">소스코드 (GitHub)</a></li>
+          <li><a href="../../llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p class="footer-brand"><strong>실속계산기</strong> — 답만 주지 않습니다. 계산 과정과 법령 근거를 함께 보여줍니다.</p>
+      <p>2026년 기준 · 최종 확인 2027-01-02</p>
+      <p>실속계산기는 개인이 운영하는 독립 서비스입니다. 모든 계산 결과는 참고용으로, 세무·법률 자문이 아닙니다. 실제 신고·납부는 관계 기관이나 전문가를 통해 확인하세요.</p>
+      <p>계산 엔진: <a href="https://github.com/sweetheart-dev/kcalc" target="_blank" rel="noopener">kcalc</a> (MIT License, © 2026 IISweetHeartII)를 바탕으로 수정·추가 — <a href="../../license/">라이선스와 출처</a></p>
+    </div>
+  </div>
+</footer>
+<script type="module" src="../../js/app.js?v=f54cf17c5b"></script>
+</body>
+</html>

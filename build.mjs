@@ -651,11 +651,11 @@ function guideCard(g, { linkBase = '', imgBase = '', badge = '' } = {}) {
 </a>`;
 }
 
-/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 28편은 /guides/ 에서 본다. */
+/** 홈에는 최신 3편과 인기 3편만 추린다. 전체 29편은 /guides/ 에서 본다. */
 const HOME_GUIDE_PICKS = [
+  { slug: 'double-discount-calculation-2027', badge: '최신' },
   { slug: 'property-tax-calculation-2027', badge: '최신' },
   { slug: 'pyeong-sqm-conversion-2026', badge: '최신' },
-  { slug: 'stock-average-averaging-down-2026', badge: '최신' },
   { slug: 'salary-take-home-pay-2026', badge: '인기' },
   { slug: 'year-end-tax-refund-checklist-2026', badge: '인기' },
   { slug: 'dividend-tax-financial-income-2026', badge: '인기' },
@@ -1678,6 +1678,12 @@ function editorialPage() {
 }
 
 const SITE_UPDATES = [
+  {
+    date: '2027-01-02',
+    items: [
+      '실속 가이드 29편 「중복 할인 계산법 — 30%+10%는 37%」를 발행했습니다. 중복 할인은 더하지 않고 곱한다는 것(정가 100,000원 30%+10% → 63,000원, 실질 37%)과 실질 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산과 손익분기 할인율, 적립 10%가 9.09%인 이유와 1+1·2+1, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시·광고의 공정화에 관한 법률·전자상거래법 제21조의2, 공정거래위원회 2026년 5월 조사)을 계산기와 같은 코드로 정리했습니다.',
+    ],
+  },
   {
     date: '2027-01-01',
     items: [
