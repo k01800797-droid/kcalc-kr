@@ -7,6 +7,8 @@ import severance from '../src/calcs/severance.js';
 import unemployment from '../src/calcs/unemployment.js';
 import minWage from '../src/calcs/minimum-wage.js';
 import annualLeave from '../src/calcs/annual-leave.js';
+import * as RATES from '../src/data/rates.js';
+import { employeePremiums } from '../src/calcs/four-insurance.js';
 
 /** steps 배열에서 라벨로 값 하나를 꺼낸다. */
 const stepValue = (result, label) => {
@@ -136,17 +138,36 @@ describe('연봉 실수령액 계산기 (연말정산 기준)', () => {
   });
 });
 
-describe('2027년 요율 선택 (국민연금 10%·장기요양 13.90%)', () => {
-  test('4대보험 2027년 — 보수월액 300만원이면 299,841원 (2026년 291,521원)', () => {
+describe('2027년 요율 선택 (국민연금 10%·장기요양 13.90%·고용보험 2.0%)', () => {
+  test('4대보험 2027년 — 보수월액 300만원이면 302,841원 (2026년 291,521원)', () => {
     const r26 = fourIns.compute({ monthlyIncome: 3_000_000, rateYear: '2026' });
     const r27 = fourIns.compute({ monthlyIncome: 3_000_000, rateYear: '2027' });
     assert.equal(r26.total, 291_521);
-    assert.equal(r27.total, 299_841);
+    assert.equal(r27.total, 302_841);
     assert.equal(stepValue(r27, '국민연금'), 150_000); // 300만 × 5%
     assert.equal(stepValue(r27, '건강보험'), 107_850); // 7.19% 동결
     assert.equal(stepValue(r27, '장기요양보험'), 14_991); // 107,850 × 13.90%
-    assert.equal(stepValue(r27, '고용보험'), 27_000); // 0.9% 유지
-    assert.equal(r27.total - r26.total, 8_320);
+    assert.equal(stepValue(r27, '고용보험'), 30_000); // 300만 × 1.0% (대통령령 제37053호)
+    assert.equal(r27.total - r26.total, 11_320);
+  });
+
+  test('2027년 1월 1일부터 고용보험은 1.0%(총 2.0%)다', () => {
+    assert.equal(RATES.RATES_2027.employmentInsurance.employeeRate, 0.01);
+    assert.equal(RATES.RATES_2027.employmentInsurance.totalRate, 0.02);
+    assert.equal(RATES.EMPLOYMENT_INSURANCE.employeeRate, 0.009); // 2026년은 그대로
+  });
+
+  test('건강보험 보수월액보험료 상한 — 2027년 근로자 4,715,790원, 2026년 4,591,740원', () => {
+    const r27 = employeePremiums(300_000_000, 2027);
+    assert.equal(r27.health, 4_715_790);
+    assert.equal(r27.healthCapped, true);
+    assert.equal(r27.longTermCare, Math.floor(4_715_790 * 0.139)); // 상한이 걸린 건강보험료에 13.90%
+    const r26 = employeePremiums(300_000_000, 2026);
+    assert.equal(r26.health, 4_591_740);
+    assert.equal(r26.healthCapped, true);
+    // 상한 아래에서는 소득에 비례한다
+    assert.equal(employeePremiums(10_000_000, 2027).health, 359_500);
+    assert.equal(employeePremiums(10_000_000, 2027).healthCapped, false);
   });
 
   test('2027년 국민연금 상한(659만원)에서 근로자 부담은 월 329,500원', () => {
@@ -154,16 +175,17 @@ describe('2027년 요율 선택 (국민연금 10%·장기요양 13.90%)', () => 
     assert.equal(stepValue(r, '국민연금'), 329_500); // 659만 × 5%
   });
 
-  test('연봉 실수령액 2027년 — 5,000만원·식대 20만원·본인 1명이면 월 3,556,457원', () => {
+  test('연봉 실수령액 2027년 — 5,000만원·식대 20만원·본인 1명이면 월 3,553,145원', () => {
     const r26 = salary.compute({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1, rateYear: '2026' });
     const r27 = salary.compute({ annualSalary: 50_000_000, nonTaxableMonthly: 200_000, dependents: 1, rateYear: '2027' });
     assert.equal(r26.monthlyNet, 3_565_643);
-    assert.equal(r27.monthlyNet, 3_556_457);
+    assert.equal(r27.monthlyNet, 3_553_145);
+    assert.equal(r26.monthlyNet - r27.monthlyNet, 12_498);
     assert.equal(r27.rateYear, 2027);
     assert.equal(r27.insurance.pension, 198_333); // 보수월액 3,966,666 × 5%
     assert.equal(r27.insurance.health, 142_601);
     assert.equal(r27.insurance.longTermCare, 19_821); // 142,601 × 13.90%
-    assert.equal(r27.insurance.employment, 35_699);
+    assert.equal(r27.insurance.employment, 39_666); // 3,966,666 × 1.0%
   });
 
   test('2027년 요율에서도 연봉이 오르면 실수령액이 오른다 (단조성)', () => {
@@ -255,6 +277,18 @@ describe('실업급여 계산기 (고용보험법)', () => {
   test('소정급여일수: 가입 1년 미만은 나이와 무관하게 120일', () => {
     assert.equal(unemployment.compute({ dailyAverageWage: 112_000, age: 30, insuredYears: 0.5 }).benefitDays, 120);
     assert.equal(unemployment.compute({ dailyAverageWage: 112_000, age: 60, insuredYears: 0.5 }).benefitDays, 120);
+  });
+
+  test('2027년 1월 1일 이후 이직자 — 하한 68,480원 · 상한 약 70,568원 (대통령령 제37052호)', () => {
+    const low = unemployment.compute({ dailyAverageWage: 100_000, age: 35, insuredYears: 4, quitYear: '2027' });
+    assert.equal(low.dailyBenefit, 68_480); // 10,700 × 8 × 80%
+    assert.equal(low.hitFloor, true);
+    const high = unemployment.compute({ dailyAverageWage: 300_000, age: 35, insuredYears: 4, quitYear: '2027' });
+    assert.equal(high.dailyBenefit, 70_568); // 117,614.4 × 60% = 70,568.64 → 원 단위 절사
+    assert.equal(high.hitCeiling, true);
+    const mid = unemployment.compute({ dailyAverageWage: 115_000, age: 35, insuredYears: 4, quitYear: '2027' });
+    assert.equal(mid.dailyBenefit, 69_000); // 상·하한 사이
+    assert.equal(unemployment.compute({ dailyAverageWage: 100_000, age: 35, insuredYears: 4 }).dailyBenefit, 66_048); // 기본값은 2026년 기준
   });
 });
 

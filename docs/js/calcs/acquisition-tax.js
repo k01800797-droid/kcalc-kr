@@ -1,5 +1,5 @@
-import { ACQUISITION_TAX } from '../data/rates.js?v=f54cf17c5b';
-import { won, comma, percent } from '../lib/money.js?v=f54cf17c5b';
+import { ACQUISITION_TAX } from '../data/rates.js?v=ca9fa0d62b';
+import { won, comma, percent } from '../lib/money.js?v=ca9fa0d62b';
 
 /**
  * 주택 유상취득 표준세율 (지방세법 제11조 제1항 제8호).

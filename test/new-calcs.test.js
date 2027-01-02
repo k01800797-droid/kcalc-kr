@@ -25,6 +25,7 @@ import freelancerTax, {
   withholdFreelance,
   grossFromNet,
   simulateAnnualTax,
+  freelanceWithholding,
 } from '../src/calcs/freelancer-tax.js';
 import partTimePay, { computePartTimePay } from '../src/calcs/part-time-pay.js';
 import { MINIMUM_WAGE, BROKERAGE_FEE } from '../src/data/rates.js';
@@ -386,13 +387,56 @@ describe('프리랜서 3.3% 원천징수 (소득세법 제129조)', () => {
     const r = freelancerTax.compute({
       mode: 'net',
       grossAmount: 3_000_000,
-      desiredNet: 2_901_000,
+      desiredNet: 2_934_000,
       annualIncome: 36_000_000,
       baseRatePct: 64.1,
       excessRatePct: 49.7,
       dependents: 1,
     });
     assert.ok(Number.isFinite(r.net));
+    assert.ok(!/NaN|undefined/.test(JSON.stringify(r.steps)), '단계에 깨진 값이 있다');
+  });
+
+  test('2027년 1월 1일 이후 지급분 — 일반 인적용역 2.2% (소득세 2% + 지방소득세 0.2%)', () => {
+    const w = withholdFreelance(3_000_000, '2027');
+    assert.equal(w.incomeTax, 60_000); // 300만 × 2%
+    assert.equal(w.localTax, 6_000); // 60,000 × 10%
+    assert.equal(w.total, 66_000);
+    assert.equal(w.net, 2_934_000);
+    assert.equal(withholdFreelance(1_000_000, '2027').net, 978_000);
+  });
+
+  test('2027년 2.2% 역산 — 원하는 실수령액을 만족하는 가장 작은 세전 금액', () => {
+    for (const target of [1_000_000, 2_934_000, 3_500_000]) {
+      const gross = grossFromNet(target, '2027');
+      assert.ok(withholdFreelance(gross, '2027').net >= target, `${target}: 실수령이 목표보다 적다`);
+      assert.ok(withholdFreelance(gross - 1, '2027').net < target, `${target}: 더 작은 금액으로도 된다`);
+      assert.ok(gross <= 3_100_000 + target, `${target}: 역산 금액이 너무 크다`);
+    }
+  });
+
+  test('3.3% 유지 — 2026년 지급분과 2027년 예외 업종(의료보건·보험모집인·방문판매원·음료품 계약배달)', () => {
+    assert.equal(withholdFreelance(3_000_000, '2026').total, 99_000);
+    assert.equal(withholdFreelance(3_000_000, '2027-exempt').total, 99_000);
+    assert.equal(freelanceWithholding('2027').incomeTaxRate, 0.02);
+    assert.equal(freelanceWithholding('2027-exempt').incomeTaxRate, 0.03);
+    assert.equal(freelanceWithholding('2026').incomeTaxRate, 0.03);
+  });
+
+  test('계산기 기본값은 2027년 2.2% — 세전 300만원이면 실수령 2,934,000원', () => {
+    const r = freelancerTax.compute({
+      mode: 'net',
+      grossAmount: 3_000_000,
+      annualIncome: 36_000_000,
+      baseRatePct: 64.1,
+      excessRatePct: 49.7,
+      dependents: 1,
+    });
+    assert.equal(r.net, 2_934_000);
+    assert.equal(r.total, 66_000);
+    // 2027년 2.2% 기준 연 3,600만원은 기납부 792,000원
+    assert.equal(r.annual.prepaid, 792_000);
+    assert.ok(r.headline.some((h) => h.label.includes('2.2%')), '헤드라인에 2.2% 표시가 없다');
     assert.ok(!/NaN|undefined/.test(JSON.stringify(r.steps)), '단계에 깨진 값이 있다');
   });
 });

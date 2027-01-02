@@ -156,6 +156,9 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     assert.ok(html.includes(RATES.NATIONAL_PENSION.ceiling.toLocaleString('ko-KR')), '국민연금 상한액이 없다');
     assert.ok(html.includes(RATES.MINIMUM_WAGE.monthly.toLocaleString('ko-KR')), '최저임금 월환산액이 없다');
     assert.ok(html.includes(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling.toLocaleString('ko-KR')), '실업급여 상한액이 없다');
+    assert.ok(html.includes(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyCeiling.toLocaleString('ko-KR')), '2027년 실업급여 상한액이 없다');
+    assert.ok(html.includes(RATES.HEALTH_INSURANCE.monthlyCap.toLocaleString('ko-KR')), '건강보험 상한액이 없다');
+    assert.ok(html.includes(RATES.RATES_2027.healthInsurance.monthlyCap.toLocaleString('ko-KR')), '2027년 건강보험 상한액이 없다');
     assert.ok(!/NaN|undefined/.test(html), '요율표에 깨진 값이 있다');
   });
 
@@ -240,8 +243,8 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
       assert.ok(html.includes('class="keybox"'), `${p} 에 핵심 요약 박스가 없다`);
       assert.ok(html.includes('id="bonus-examples"'), `${p} 에 금액별 예시 표가 없다`);
       assert.ok(html.includes('21,652,860'), `${p} 에 3,000만원 실수령 예시가 없다`);
-      assert.ok(html.includes('21,623,100'), `${p} 에 2027년 요율 추정 예시가 없다`);
-      assert.ok(html.includes('2026-12-29 국무회의'), `${p} 에 고용보험 인상 의결 경계가 없다`);
+      assert.ok(html.includes('21,606,720'), `${p} 에 2027년 요율 예시가 없다`);
+      assert.ok(html.includes('대통령령 제37053호'), `${p} 에 고용보험 2.0% 확정 근거가 없다`);
       assert.ok(html.includes('간이세액표'), `${p} 에 원천징수 가정 구분이 없다`);
       assert.ok(html.includes('name="rateYear"'), `${p} 에 적용 요율 선택이 없다`);
       assert.ok(!/href="[^"]*(coupang|linkprice|tenping|aliexpress)/i.test(html), `${p} 에 제휴 링크가 있다`);
@@ -399,6 +402,45 @@ describe('빌드 산출물', { skip: built ? false : 'docs/ 가 없다. node bui
     assert.ok(editorial.includes('계산 엔진을 검증하는 방법'), 'editorial 에 검증 방식 항목이 없다');
     assert.ok(updates.includes('2026-12-27'), 'updates 에 2026-12-27 변경 이력이 없다');
     assert.ok(updates.includes('2026-12-07'), 'updates 에 개설일(2026-12-07) 이력이 없다');
+  });
+
+  test('2027 요율·구문구·오표기·관련 링크 수정이 페이지에 반영됐다', async () => {
+    // 고용보험 2.0% · 건강보험 상한
+    const four = await read('four-insurance/index.html');
+    assert.ok(four.includes('고용보험 2.0%'), '4대보험 2027 선택지에 고용보험 2.0%가 없다');
+    assert.ok(four.includes('9,431,580'), '4대보험 2027 건강보험 상한이 없다');
+    assert.ok(!four.includes('상한이 없어'), '건강보험 상한 없음 문구가 남아 있다');
+    assert.ok(!four.includes('공포 전이라'), '고용보험 공포 전 문구가 남아 있다');
+    // 실업급여 2027
+    const unemp = await read('unemployment/index.html');
+    assert.ok(unemp.includes('68,480') && unemp.includes('70,568'), '실업급여 2027 상·하한이 없다');
+    assert.ok(unemp.includes('66,048') && unemp.includes('68,100'), '2026년 이직자 종전 금액 안내가 없다');
+    assert.ok(unemp.includes('80만원'), '고용보험 가입 기준 월 보수 80만원 안내가 없다');
+    assert.ok(unemp.includes('value="2027"') && unemp.includes('value="2026"'), '이직일 기준 선택이 없다');
+    // 프리랜서 2.2%
+    const free = await read('freelancer-tax/index.html');
+    assert.ok(free.includes('2.2%'), '프리랜서 2.2% 안내가 없다');
+    assert.ok(free.includes('3.3% 유지'), '3.3% 유지 업종 안내가 없다');
+    assert.ok(free.includes('2,934,000'), '기본값 실수령 2,934,000원이 없다');
+    assert.ok(free.includes('2027-exempt'), '3.3% 유지 업종 선택지가 없다');
+    // 재산세
+    const prop = await read('property-tax/index.html');
+    assert.ok(!prop.includes('2027년은 미정입니다'), '2027년은 미정 문구가 남아 있다');
+    assert.ok(prop.includes('2029년 12월 31일'), '특례세율 2029년 연장 안내가 없다');
+    assert.ok(prop.includes('14억원') && prop.includes('12억원'), '종부세 2027 기준(14억·12억)이 없다');
+    assert.ok(prop.includes('과세기준일 연도'), '재산세 연도 선택이 없다');
+    // 평수
+    const py = await read('pyeong/index.html');
+    assert.ok(!py.includes('국민평형 (84㎡ 전용)'), '32평=84㎡ 전용 오표기가 남아 있다');
+    assert.ok(py.includes('105.79'), '32평=105.79㎡ 안내가 없다');
+    // 관련 링크
+    const disc = await read('discount/index.html');
+    assert.ok(disc.includes('/guides/double-discount-calculation-2027/'), '할인 계산기에 중복 할인 가이드 링크가 없다');
+    assert.ok(prop.includes('/guides/property-tax-calculation-2027/'), '재산세 계산기에 재산세 가이드 링크가 없다');
+    assert.ok(py.includes('/guides/pyeong-sqm-conversion-2026/'), '평수 계산기에 평수 가이드 링크가 없다');
+    // 요율표
+    const rates = await read('rates/index.html');
+    assert.ok(rates.includes('2027년 1월부터 바뀌는 요율'), '요율표에 2027년 요율 안내가 없다');
   });
 
   // 헤더 메뉴를 가로 스크롤로 밀면 마지막 글자가 잘리거나 흐려 보인다(2026-12-05 보고).

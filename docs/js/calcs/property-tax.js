@@ -1,6 +1,6 @@
-import { PROPERTY_TAX } from '../data/rates.js?v=f54cf17c5b';
-import { progressiveTax } from '../lib/tax.js?v=f54cf17c5b';
-import { won, comma, percent } from '../lib/money.js?v=f54cf17c5b';
+import { PROPERTY_TAX } from '../data/rates.js?v=ca9fa0d62b';
+import { progressiveTax } from '../lib/tax.js?v=ca9fa0d62b';
+import { won, comma, percent } from '../lib/money.js?v=ca9fa0d62b';
 
 /**
  * 재산세 — 주택 (지방세법 제110·111·111조의2·151조)
@@ -9,17 +9,23 @@ import { won, comma, percent } from '../lib/money.js?v=f54cf17c5b';
  *  1. 1세대 1주택 특례세율의 기준은 **공시가격 9억원 이하**다. 과세표준 9억이 아니다.
  *  2. 지방교육세는 **본세에만** 붙는다. 도시지역분을 포함하면 과다계산된다.
  */
-export function computePropertyTax({ publishedPrice, singleHome = true, urbanArea = true }) {
+export function computePropertyTax({ publishedPrice, singleHome = true, urbanArea = true, year = 2026 }) {
   const price = Math.max(0, publishedPrice || 0);
+  const is2027 = Number(year) === 2027;
 
-  // 1. 공정시장가액비율 — 1주택은 공시가격 구간별 특례, 그 외 60%
-  const fairRatio = singleHome
-    ? PROPERTY_TAX.fairMarketRatio.singleHome.find((b) => price <= b.upTo).ratio
-    : PROPERTY_TAX.fairMarketRatio.multiHome;
+  // 1. 공정시장가액비율 — 1주택 특례(43~45%)는 지방세법 시행령 제109조에
+  //    "2026년도에 납세의무가 성립하는 재산세"로만 정해져 있다. 2027년 1월 1일 시행
+  //    시행령(대통령령 제37060호)도 이 조문을 고치지 않아, 시행령 개정 전까지 2027년
+  //    성립분에는 기본 60%가 적용된다. (2027년 4~6월 시행령 개정 여부 확인 필요)
+  const fairRatio =
+    singleHome && !is2027
+      ? PROPERTY_TAX.fairMarketRatio.singleHome.find((b) => price <= b.upTo).ratio
+      : PROPERTY_TAX.fairMarketRatio.multiHome;
 
   const taxBase = won(price * fairRatio);
 
-  // 2. 세율 — 1세대 1주택이면서 공시가격 9억 이하일 때만 특례세율
+  // 2. 세율 — 1세대 1주택이면서 공시가격 9억 이하일 때만 특례세율.
+  //    특례세율 적용기한은 2029년 12월 31일까지 3년 연장됐다(법률 제22177호, 2026.12.31 공포).
   const usedSpecialRate = singleHome && price <= PROPERTY_TAX.specialRateLimit;
   const brackets = usedSpecialRate ? PROPERTY_TAX.specialBrackets : PROPERTY_TAX.standardBrackets;
   const bracket = brackets.find((b) => taxBase <= b.upTo);
@@ -32,6 +38,7 @@ export function computePropertyTax({ publishedPrice, singleHome = true, urbanAre
   const localEducationTax = won(baseTax * PROPERTY_TAX.localEducationRate);
 
   return {
+    year: is2027 ? 2027 : 2026,
     fairRatio,
     taxBase,
     usedSpecialRate,
@@ -47,11 +54,11 @@ export function computePropertyTax({ publishedPrice, singleHome = true, urbanAre
 export default {
   slug: 'property-tax',
   category: '부동산',
-  title: '재산세 계산기 2026 — 주택 재산세·도시지역분·지방교육세',
+  title: '재산세 계산기 2026~2027 — 주택 재산세·도시지역분·지방교육세',
   h1: '재산세 계산기',
   summary:
-    '공시가격을 넣으면 2026년 공정시장가액비율을 적용해 주택 재산세와 함께 붙는 도시지역분·지방교육세를 계산합니다. 1세대 1주택 특례세율까지 반영합니다.',
-  keywords: ['재산세 계산기', '주택 재산세', '공정시장가액비율 2026', '1세대 1주택 재산세 특례', '재산세 납부'],
+    '공시가격을 넣으면 공정시장가액비율을 적용해 주택 재산세와 함께 붙는 도시지역분·지방교육세를 계산합니다. 1세대 1주택 특례세율(2029년까지 연장)과 2026년 비율(1주택 43~45%)·2027년 기본 비율(60%, 시행령 개정 전)을 골라 확인할 수 있습니다.',
+  keywords: ['재산세 계산기', '주택 재산세', '공정시장가액비율 2026', '공정시장가액비율 2027', '1세대 1주택 재산세 특례', '재산세 납부'],
   featured: true,
 
   inputs: [
@@ -79,6 +86,17 @@ export default {
       default: true,
       hint: '도시지역이면 도시지역분(과세표준의 0.14%)이 추가됩니다.',
     },
+    {
+      name: 'year',
+      label: '과세기준일 연도',
+      type: 'select',
+      default: '2026',
+      options: [
+        { value: '2026', label: '2026년 6월 1일 성립분 — 1세대 1주택 공정시장가액비율 43~45%' },
+        { value: '2027', label: '2027년 6월 1일 성립분 — 시행령 개정 전 기본 60% (특례세율은 2029년까지 연장)' },
+      ],
+      hint: '2027년 1주택 공정시장가액비율(43~45%)은 2027년 1월 1일 현재 시행령에 없습니다. 시행령이 개정되기 전까지는 기본 비율 60%가 적용되므로, 2027년을 선택하면 60%로 계산합니다(2027년 4~6월 시행령 확인 필요).',
+    },
   ],
 
   compute(v) {
@@ -87,7 +105,7 @@ export default {
     return {
       ...r,
       headline: [
-        { label: '연간 재산세 총액', value: r.total, unit: '원', primary: true },
+        { label: `연간 재산세 총액 (${r.year}년 성립분)`, value: r.total, unit: '원', primary: true },
         { label: '재산세 본세', value: r.baseTax, unit: '원' },
         { label: '과세표준', value: r.taxBase, unit: '원' },
         { label: '7월·9월 각 납부액', value: r.firstHalf, unit: '원' },
@@ -108,9 +126,13 @@ export default {
           formula: v.singleHome
             ? `1주택 · 공시가격 ${comma(v.publishedPrice)}원 구간`
             : '다주택·법인 60%',
-          note: v.singleHome
-            ? '1주택 특례는 공시가격 3억 이하 43%, 6억 이하 44%, 초과 45%입니다. 이 특례는 매년 1년 단위로 연장돼 왔습니다.'
-            : undefined,
+          note: Number(v.year) === 2027
+            ? v.singleHome
+              ? '2027년 6월 1일 성립분은 1주택 공정시장가액비율 특례(43~45%)가 시행령에 없어 기본 60%로 계산했습니다. 시행령이 43~45%를 유지하면 이보다 적어집니다. 1세대 1주택 특례세율은 2029년 12월 31일까지 연장됐습니다.'
+              : '다주택·법인은 연도와 관계없이 60%입니다.'
+            : v.singleHome
+              ? '2026년 성립분의 1주택 특례는 공시가격 3억 이하 43%, 6억 이하 44%, 초과 45%입니다. 이 비율은 시행령에 2026년도 성립분으로만 정해져 있어 2027년분은 아직 미정입니다.'
+              : undefined,
           source: PROPERTY_TAX,
         },
         {
@@ -164,8 +186,8 @@ export default {
         '<strong>과세기준일은 6월 1일</strong>입니다. 6월 1일에 소유하고 있던 사람이 그해 재산세를 전부 냅니다. 5월 31일에 팔면 안 내고, 6월 2일에 팔면 다 냅니다.',
         '<strong>세부담상한</strong>이 있습니다. 전년도 세액 대비 공시가격 3억 이하 105%, 6억 이하 110%, 초과 130%를 넘을 수 없습니다. 이 계산기는 전년도 세액을 모르므로 상한을 적용하지 않았습니다. 공시가격이 급등한 경우 실제 고지액은 이보다 적을 수 있습니다.',
         '2024년부터 <strong>과세표준상한제</strong>도 시행 중입니다(직전연도 과세표준의 105% 이내). 마찬가지로 반영하지 않았습니다.',
-        '1세대 1주택 특례세율과 공정시장가액비율 특례는 <strong>매년 연장 여부가 결정</strong>됩니다. 2026년분은 적용이 확정됐지만 2027년은 미정입니다.',
-        '종합부동산세는 별도입니다. 1주택 공시가격 12억원(다주택 합산 9억원)을 넘으면 추가로 부과됩니다.',
+        '1세대 1주택 특례세율은 <strong>2026년 말 법 개정으로 2029년 12월 31일까지 3년 연장</strong>됐습니다(지방세법 제111조의2, 법률 제22177호, 2026.12.31 공포·2027.1.1 시행). 다만 공시가격에 곱하는 공정시장가액비율 특례(43~45%)는 시행령 제109조에 “2026년도에 납세의무가 성립하는 재산세”로만 정해져 있어 <strong>2027년 1월 1일 현재 미정</strong>입니다. 개정 전까지는 2027년 6월 1일 성립분에 기본 비율 60%가 적용되므로, 이 계산기의 2027년 선택은 60%로 계산합니다.',
+        '종합부동산세는 별도입니다. 2027년 1월 1일 시행 종합부동산세법 개정(법률 제22153호, 2026.12.22 공포)으로 1세대 1주택자는 <strong>거주 시 공시가격 14억원, 비거주 시 12억원</strong>(부부공동명의 9억원·6억원)을 넘으면 부과되고, 그 밖의 개인은 9억원이 기준입니다.',
       ],
     };
   },

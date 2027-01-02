@@ -1,4 +1,4 @@
-import { comma } from '../lib/money.js?v=f54cf17c5b';
+import { comma } from '../lib/money.js?v=ca9fa0d62b';
 
 /**
  * 주식 평단가·물타기 계산.

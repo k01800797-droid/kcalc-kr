@@ -3,8 +3,8 @@ import {
   PENSION_CREDIT_META,
   PENSION_PAYOUT_TAX as PAYOUT,
   LOCAL_INCOME_TAX_RATE,
-} from '../data/rates.js?v=f54cf17c5b';
-import { comma, percent, won } from '../lib/money.js?v=f54cf17c5b';
+} from '../data/rates.js?v=ca9fa0d62b';
+import { comma, percent, won } from '../lib/money.js?v=ca9fa0d62b';
 
 /**
  * 연금계좌 세액공제 (소득세법 제59조의3)

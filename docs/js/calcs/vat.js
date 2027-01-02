@@ -1,4 +1,4 @@
-import { comma } from '../lib/money.js?v=f54cf17c5b';
+import { comma } from '../lib/money.js?v=ca9fa0d62b';
 
 /** 부가가치세율 10% (부가가치세법 제30조) */
 const VAT_RATE = 0.1;

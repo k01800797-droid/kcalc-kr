@@ -187,9 +187,8 @@ ${faq
  * 성과급 페이지 핵심 요약 박스·금액별 예시 표
  *
  * 모든 숫자는 화면의 계산기와 같은 computeBonus 엔진을 직접 호출한다.
- * 2027년은 국민연금 10%·건강보험 7.19% 동결·장기요양 13.90%를 적용하고,
- * 고용보험 2.0%(근로자 1.0%) 인상안은 2026-12-29 국무회의 의결·공포 전이라
- * 현행 0.9%로 계산한다(사이트의 2027 요율 정의와 같다).
+ * 2027년은 국민연금 10%·건강보험 7.19% 동결·장기요양 13.90%·고용보험 2.0%(근로자 1.0%)를
+ * 적용한다(고용산재보험료징수법 시행령 제12조, 대통령령 제37053호, 2026.12.31 공포·2027.1.1 시행 — 사이트의 2027 요율 정의와 같다).
  * ───────────────────────────────────────────────────────────────────────── */
 const bNum = (n) => comma(Math.round(n));
 const bWon = (n) => `${bNum(n)}원`;
@@ -197,7 +196,7 @@ const bPct = (r) => `${(r * 100).toFixed(1)}%`;
 const bonusAt = (baseSalary, bonusAmount, rateYear = '2026') => computeBonus({ baseSalary, bonusAmount, rateYear });
 const bonusIns = (r) => r.pensionDelta + r.healthDelta + r.employmentDelta;
 const BONUS_2027_NOTE =
-  '2027년은 국민연금 10%(근로자 5%)·건강보험 7.19% 동결·장기요양 13.90%를 적용한 추정입니다. 고용보험 2.0%(근로자 1.0%) 인상은 2026-12-29 국무회의에서 의결돼 2027-01-01 시행 예정이지만 공포 전이라 현행 0.9%로 계산했고, 2027년 7월 이후 국민연금 기준소득월액 상한은 아직 고시되지 않아 6월까지의 659만원을 그대로 적용했습니다.';
+  '2027년은 국민연금 10%(근로자 5%)·건강보험 7.19% 동결·장기요양 13.90%·고용보험 2.0%(근로자 1.0%)를 적용한 값입니다. 고용보험은 대통령령 제37053호(2026.12.31 공포·2027.1.1 시행)로 1.8%에서 2.0%로 올랐고, 2027년 7월 이후 국민연금 기준소득월액 상한은 아직 고시되지 않아 6월까지의 659만원을 그대로 적용했습니다.';
 
 /** 연봉 6,000만원 기준 성과급 1,000만·3,000만·5,000만원 실수령 표. */
 function bonusAmountTable() {
@@ -213,7 +212,7 @@ function bonusAmountTable() {
 <p class="sec-note">연봉 6,000만원(성과급 제외)·월 비과세 20만원(식대)·부양가족 본인 1명을 가정해 성과급 계산 엔진으로 계산한 값입니다.</p>
 <div class="steps-wrap">
 <table class="steps">
-  <thead><tr><th>세전 성과급</th><th>4대보험 증가분</th><th>소득세+지방소득세</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율 추정)</th><th>공제율</th></tr></thead>
+  <thead><tr><th>세전 성과급</th><th>4대보험 증가분</th><th>소득세+지방소득세</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율)</th><th>공제율</th></tr></thead>
   <tbody>
 ${rows}
   </tbody>
@@ -234,7 +233,7 @@ function bonusKeyBox() {
   <ul>
     <li><strong>연봉 6,000만원 + 성과급 3,000만원</strong> → 실수령 <b>${bWon(r30.bonusNet)}</b>·공제율 <b>${bPct(r30.bonusEffectiveRate)}</b> (같은 사람 평소 실효세율 ${bPct(r30.baseEffectiveRate)})</li>
     <li>성과급 <b>1,000만원</b> → ${bWon(r10.bonusNet)} (${bPct(r10.bonusEffectiveRate)}) · <b>5,000만원</b> → ${bWon(r50.bonusNet)} (${bPct(r50.bonusEffectiveRate)})</li>
-    <li><strong>2027년 1월 지급분</strong>은 2027년 요율 추정으로 같은 3,000만원에 실수령 <b>${bWon(r27.bonusNet)}</b> — 2026년 요율보다 ${bWon(diff)} 적습니다(국민연금 10%·장기요양 13.90% 적용, 고용보험 2.0% 인상은 12-29 의결·공포 전이라 현행 0.9% 기준)</li>
+    <li><strong>2027년 1월 지급분</strong>은 2027년 요율로 같은 3,000만원에 실수령 <b>${bWon(r27.bonusNet)}</b> — 2026년 요율보다 ${bWon(diff)} 적습니다(국민연금 10%·장기요양 13.90%·고용보험 2.0% 적용, 고용산재보험료징수법 시행령 제12조 대통령령 제37053호)</li>
     <li><strong>삼성전자 OPI는 연봉 대비</strong>, <strong>SK하이닉스 PS·삼성 TAI·현대차·LG전자는 월 기본급 대비</strong> — 같은 %라도 금액이 크게 다릅니다.</li>
   </ul>
   <p class="keybox-note">가정: 월 비과세 20만원(식대), 부양가족 본인 1명, 표준세액공제 13만원. 연말정산 최종 기준이며 지급 시 원천징수(간이세액표)와 다를 수 있습니다.</p>
@@ -253,7 +252,7 @@ function companyKeyBox(company) {
   <strong class="keybox-title">핵심 요약</strong>
   <ul>
     ${examplesHtml}
-    <li><strong>2027년 1월 지급분</strong>(2027년 요율 추정)은 연봉 6,000만원·성과급 3,000만원 기준 실수령 <b>${bWon(r27.bonusNet)}</b> — 국민연금 10%·장기요양 13.90% 적용, 고용보험 2.0% 인상은 12-29 의결·공포 전이라 현행 0.9% 기준</li>
+    <li><strong>2027년 1월 지급분</strong>(2027년 요율)은 연봉 6,000만원·성과급 3,000만원 기준 실수령 <b>${bWon(r27.bonusNet)}</b> — 국민연금 10%·장기요양 13.90%·고용보험 2.0% 적용(고용산재보험료징수법 시행령 제12조 대통령령 제37053호)</li>
     <li>${esc(company.name)} ${company.schemes.map((sc) => (sc.short ?? sc.name.split(' ')[0])).join('·')} 산정 기준은 ${company.schemes.map((sc) => `${(sc.short ?? sc.name.split(' ')[0])} ${sc.basis === 'monthlyBase' ? '월 기본급 대비' : '연봉 대비'}`).join(', ')}이며, <strong>지급률은 회사 발표값을 직접 넣습니다.</strong></li>
   </ul>
   <p class="keybox-note">가정: 월 비과세 20만원(식대), 부양가족 본인 1명, 표준세액공제 13만원, 연말정산 최종 기준. 위 예시는 보도된 과거 지급률을 기준 연봉·기본급에 넣어 계산한 가정이며 다음 지급률을 예측한 값이 아닙니다.</p>
@@ -274,7 +273,7 @@ function companyExampleTable(company) {
 <p class="sec-note">아래 지급률은 언론 보도·사내 공지 보도를 정리한 과거 값(기준일 ${esc(company.asOf ?? SITE.updated)})입니다. 기준 연봉·월 기본급에 대입해 계산한 가정이며 다음 지급률을 예측한 값이 아닙니다.</p>
 <div class="steps-wrap">
 <table class="steps">
-  <thead><tr><th>예시 (보도 기준)</th><th>세전 성과급</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율 추정)</th><th>공제율</th></tr></thead>
+  <thead><tr><th>예시 (보도 기준)</th><th>세전 성과급</th><th>실수령액 (2026년 요율)</th><th>공제율</th><th>실수령액 (2027년 요율)</th><th>공제율</th></tr></thead>
   <tbody>
 ${rows}
   </tbody>
@@ -1084,7 +1083,7 @@ function ratesPage() {
   <table class="steps">
     <tbody>
       <tr><td><span class="lbl">국민연금</span><span class="note">총 9.5% · 기준소득월액 상한 ${comma(RATES.NATIONAL_PENSION.ceiling)}원 / 하한 ${comma(RATES.NATIONAL_PENSION.floor)}원 (${RATES.NATIONAL_PENSION.asOf})<br>${srcLink(RATES.NATIONAL_PENSION)}</span></td><td class="val">근로자 4.75%<br>사업주 4.75%</td></tr>
-      <tr><td><span class="lbl">건강보험</span><span class="note">총 7.19% · 상한 없음<br>${srcLink(RATES.HEALTH_INSURANCE)}</span></td><td class="val">근로자 3.595%<br>사업주 3.595%</td></tr>
+      <tr><td><span class="lbl">건강보험</span><span class="note">총 7.19% · 보수월액보험료 상한 월 ${comma(RATES.HEALTH_INSURANCE.monthlyCap)}원(근로자 ${comma(RATES.HEALTH_INSURANCE.employeeCap)}원)<br>${srcLink(RATES.HEALTH_INSURANCE)}</span></td><td class="val">근로자 3.595%<br>사업주 3.595%</td></tr>
       <tr><td><span class="lbl">장기요양보험</span><span class="note">건강보험료 × 13.14% (소득 대비 0.9448%)<br>${srcLink(RATES.LONG_TERM_CARE)}</span></td><td class="val">근로자 절반<br>사업주 절반</td></tr>
       <tr><td><span class="lbl">고용보험</span><span class="note">근로자는 실업급여 부담분만. 고용안정·직업능력개발 사업분은 사업주 전액.</span></td><td class="val">근로자 0.9%</td></tr>
       <tr><td><span class="lbl">산재보험</span><span class="note">업종별로 다르며 <strong>전액 사업주 부담</strong>입니다. 근로자 급여에서 공제되지 않습니다.</span></td><td class="val">근로자 0%</td></tr>
@@ -1110,7 +1109,17 @@ function ratesPage() {
   </details>
   <ul class="notes">
     <li>국민연금은 보수월액 <strong>${comma(RATES.NATIONAL_PENSION.ceiling)}원에서 멈춥니다.</strong> 그래서 근로자 부담 국민연금은 월 ${comma(Math.floor(RATES.NATIONAL_PENSION.ceiling * RATES.NATIONAL_PENSION.employeeRate))}원이 최대입니다. 표에서 그 위로는 금액이 같아집니다.</li>
-    <li>건강보험은 상한이 없어 소득에 그대로 비례합니다.</li>
+    <li>건강보험도 상한이 있습니다. 직장가입자 보수월액보험료(가입자+사업주 합계) 상한은 월 ${comma(RATES.HEALTH_INSURANCE.monthlyCap)}원(근로자 몫 ${comma(RATES.HEALTH_INSURANCE.employeeCap)}원, 2026년)이고, 보수월액 약 ${comma(Math.ceil(RATES.HEALTH_INSURANCE.monthlyCap / RATES.HEALTH_INSURANCE.totalRate))}원에서 상한에 닿습니다. 표의 범위(1,000만원)에서는 아직 상한 전입니다.</li>
+  </ul>
+
+  <h2 class="sec">2027년 1월부터 바뀌는 요율</h2>
+  <ul class="notes">
+    <li><strong>국민연금 10%</strong>(근로자 5%) — 2026~2033년 매년 0.5%p 인상. 기준소득월액 상·하한은 2027년 6월 30일까지 659만·41만원.</li>
+    <li><strong>건강보험 7.19% 동결</strong>(근로자 3.595%), 보수월액보험료 상한 월 ${comma(RATES.RATES_2027.healthInsurance.monthlyCap)}원(근로자 ${comma(RATES.RATES_2027.healthInsurance.employeeCap)}원) — 보건복지부고시 제2026-280호(2026.12.28·2027.1.1 시행).</li>
+    <li><strong>장기요양 13.90%</strong>(건강보험료 대비, 소득 대비 0.9994%) — 장기요양위원회 의결(2026.10.30).</li>
+    <li><strong>고용보험(실업급여) 2.0%</strong>(노사 각 1.0%) — 고용산재보험료징수법 시행령 제12조, 대통령령 제37053호(2026.12.31 공포·2027.1.1 시행)로 1.8%에서 인상.</li>
+    <li><strong>실업급여 2027년 1월 1일 이후 이직자</strong> — 하한 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyFloor)}원(최저임금 10,700원 × 8시간 × 80%), 상한 약 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyCeiling)}원(기초일액 상한 117,614.4원 × 60%, 원 단위 절사). 고용보험법 시행령 제68조(대통령령 제37052호). 2026년 12월 31일 이전 이직자는 종전 ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}~${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원.</li>
+    <li><strong>인적용역 원천징수 2.2%</strong>(소득세 2% + 지방소득세 0.2%) — 2027년 1월 1일 이후 지급분부터. 의료보건·보험모집인·방문판매원·음료품 계약배달 등은 3.3% 유지.</li>
   </ul>
 
   <h2 class="sec">최저임금 (2026년)</h2>
@@ -1150,12 +1159,12 @@ function ratesPage() {
     </tbody>
   </table>
 
-  <h2 class="sec">실업급여 (2026년 이직자)</h2>
+  <h2 class="sec">실업급여 (2026년·2027년 이직자)</h2>
   <table class="steps">
     <tbody>
       <tr><td><span class="lbl">1일 지급액</span><span class="note">평균임금의 60%. 상·하한 적용.<br>${srcLink(RATES.UNEMPLOYMENT_BENEFIT)}</span></td><td class="val">평균임금 × 60%</td></tr>
-      <tr><td><span class="lbl">1일 상한액</span></td><td class="val">${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원</td></tr>
-      <tr><td><span class="lbl">1일 하한액</span><span class="note">최저임금의 80% × 8시간</span></td><td class="val">${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원</td></tr>
+      <tr><td><span class="lbl">1일 상한액</span></td><td class="val">2026년 이직 ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원<br>2027년 이직 약 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyCeiling)}원</td></tr>
+      <tr><td><span class="lbl">1일 하한액</span><span class="note">최저임금의 80% × 8시간</span></td><td class="val">2026년 이직 ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원<br>2027년 이직 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyFloor)}원</td></tr>
     </tbody>
   </table>
 
@@ -1181,7 +1190,7 @@ function ratesPage() {
       <tr><td><span class="lbl">이자·배당 소득세</span><span class="note">소득세 14% + 지방소득세 1.4%. 합계 2,000만원을 넘으면 종합과세<br><a href="../dividend/">배당금 실수령액 계산기</a></span></td><td class="val">15.4%</td></tr>
       <tr><td><span class="lbl">주택 취득세 (매매)</span><span class="note">6억 이하 1% / 6~9억 (가액[억]×2/3−3)% / 9억 초과 3%<br><a href="../acquisition-tax/">취득세 계산기</a></span></td><td class="val">1~3%</td></tr>
       <tr><td><span class="lbl">연금계좌 세액공제</span><span class="note">연금저축 600만원 · IRP 합산 900만원 한도. 총급여 5,500만원 이하 15%(지방세 포함 16.5%) / 초과 12%(13.2%)<br><a href="../pension-tax/">연금저축·IRP 세액공제 계산기</a></span></td><td class="val">16.5% / 13.2%</td></tr>
-      <tr><td><span class="lbl">사업소득 원천징수</span><span class="note">소득세 3% + 개인지방소득세(소득세의 10%) 0.3%. 인적용역 프리랜서 계약<br><a href="../freelancer-tax/">프리랜서 3.3% 계산기</a></span></td><td class="val">3.3%</td></tr>
+      <tr><td><span class="lbl">인적용역 원천징수</span><span class="note">2027년 1월 1일 이후 지급분부터 일반 인적용역 소득세 2% + 지방소득세 0.2%. 의료보건·보험모집인·방문판매원·음료품 계약배달은 3.3% 유지(2026년 지급분 3.3%)<br><a href="../freelancer-tax/">프리랜서 원천징수 계산기</a></span></td><td class="val">2.2%<br>(3.3%)</td></tr>
       <tr><td><span class="lbl">주택 중개보수 상한</span><span class="note">매매 0.4~0.7% · 임대차 0.3~0.6% (구간별). 앞 구간은 한도액 적용<br><a href="../brokerage-fee/">중개수수료 계산기</a></span></td><td class="val">0.3~0.7%</td></tr>
       <tr><td><span class="lbl">주휴수당</span><span class="note">주 15시간 이상이면 min(주 소정근로, 40) ÷ 40 × 8시간분<br><a href="../part-time-pay/">알바 급여 계산기</a></span></td><td class="val">시급 × 8시간</td></tr>
       <tr><td><span class="lbl">연장근로 가산</span><span class="note">야간 0.5배 · 휴일 8h 이내 1.5배 / 초과 2배<br><a href="../overtime/">시간외수당 계산기</a></span></td><td class="val">통상임금 × 1.5</td></tr>
@@ -1681,6 +1690,11 @@ const SITE_UPDATES = [
   {
     date: '2027-01-02',
     items: [
+      '2027년 1월 1일 시행 시행령·고시를 반영했습니다. 고용보험(실업급여) 1.8%→2.0%(근로자 0.9%→1.0%, 고용산재보험료징수법 시행령 제12조, 대통령령 제37053호)과 실업급여 2027년 이직자 하한 68,480원·상한 약 70,568원(고용보험법 시행령 제68조, 대통령령 제37052호), 고용보험 가입 기준 월 보수 80만원을 반영해 4대보험·연봉·성과급·실업급여 계산기와 관련 가이드를 고쳤습니다.',
+      '건강보험 보수월액보험료 상한(2027년 월 9,431,580원·근로자 4,715,790원, 보건복지부고시 제2026-280호)을 계산 로직에 넣고 “상한 없음” 문구를 바로잡았습니다.',
+      '프리랜서 인적용역 원천징수를 2027년 1월 1일 이후 지급분부터 2.2%(소득세 2%+지방소득세 0.2%, 소득세법 제129조, 법률 제22151호)로 바꾸고, 3.3% 유지 업종(의료보건·보험모집인·방문판매원·음료품 계약배달) 안내를 추가했습니다.',
+      '재산세 계산기의 2027년 문구를 고쳤습니다. 1세대 1주택 특례세율은 2029년까지 연장(법률 제22177호), 2027년 공정시장가액비율은 시행령 개정 전까지 기본 60%(특례 미정), 종합부동산세는 2027년부터 1세대 1주택 실거주 14억·비거주 12억 기준입니다.',
+      '평수 계산기의 “32평 = 84㎡ 전용” 오표기를 고쳐 32평(105.79㎡, 공급면적 기준)과 전용 84㎡(25.41평)를 구분했습니다. 할인율 계산기에 중복 할인 가이드(/guides/double-discount-calculation-2027/) 등 관련 가이드 링크를 보강했습니다.',
       '실속 가이드 29편 「중복 할인 계산법 — 30%+10%는 37%」를 발행했습니다. 중복 할인은 더하지 않고 곱한다는 것(정가 100,000원 30%+10% → 63,000원, 실질 37%)과 실질 할인율 25칸 표, 비율 할인 뒤에 정액 쿠폰을 빼는 순서(5,000원 쿠폰이면 1,500원 차이), 판매가에서 할인율 역산과 손익분기 할인율, 적립 10%가 9.09%인 이유와 1+1·2+1, 부가세·배송비를 더한 실질 할인율, 과장 할인 광고를 가르는 기준(표시·광고의 공정화에 관한 법률·전자상거래법 제21조의2, 공정거래위원회 2026년 5월 조사)을 계산기와 같은 코드로 정리했습니다.',
       '실속 가이드 30편 「2027년 국가건강검진 — 대상·흉부 X선 50세 이상」을 발행했습니다. 2027년 일반검진 대상(홀수년도 출생자 2007년생 이상, 비사무직은 매년), 흉부 X선 기본 대상 20세→50세 이상(1977년생 이상) 조정과 고위험 70개 직종, 의료급여 수급권자 20세 이상 통합과 66세 이상 7개→12개 항목, 일반검진 공통·나이별 추가 항목, 질환의심 확진검사 무료 기한(다음 해 3월 31일), 6대 암검진 대상·본인부담(대장암은 분변잠혈검사 먼저), 암검진 전액 무료 대상(전년도 11월 보험료 하위 50%·의료급여), 대상 조회·금식 준비를 보건복지부·국민건강보험공단 발표와 고시 제2026-214호 기준으로 정리했습니다.',
     ],
@@ -1937,10 +1951,25 @@ ${SITE.description}
 | 국민연금 기준소득월액 상한 | ${comma(RATES.NATIONAL_PENSION.ceiling)}원 (${RATES.NATIONAL_PENSION.asOf}) | 〃 |
 | 국민연금 기준소득월액 하한 | ${comma(RATES.NATIONAL_PENSION.floor)}원 | 〃 |
 | 건강보험 총 요율 | 7.19% (근로자 3.595%) | ${RATES.HEALTH_INSURANCE.sourceLabel} |
+| 건강보험 보수월액보험료 상한 (2026) | 월 ${comma(RATES.HEALTH_INSURANCE.monthlyCap)}원 (근로자 ${comma(RATES.HEALTH_INSURANCE.employeeCap)}원) | 보건복지부고시 제2025-222호 |
 | 장기요양보험 | 건강보험료의 13.14% (소득 대비 0.9448%) | ${RATES.LONG_TERM_CARE.sourceLabel} |
-| 고용보험 (근로자) | 0.9% | 고용노동부 |
-| 구직급여 1일 상한 | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원 | 고용보험법 |
-| 구직급여 1일 하한 | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원 | 〃 |
+| 고용보험 (근로자, 2026) | 0.9% | 고용노동부 |
+| 구직급여 1일 상한 (2026년 이직) | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyCeiling)}원 | 고용보험법 |
+| 구직급여 1일 하한 (2026년 이직) | ${comma(RATES.UNEMPLOYMENT_BENEFIT.dailyFloor)}원 | 〃 |
+
+## 2027년 요율 (2027년 1월 1일 시행)
+
+| 항목 | 값 | 근거 |
+|---|---|---|
+| 국민연금 | 10% (근로자 5%) | ${RATES.RATES_2027.nationalPension.sourceLabel} |
+| 건강보험 | 7.19% 동결 (근로자 3.595%) | ${RATES.RATES_2027.healthInsurance.sourceLabel} |
+| 건강보험 보수월액보험료 상한 (2027) | 월 ${comma(RATES.RATES_2027.healthInsurance.monthlyCap)}원 (근로자 ${comma(RATES.RATES_2027.healthInsurance.employeeCap)}원) | 보건복지부고시 제2026-280호 |
+| 장기요양보험 | 건강보험료의 13.90% (소득 대비 0.9994%) | ${RATES.RATES_2027.longTermCare.sourceLabel} |
+| 고용보험 (실업급여) | 2.0% (노사 각 1.0%) | ${RATES.RATES_2027.employmentInsurance.sourceLabel} |
+| 구직급여 1일 상한 (2027년 이직) | 약 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyCeiling)}원 | 고용보험법 시행령 제68조(대통령령 제37052호) |
+| 구직급여 1일 하한 (2027년 이직) | ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.dailyFloor)}원 | 〃 |
+| 고용보험 가입 기준 | 월 보수 ${comma(RATES.UNEMPLOYMENT_BENEFIT_2027.minimumMonthlyWageToJoin)}원 이상 | 고용보험법 시행령 제3조(대통령령 제37052호) |
+| 인적용역 원천징수 (일반) | 2.2% (소득세 2% + 지방소득세 0.2%) | 소득세법 제129조(법률 제22151호) |
 | 이자소득세 | 15.4% (소득세 14% + 지방소득세 1.4%) | 소득세법 제129조 |
 | 배당소득 원천징수 | 15.4% (소득세 14% + 지방소득세 1.4%) | 소득세법 제129조 |
 | 금융소득종합과세 기준 | 이자·배당 합계 연 ${comma(RATES.DIVIDEND_TAX.comprehensiveThreshold)}원 (넘으면 전액 합산) | 소득세법 제14조 |

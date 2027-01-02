@@ -126,8 +126,23 @@ describe('실속 가이드', { skip: built ? false : 'docs/ 가 없다. node bui
     const html = await read('guides/bonus-take-home-pay-tax-2026/index.html');
     assert.ok(html.includes('id="save"'), '절세 섹션이 없다');
     assert.ok(html.includes('1,188,000'), '연금저축·IRP 900만원 세액공제 예시가 없다');
-    assert.ok(html.includes('21,623,100'), '2027년 요율 실수령 예시가 없다');
-    assert.ok(html.includes('2026-12-29 국무회의'), '고용보험 인상 의결 경계가 없다');
+    assert.ok(html.includes('21,606,720'), '2027년 요율 실수령 예시가 없다');
+    assert.ok(html.includes('대통령령 제37053호'), '고용보험 2.0% 확정 근거가 없다');
+    assert.ok(html.includes('고용보험 2.0%'), '고용보험 2.0% 안내가 없다');
+  });
+
+  test('2027 요율·오표기 수정 — 4대보험 가이드·실업급여 가이드·재산세 가이드', async () => {
+    const four = await read('guides/four-insurance-rates-2026-2027/index.html');
+    assert.ok(four.includes('302,841'), '4대보험 2027년 보수월액 300만원 부담이 302,841원이 아니다');
+    assert.ok(four.includes('2.0%') && four.includes('대통령령 제37053호'), '고용보험 2.0% 확정이 4대보험 가이드에 없다');
+    assert.ok(four.includes('9,431,580'), '2027년 건강보험 상한 9,431,580원이 없다');
+    assert.ok(!four.includes('공포 전이라 현행 유지'), '고용보험 공포 전 문구가 남아 있다');
+    const unemp = await read('guides/unemployment-benefit-conditions-2026/index.html');
+    assert.ok(unemp.includes('70,568'), '2027년 실업급여 상한 70,568원이 가이드에 없다');
+    assert.ok(unemp.includes('68,480'), '2027년 실업급여 하한 68,480원이 가이드에 없다');
+    assert.ok(unemp.includes('대통령령 제37052호'), '실업급여 시행령 근거가 없다');
+    const msg = await read('guides/minimum-wage-2027-weekly-holiday-pay/index.html');
+    assert.ok(msg.includes('2.2%'), '2027 최저임금 가이드의 프리랜서 원천징수 2.2% 안내가 없다');
   });
 
   test('sitemap 과 llms.txt 가 가이드를 가리킨다', async () => {

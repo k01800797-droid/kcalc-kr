@@ -1,4 +1,4 @@
-import { won, comma } from '../lib/money.js?v=f54cf17c5b';
+import { won, comma } from '../lib/money.js?v=ca9fa0d62b';
 
 /** 월 통상임금을 시급으로 바꿀 때 쓰는 월 소정근로시간 (주 40시간 기준) */
 const MONTHLY_HOURS = 209;

@@ -7,6 +7,7 @@ import jeonse from '../src/calcs/jeonse.js';
 import acqTax from '../src/calcs/acquisition-tax.js';
 import giftTax from '../src/calcs/gift-tax.js';
 import pyeong from '../src/calcs/pyeong.js';
+import { COMMON_SIZES } from '../src/calcs/pyeong.js';
 
 describe('대출 상환 계산기', () => {
   test('무이자 원리금균등: 120만원 12개월 -> 월 10만원, 이자 0원', () => {
@@ -247,6 +248,18 @@ describe('평수 변환 계산기', () => {
 
   test('33평 = 109.09㎡', () => {
     assert.equal(pyeong.compute({ value: 33, from: 'pyeong' }).sqm, 109.09);
+  });
+
+  test('32평은 105.79㎡ — 84㎡ 전용(25.41평)과 같은 줄에 적지 않는다', () => {
+    assert.equal(pyeong.compute({ value: 32, from: 'pyeong' }).sqm, 105.79);
+    const row32 = COMMON_SIZES.find((s) => s.pyeong === 32);
+    assert.ok(row32, '32평 행이 없다');
+    assert.ok(!row32.label.includes('84㎡ 전용'), `32평 행에 오표기가 남아 있다: ${row32.label}`);
+    assert.ok(row32.label.includes('105.79'), `32평 행에 105.79㎡ 안내가 없다: ${row32.label}`);
+    assert.ok(
+      COMMON_SIZES.some((s) => s.pyeong === 25.41 && s.label.includes('84㎡')),
+      '전용 84㎡(25.41평) 행이 없다',
+    );
   });
 
   test('변환을 왕복하면 원래 값으로 돌아온다', () => {
